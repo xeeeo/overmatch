@@ -302,3 +302,9 @@ Added an opt-in offline profile comparison for the signed iPad app and the edito
 ### Contact and selection pass
 
 The mobile renderer lacks the Forward+ screen-space ambient occlusion pass. Added one shared ground-contact batch using the visible views and their interpolated poses. No hidden enemies or passenger positions are submitted. The badge for a selected unit now uses a derivative-filtered stroke on a shared plane. It no longer casts a torus shadow. Fixed selection made before the first view was created. At 2732 × 1994 the Mac Metal mobile preview drew 167 calls in the 90% bridge pass, including one selected ring and one shadow batch, up from 165 without either. The physical iPad accepted the test build but required unlock for launch.
+
+### Tablet presets and surface filtering
+
+Separated tablet scenery quality from the anti-aliasing setting. Added Performance (75%, no MSAA), Balanced (90%, 2× MSAA) and Quality (100%, 2× MSAA). Keep existing custom resolution and MSAA choices. The Balanced pass preserves the bridge spots, gardens and tree locations, reducing the number of small leaves per tuft and limiting simultaneous fire lights and volume samples. Filtered high-frequency paint, leaf, water, armour and roof details according to projected pixel size. The tablet controls test passed 18 checks including all three preset switches.
+
+The original on-device comparison on the 12.9-inch iPad Pro at 2732 × 2048 averaged 119.41 FPS at the old settings, 76.35 FPS at 90% with high scenery and 70.52 FPS at 100% with high scenery. These are short tests before the new foliage and lighting budgets. An isolated 150 ms frame was observed on the first 2× MSAA low-detail combat run. Added an offline stress mode that sends 64 infantry across the bridge after the initial armoured clash. Keep captures separate from timing and repeat before drawing conclusions about sustained performance.

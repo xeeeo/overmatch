@@ -25,6 +25,7 @@ public partial class App
                 ("legacy",.75f,0,true), ("native",1f,0,true), ("smooth",.9f,1,true),
                 ("rich",.9f,1,false), ("full",1f,1,false)
             };
+            int savedPreset=GameSettings.TabletPreset;
             var saved=(GameSettings.RenderScale,GameSettings.Msaa,GameSettings.Master,GameSettings.EdgeScroll);
             GameSettings.Master=0;
             GameSettings.EdgeScroll=false;
@@ -32,8 +33,13 @@ public partial class App
             await Frames(4);
             foreach (var profile in profiles)
             {
-                if (mode!="matrix" && mode!=profile.name) continue;
+                if (mode=="stress")
+                {
+                    if (profile.name is "native" or "smooth") continue;
+                }
+                else if (mode!="matrix" && mode!=profile.name) continue;
                 var (name,scale,aa,low)=profile;
+                if (GameSettings.Tablet) GameSettings.SetTabletPreset(low ? 0 : name=="full" ? 2 : 1);
                 GameSettings.RenderScale=scale;
                 GameSettings.Msaa=aa;
                 GameSettings.ApplyAll(win,false);
@@ -92,10 +98,32 @@ public partial class App
                 game.Paused=false;
                 await Measure("battle",5500);
                 Shot("battle");
+                if (mode=="stress")
+                {
+                    // Attack from both banks down the central road with an additional 64 infantry.
+                    for (int side=0;side<2;side++)
+                    {
+                        var group=new int[32];
+                        for(int i=0;i<group.Length;i++)
+                        {
+                            float x=64+(side==0?-1:1)*(10+(i/8)*1.1f);
+                            var f=world.Spawn(side==0?"coalition_rifleman":"directorate_conscript",side,
+                                new Vec2(x,44.7f+(i%8)*.92f),side==0?0:MathF.PI);
+                            group[i]=f.Id;
+                        }
+                        world.Submit(new AttackMoveCommand(side,group,new Vec2(side==0?72:56,48)));
+                    }
+                    await Measure("reinforcements",8000);
+                    Shot("reinforcements");
+                    await Frames(8);
+                    await Measure("crossing",12000);
+                    Shot("crossing");
+                }
                 game.QueueFree();
                 _game=null;
                 await Frames(4);
             }
+            if (GameSettings.Tablet) GameSettings.SetTabletPreset(savedPreset);
             (GameSettings.RenderScale,GameSettings.Msaa,GameSettings.Master,GameSettings.EdgeScroll)=saved;
             GameSettings.ApplyAll(win,false);
             Record("done");

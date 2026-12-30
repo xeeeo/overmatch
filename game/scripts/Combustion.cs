@@ -5,6 +5,8 @@ namespace Overmatch.Game;
 
 public partial class Vfx
 {
+    internal bool Balanced { get; init; }
+
     private sealed class Column(MeshInstance3D node, ShaderMaterial material)
     {
         public readonly MeshInstance3D Node = node;
@@ -41,10 +43,10 @@ public partial class Vfx
         var c = _columns.Find(v=>v.Source==0);
         if (c==null)
         {
-            if (_columns.Count >= (Low?8:20)) return null;
+            if (_columns.Count >= (Low?8:Balanced?12:20)) return null;
             var mat=new ShaderMaterial { Shader=GD.Load<Shader>("res://assets/shaders/combustion.gdshader") };
             mat.SetShaderParameter("turbulence",_noise??=Turbulence());
-            mat.SetShaderParameter("steps",Low?12:26);
+            mat.SetShaderParameter("steps",Low?12:Balanced?18:26);
             var node=new MeshInstance3D { Mesh=_boundary, MaterialOverride=mat,
                 CastShadow=GeometryInstance3D.ShadowCastingSetting.Off };
             AddChild(node);
@@ -121,7 +123,7 @@ public partial class Vfx
             if (!c.Node.Visible) continue;
             // The volume provides the visible flame. A few pooled lights put
             // flickering reflections on wet ground and nearby hulls.
-            if (!Low && lights<3 && c.Heat>.05f)
+            if (!Low && lights<(Balanced?1:3) && c.Heat>.05f)
             {
                 if (lights==_firelight.Count)
                 {

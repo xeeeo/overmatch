@@ -15,9 +15,21 @@ public static class GameSettings
         Tablet = OS.HasFeature("ios") || OS.GetCmdlineUserArgs().Contains("--tablet");
         if (!Tablet) return;
         EdgeScroll = false;
-        Msaa = 0;
-        RenderScale = .75f;
+        // Keep the light preset on unrecognised hardware. The preview targets the Pro.
+        var gpu = RenderingServer.GetRenderingDevice()?.GetDeviceName() ?? "";
+        bool pro = !OS.HasFeature("ios") || gpu.StartsWith("Apple M", StringComparison.OrdinalIgnoreCase)
+            || OS.GetModelName() is "iPad14,5" or "iPad14,6";
+        SetTabletPreset(pro ? 1 : 0);
         Input.EmulateMouseFromTouch = true;
+    }
+
+    internal static int TabletPreset { get; private set; }
+    internal static bool Balanced => Tablet && TabletPreset == 1;
+    internal static void SetTabletPreset(int index)
+    {
+        TabletPreset = Math.Clamp(index, 0, 2);
+        Msaa = TabletPreset == 0 ? 0 : 1;
+        RenderScale = TabletPreset switch { 0 => .75f, 1 => .9f, _ => 1f };
     }
 
     // Display
@@ -47,6 +59,8 @@ public static class GameSettings
         WindowWidth = (int)c.GetValue("display", "width", WindowWidth);
         WindowHeight = (int)c.GetValue("display", "height", WindowHeight);
         UiScale = (float)c.GetValue("display", "ui_scale", UiScale);
+        if (Tablet && c.HasSectionKey("display","tablet_preset"))
+            SetTabletPreset((int)c.GetValue("display","tablet_preset"));
         RenderScale = (float)c.GetValue("display", "render_scale", RenderScale);
         Msaa = (int)c.GetValue("display", "msaa", Msaa);
         VSync = (bool)c.GetValue("display", "vsync", VSync);
@@ -69,6 +83,7 @@ public static class GameSettings
         c.SetValue("display", "width", WindowWidth);
         c.SetValue("display", "height", WindowHeight);
         c.SetValue("display", "ui_scale", UiScale);
+        if (Tablet) c.SetValue("display", "tablet_preset", TabletPreset);
         c.SetValue("display", "render_scale", RenderScale);
         c.SetValue("display", "msaa", Msaa);
         c.SetValue("display", "vsync", VSync);

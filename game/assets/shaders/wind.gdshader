@@ -13,7 +13,8 @@ void vertex() {
 void fragment() {
     vec3 p=fract(floor(location*28.)*vec3(.1031,.103,.0973));
     p+=dot(p,p.yzx+33.33);
-    float fleck=fract((p.x+p.y)*p.z);
+    float footprint=max(length(dFdx(location)),length(dFdy(location)));
+    float fleck=mix(fract((p.x+p.y)*p.z),.5,smoothstep(.024,.085,footprint));
     float lobes=.64+.205*sin(UV.x*24.+abs(UV.y)*1.6)+.073*sin(UV.x*57.);
     if(abs(UV.y)>lobes) discard;
     float blade=mix(.59,1.18,UV.x);

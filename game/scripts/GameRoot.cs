@@ -74,7 +74,7 @@ public partial class GameRoot : Node3D
 
         var mapView = new MapView { Name = "Map" };
         AddChild(mapView);
-        _low = Settings.TrialLow ?? (GameSettings.Msaa == 0);
+        _low = Settings.TrialLow ?? (GameSettings.Tablet ? GameSettings.TabletPreset == 0 : GameSettings.Msaa == 0);
         mapView.Build(World, LocalPlayer,_low);
         BattlefieldLight.Build(this,Settings.MapId,_low);
 
@@ -99,7 +99,7 @@ public partial class GameRoot : Node3D
             _pilesRoot.AddChild(v);
             _pileViews.Add(v);
         }
-        _vfx = new Vfx { Viewer = LocalPlayer, Name = "Vfx", Camera = Camera, Low = _low };
+        _vfx = new Vfx { Viewer = LocalPlayer, Name = "Vfx", Camera = Camera, Low = _low, Balanced = GameSettings.Balanced };
         AddChild(_vfx);
         Audio = new AudioManager { Name = "Audio", Root = this };
         AddChild(Audio);

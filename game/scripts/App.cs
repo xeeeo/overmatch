@@ -76,7 +76,7 @@ public partial class App : Node
         win.SizeChanged += () => UiScaler.Apply(win);
         GameSettings.ApplyAll(win, window: !scripted && !OS.GetCmdlineArgs().Contains("--resolution"));
         var trial = OS.GetEnvironment("OVERMATCH_GRAPHICS_TRIAL");
-        if (trial is "matrix" or "legacy" or "native" or "smooth" or "rich" or "full")
+        if (trial is "matrix" or "stress" or "legacy" or "native" or "smooth" or "rich" or "full")
         {
             GraphicsTrial(trial);
             return;

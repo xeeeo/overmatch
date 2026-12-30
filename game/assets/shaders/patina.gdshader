@@ -20,7 +20,8 @@ float noise(vec2 p) {
 void fragment(){
     vec2 uv = face.y>.71 ? pos.xz : (face.x>face.z ? pos.zy : pos.xy);
     float macro=noise(uv*4.7);
-    float grit=noise(uv*42.);
+    float pixel=max(length(dFdx(uv)),length(dFdy(uv)));
+    float grit=mix(noise(uv*42.),.5,smoothstep(.64,1.8,42.*pixel));
     float streaks=noise(uv*vec2(23.,3.));
     vec3 paint=base.rgb;
     float relief=0.;
@@ -69,7 +70,9 @@ void fragment(){
         tile.x+=.5*mod(floor(tile.y),2.);
         float shade=hash(floor(tile));
         vec2 seam=abs(fract(tile)-.5);
-        relief=smoothstep(.39,.5,max(seam.x,seam.y));
+        float visibleTile=1.-smoothstep(.038,.14,pixel);
+        relief=mix(.21,smoothstep(.39,.5,max(seam.x,seam.y)),visibleTile);
+        shade=mix(.5,shade,visibleTile);
         paint*=.59+.38*shade+.27*grit+.19*streaks-.36*relief;
         paint*=mix(.46,1.,smoothstep(.07,.74,pos.y+.09*macro));
         gloss=finish==2?.42:.79;

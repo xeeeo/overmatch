@@ -43,7 +43,10 @@ void fragment() {
     vec4 m = texture(terrain_mask,UV);
     float broad = fbm(p*.24);
     float n = fbm(p*1.3);
-    float micro = noise(p*41.);
+    // Fade detail as its wavelength drops below a screen pixel. This keeps
+    // the wet road readable during pans without blurring the lane markings.
+    float pixel = max(length(dFdx(p)),length(dFdy(p)));
+    float micro = mix(noise(p*41.),.5,smoothstep(.65,1.7,pixel*41.));
     float grit = .66*noise(p*17.)+.34*micro;
     float wet = smoothstep(.29,.65,.48*n+.52*broad);
     float road = smoothstep(.35,.59,m.r+n*.18-.09);
@@ -61,10 +64,11 @@ void fragment() {
     float wheel = 1.-smoothstep(.08,.29,abs(abs(lane-1.8)-.72+n*.045));
     float channel = smoothstep(3.55,3.62,lane)*(1.-smoothstep(3.79,3.85,lane));
     vec3 asphalt = vec3(.066,.071,.078)*(.43+grit*.36+n*.27+.15*wet-.19*wheel-channel*.3);
-    float tire=step(.4,fract(p.x*9.+abs(lane-1.8)*3.));
+    float tire=mix(step(.4,fract(p.x*9.+abs(lane-1.8)*3.)),.6,smoothstep(.28,.8,pixel*9.));
     asphalt*=1.-wheel*(.06+.16*tire);
     asphalt*=.96+.24*(micro-.5);
-    float paint = max(1.-smoothstep(.038,.076,lane),1.-smoothstep(.035,.08,abs(lane-3.27)));
+    float painted=max(.019,.53*fwidth(p.y));
+    float paint=1.-smoothstep(.057-painted,.057+painted,min(lane,abs(lane-3.27)));
     paint *= max(step(1.,lane),step(.45,fract(p.x/3.3)))*step(38.,p.x)*step(p.x,90.);
     asphalt += vec3(.47,.43,.34)*paint*smoothstep(.23,.54,grit+n*.28);
     float current = noise(vec2(p.x*5.+TIME*.52,p.y*17.-TIME*1.8)+n*2.);
@@ -74,9 +78,16 @@ void fragment() {
     river += vec3(.07,.083,.065)*(1.-smoothstep(.5,.98,m.b));
     // Soft bank reflections and small current streaks across the shadow of the deck.
     float shore=smoothstep(1.75,4.,abs(p.x-64.)+.64*current);
-    float fleck=noise(p*vec2(12.,34.)+vec2(current*1.4,wave-TIME*1.83));
+    float fleck=noise(p*vec2(11.,32.)+vec2(current*1.4,wave-TIME*1.83)+vec2(1.3,-3.1)*n);
+    float rippleDetail=1.-smoothstep(.85,2.2,pixel*32.);
+    float glitter=mix(.042,pow(fleck,8.),rippleDetail);
     river*=.84-.52*shore;
-    river+=vec3(.26,.36,.42)*pow(fleck,8.)*(.35+current);
+    river+=vec3(.23,.33,.39)*glitter*(.35+current);
+    // A broken line of aerated water hugs the submerged stone, interrupted
+    // by cool reflections from the overhanging crowns.
+    float bank=abs(abs(p.x-64.)-3.29-.46*(n-.5)-.31*(wave-.5));
+    river*=1.-.48*shore*smoothstep(.32,.68,broad);
+    river+=vec3(.16,.21,.205)*exp(-bank*7.)*smoothstep(.35,.81,current+.32*fleck);
     river*=.54+.46*smoothstep(4.,5.5,lane+current*.23);
     // Foam trails curl behind the cutwaters and gather against the revetments.
     float pier=abs(abs(p.x-64.)-1.42);
@@ -115,6 +126,7 @@ void fragment() {
     float adjacent=abs(p.y-48.);
     float ribbon=exp(-dx*dx*1.4-max(0.,adjacent-4.)*.42);
     EMISSION=mask*vec3(1.,.46,.143)*(.12*pool+.4*glint*(.08+grit*grit)+streak*road*(.32+grit)*(.46+wet));
-    EMISSION+=vec3(2.9,1.32,.38)*water*ribbon*pow(fleck,4.5)*step(adjacent,15.);
+    float broken=mix(.095,pow(fleck,4.5),rippleDetail);
+    EMISSION+=vec3(2.9,1.32,.38)*water*ribbon*broken*step(adjacent,15.);
     EMISSION += vec3(.025,.034,.052)*wet*road+vec3(.035,.052,.077)*meadow_wet*(1.-road)*(1.-water);
 }

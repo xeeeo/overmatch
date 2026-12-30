@@ -14,7 +14,7 @@ public partial class SettingsPanel : CanvasLayer
     private static readonly string[] Tabs = { "DISPLAY", "AUDIO", "CONTROLS" };
     private static readonly (int W, int H)[] Sizes = { (1280, 800), (1600, 1000), (1920, 1200), (2240, 1400), (2560, 1600), (3200, 2000) };
     private static readonly float[] UiScales = { 0f, 1f, 0.9f, 0.8f, 0.7f, 0.6f };
-    private static readonly float[] RenderScales = { 1f, 0.85f, 0.75f, 0.67f, 0.5f };
+    private static readonly float[] RenderScales = { 1f, 0.9f, 0.85f, 0.75f, 0.67f, 0.5f };
 
     public override void _Ready()
     {
@@ -57,7 +57,7 @@ public partial class SettingsPanel : CanvasLayer
         const float w = 860, h = 640;
         var p = Ui.Panel(_canvas, (Ui.DesignWidth - w) / 2, (height - h) / 2, w, h, CommandTheme.Panel, true);
         Ui.Text(p, "SETTINGS", 40, 22, 400, 44, 36, CommandTheme.Text, true);
-        Ui.Text(p, "CHANGES APPLY IMMEDIATELY", 40, 66, 400, 18, 12, CommandTheme.Muted, true);
+        Ui.Text(p, GameSettings.Tablet ? "SAVED ON CLOSE" : "CHANGES APPLY IMMEDIATELY", 40, 66, 400, 18, 12, CommandTheme.Muted, true);
         for (var i = 0; i < Tabs.Length; i++)
         {
             var index = i;
@@ -119,7 +119,9 @@ public partial class SettingsPanel : CanvasLayer
         if (GameSettings.Tablet)
         {
             Row(body, 0, "LANDSCAPE", $"Display size   {screen.X} × {screen.Y} pixels");
-            Row(body, 1, "TABLET PRESET", "Start with 75% 3D resolution and anti-aliasing off.");
+            Choice(body, 1, "TABLET PRESET", "Scene detail updates next match. Fine-tune below.",
+                new[] { "Performance  ·  75%  /  off", "Balanced  ·  90%  /  2×", "Quality  ·  100%  /  2×" },
+                GameSettings.TabletPreset, i => { GameSettings.SetTabletPreset(i); Apply(); Build(); });
         }
         else
         {

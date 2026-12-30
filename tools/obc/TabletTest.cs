@@ -91,6 +91,23 @@ internal static class TabletTest
             game.Result.TogglePause();
             Tap(At(new Vec2(14,48)));
             Check(game.Selection.Selected.Contains(builder.Id), "pause blocks battlefield");
+            var panel=new SettingsPanel();
+            game.AddChild(panel);
+            await Frames(4);
+            await Capture("tablet-settings");
+            foreach (var (preset,scale,aa) in new[] {
+                (0,.75f,Viewport.Msaa.Disabled), (2,1f,Viewport.Msaa.Msaa2X), (1,.9f,Viewport.Msaa.Msaa2X)
+            })
+            {
+                var choice=panel.FindChildren("*","OptionButton",true,false).OfType<OptionButton>()
+                    .Single(o=>o.GetItemText(0).StartsWith("Performance"));
+                choice.Select(preset);
+                choice.EmitSignal(OptionButton.SignalName.ItemSelected,preset);
+                await Frames(3);
+                Check(GameSettings.TabletPreset==preset && Mathf.IsEqualApprox(vp.Scaling3DScale,scale) &&
+                    vp.Msaa3D==aa, $"tablet preset {preset} applied");
+            }
+            panel.QueueFree();
             GD.Print("TABLET PASS");
             tree.Quit();
         }

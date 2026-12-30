@@ -59,7 +59,7 @@ internal sealed partial class Scenery
         foreach(var b in map.Blocked)
             for(int i=0;i<10;i++) Tree(b.X+R()*b.W,b.Y+R()*b.H,1+R());
         // Scatter low ground cover along the verge. Skip intersections and decks.
-        for (int i=0;i<(low?800:4900);i++)
+        for (int i=0;i<(low?800:GameSettings.Balanced?3200:4900);i++)
         {
             float x=26+R()*76;
             if (x is >31 and <39 or >59 and <69 or >89 and <97) continue;
@@ -187,7 +187,8 @@ internal sealed partial class Scenery
     {
         using var mesh=new SurfaceTool();
         mesh.Begin(Mesh.PrimitiveType.Triangles);
-        int count=grass ? (low?4:8) : (low?24:49);
+        // Preserve tree locations and silhouettes. Trim the sub-pixel leaves per tuft.
+        int count=grass ? (low?4:GameSettings.Balanced?6:8) : (low?24:GameSettings.Balanced?37:49);
         for(int i=0;i<count;i++)
         {
             float a=i*2.39996f+R()*.56f, y=1-2*(i+.5f)/count;
