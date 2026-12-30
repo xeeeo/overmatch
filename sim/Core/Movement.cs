@@ -29,7 +29,7 @@ public static class Movement
             if ((target - e.Pos).LengthSq < DirectRange * DirectRange) continue;
             var (x, y) = MapGrid.CellOf(target);
             if (grid.IsPassable(x, y, unit.LocomotorClass))
-                world.Fields.Request(x, y, unit.LocomotorClass);
+                world.Fields.Request(x, y, unit.LocomotorClass, e.Pos);
         }
         world.Fields.Prepare();
     }

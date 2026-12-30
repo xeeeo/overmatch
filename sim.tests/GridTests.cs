@@ -87,3 +87,38 @@ public class GridTests
         Assert.True(c.Dist[20 * 40 + 5] < 30f);
     }
 }
+
+public class BatchFieldTests
+{
+    [Fact]
+    public void BucketsMatchEveryFullPrecisionCostAndHeadingEvenAfterGridEdits()
+    {
+        var random = new Random(241);
+        var grid = new MapGrid(53, 39);
+        for (int y = 0; y < grid.Height; y++)
+        for (int x = 0; x < grid.Width; x++)
+            grid.Set(x, y, random.Next(12) switch {
+                0 => CellType.Structure, 1 => CellType.Cliff, 2 => CellType.Water,
+                3 or 4 => CellType.Road, 5 or 6 => CellType.Rough, _ => CellType.Ground
+            });
+        foreach (var loco in Enum.GetValues<Locomotor>())
+        {
+            var graph = new FlowField.Graph(grid, loco);
+            foreach (var (x, y) in new[] { (0, 0), (12, 38), (52, 10), (29, 30), (5, 6) })
+            {
+                var serial = FlowField.Build(grid, x, y, loco);
+                var batch = FlowField.BuildBatchField(grid, x, y, loco, graph);
+                var old = grid.Get(26, 20);
+                grid.Set(26, 20, CellType.Cliff);
+                for (int k = 0; k < 100; k++)
+                {
+                    var p = new Vec2(random.NextSingle()*53, random.NextSingle()*39);
+                    Assert.Equal(serial.Sample(p), batch.Sample(p));
+                }
+                Assert.True(serial.Dist.AsSpan().SequenceEqual(batch.Dist));
+                Assert.True(serial.Dir.AsSpan().SequenceEqual(batch.Dir));
+                grid.Set(26, 20, old);
+            }
+        }
+    }
+}
