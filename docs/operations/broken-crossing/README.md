@@ -108,7 +108,7 @@ git archive HEAD | tar -x -C "$STAGE"
 )
 ```
 
-Look for twelve PASS lines through salvage collection. The local override sets the movie writer's native resolution. The following optional 30 fps recording uses fixed frame intervals for inspection. Use the live orders check for responsiveness and the uninterrupted benchmark CSVs for timings.
+Look for eighteen PASS lines through salvage collection. The local override sets the movie writer's native resolution. The following optional 30 fps recording uses fixed frame intervals for inspection. Use the live orders check for responsiveness and the uninterrupted benchmark CSVs for timings.
 
 ```bash
 (

@@ -92,3 +92,20 @@ Network harvesters are also builders and can keep a side alive. A non-harassing 
 ## Fog cost and capture
 
 v4 battle1 and battle2 averaged 122.35 and 118.02 FPS. v5 computes a separable 9×9 shroud mask on vision updates, retains the exact mask in red, and substitutes a simple crown only for the shadow pass. Smaller batches reduce off-screen geometry. Dense grasses and finer tree silhouettes remain in the colour pass. Inspected the ambush and collapse at native resolution. The damage and road remain legible through the fog edge. The recorder hands a single copied image at a time to a JPEG worker, avoids post-stall bursts and lets the mixer drain before the automated recording exits. Next run a live recording and final uncapped samples.
+
+## Second pass verification • c68b77a
+
+134 tests passed. The separate Godot lifecycle check now includes six new assertions for smoke, flame, pooling, visibility and extinguishing. All 18 passed. Both prior high and low and all camera iterations matched the reference at each tick. Using the same Metal setup described above, the following iteration series records the change in performance. Battle1 is 93b9aef. Battle2 and the first two army runs use 04edf71. Battle3 and army3 are the final c68b77a gameplay build. Some CPU tests overlapped early samples.
+
+|Run|Frames|Wall s|Mean FPS|p50 ms|p95 ms|p99 ms|Peak ms|>50 ms|Active|Visible|Draws|Objects|MiB¹|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|battle1|8571|70.06|122.35|8.28|9.13|10.23|36.00|0|7–11|0–7|369–526|1471–1717|65.9–67.3|
+|battle2|8268|70.05|118.02|8.42|9.48|15.24|48.47|0|7–11|0–7|369–526|1471–1717|65.9–67.3|
+|battle3|9308|70.05|132.87|7.42|8.30|10.26|36.13|0|7–11|0–7|394–580|1496–1771|66.8–68.1|
+|army1|6387|61.05|104.62|9.09|10.73|12.35|121.47|3|257–299|16–61|578–954|2396–5921|83.5–87.9|
+|army2|5696|61.05|93.30|10.42|11.93|14.69|109.81|3|257–299|16–61|578–958|2396–5923|83.1–87.5|
+|army3|5952|61.04|97.50|9.85|11.75|13.02|111.16|3|257–299|16–61|632–1010|2450–5977|84.0–88.7|
+
+¹ Godot static memory, excluding GPU allocations. The object column counts rendered objects. Detailed ranges, including primitives and AI counts, and hitch ticks are in measurements.json.
+
+The final pairs stay over 60 FPS and under 20 ms p95. Average throughput is lower than in the first visual milestone. The army peaks at ticks 481, 721, 961 came down to 68.59, 111.16 and 67.37 ms in army3. All 90 seconds of combat events are identical to the original run. In the real-time clip the remaining six 0.24–0.44 s gaps all corresponded to PNG checkpoint writes. Keep readback on the exact tick and hand the detached image to a bounded background writer. Await the write before declaring success.
