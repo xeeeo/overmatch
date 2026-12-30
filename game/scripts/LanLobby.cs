@@ -14,7 +14,9 @@ public partial class LanLobby : CanvasLayer
     private MapDef[] _maps = [];
     private readonly string[] _names = ["Coalition","Directorate","Network"];
     private Room _room = new(1,"broken_crossing","coalition","directorate",false,false);
+#if TOOLS
     internal Room Current => _room;
+#endif
     private LanLink? _link;
     private string _content = "";
     private bool _joined, _leaving;
@@ -151,7 +153,7 @@ public partial class LanLobby : CanvasLayer
         {
             Ui.Text(info,"MATCH RULES",24,17,700,34,21,Gold,true);
             Ui.Text(info,"Destroy all enemy structures and builders to win. The match continues while either player opens the menu.",24,60,742,73,20,Text,wrap:true);
-            Ui.Text(info,"Changing the map or either faction clears both ready flags.",24,142,745,28,18,Muted);
+            Ui.Text(info,"Changing the map or either faction makes both players unready.",24,142,745,28,18,Muted);
         }
         bool selfReady=host?_room.HostReady:_room.GuestReady;
         var toggle=Ui.Button(_page,selfReady?"CANCEL READY":"READY",host?1020:1284,773,250,58,()=>

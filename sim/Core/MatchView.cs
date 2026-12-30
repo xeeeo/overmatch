@@ -22,6 +22,7 @@ public sealed record ShotView(int Id, string Weapon, Vec2 Pos, Vec2 Previous, Ve
 
 public sealed partial class World
 {
+    private int _viewSeat = -1;
     public bool IsReplica { get; private init; }
 
     public static World CreateReplica(GameRules rules, MapDef map, IEnumerable<string> factions)
@@ -103,11 +104,24 @@ public sealed partial class World
             economy, contacts.ToArray(), shots, hazards, crates, events.ToArray());
     }
 
+    /// <summary>Applied on the authoritative two-player match after its normal step.</summary>
+    public void ConcedeDuel(int seat)
+    {
+        if (IsReplica || PlayerCount!=2 || seat is not (0 or 1)) throw new InvalidOperationException();
+        if (Finished) return;
+        Player(seat).Eliminated = true;
+        Winner = 1-seat;
+        _events.Add(new PlayerEliminatedEvent(seat));
+        _events.Add(new MatchEndedEvent(Winner));
+    }
+
     /// <summary>Keep references held by entity views, production progress bars and callbacks stable.</summary>
     public void Present(MatchView frame)
     {
         if (!IsReplica || frame.Tick < Tick || frame.Supplies.Length != Piles.Count)
             throw new InvalidDataException("Invalid presentation frame");
+        if (_viewSeat != -1 && frame.Seat != _viewSeat) throw new InvalidDataException("View seat changed");
+        _viewSeat = frame.Seat;
         Tick = frame.Tick;
         Winner = frame.Winner;
         Vision.Replace(frame.Seat, frame.Fog);
@@ -115,6 +129,8 @@ public sealed partial class World
             if (frame.Supplies[i] >= 0) _piles[i].Remaining = frame.Supplies[i];
         var p = Player(frame.Seat);
         var money = frame.Economy;
+        if (Finished)
+            foreach (var player in Players) player.Eliminated = player.Id != Winner;
         p.Cash = money.Cash;
         p.PowerSupply = money.Supply;
         p.PowerDemand = money.Demand;

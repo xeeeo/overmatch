@@ -78,6 +78,8 @@ public sealed partial class World
     /// <summary>Can this player currently see the entity? Fog, stealth and detection.</summary>
     public bool CanSee(int player, Entity e)
     {
+        // Host projections already include detector and temporary reveal checks.
+        if (IsReplica && player == _viewSeat) return e.Owner == player || !e.IsInside;
         if (e.Owner == player) return true;
         if (e.IsInside) return false;
         if (!Vision.IsVisible(player, e.Pos)) return false;

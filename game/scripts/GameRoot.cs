@@ -477,7 +477,7 @@ public partial class GameRoot : Node3D
                 case MatchEndedEvent m when !_resultShown:
                     _resultShown = true;
                     var won = m.Winner == LocalPlayer;
-                    var detail = m.Winner >= 0 ? $"{World.Player(m.Winner).Name} wins after {World.Time / 60f:0} minutes" : "Draw";
+                    var detail = m.Winner >= 0 ? $"{World.Player(m.Winner).Name} wins at {UiReview.Ui.Clock(World.Time)}" : "Draw";
                     Result.ShowResult(won, detail);
                     break;
             }

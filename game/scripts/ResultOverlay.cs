@@ -61,7 +61,18 @@ public partial class ResultOverlay : CanvasLayer
         Ui.Button(p, _ended ? Root.IsLan ? "VIEW BATTLEFIELD" : "KEEP WATCHING" : "RESUME OPERATIONS", 55, y + 12, 370, 52, Close, true, 22);
         Ui.Button(p, Root.IsLan && !_ended ? "LEAVE MATCH" : "RETURN TO COMMAND", 55, y + 78, 370, 48, () => Root.App.ShowMenu(), false, 20);
         Ui.Button(p, "SETTINGS", 55, y + 136, 370, 40, () => AddChild(new SettingsPanel()), false, 16);
-        if (!GameSettings.Tablet) Ui.Button(p, "QUIT TO DESKTOP", 55, y + 184, 370, 40, () => GetTree().Quit(), false, 16);
+        if (Root.IsLan && !_ended)
+        {
+            var surrender=Ui.Button(p, "SURRENDER", 55, y + 184, 370, 40, () => {}, false, 16);
+            surrender.Name="Surrender";
+            bool confirm=false;
+            surrender.Pressed+=()=>
+            {
+                if (confirm) Root.Surrender();
+                else { confirm=true; surrender.Text="CONFIRM SURRENDER"; }
+            };
+        }
+        else if (!GameSettings.Tablet) Ui.Button(p, "QUIT TO DESKTOP", 55, y + 184, 370, 40, () => GetTree().Quit(), false, 16);
         Ui.Text(p, _ended ? Ui.Clock(w.Time) + "  ELAPSED" : GameSettings.Tablet ? "TAP RESUME TO CONTINUE" : "ESC TO RESUME", 40, tall - 40, 400, 22, 12, CommandTheme.Muted, true, HorizontalAlignment.Center);
     }
 

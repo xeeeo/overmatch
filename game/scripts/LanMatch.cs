@@ -11,6 +11,14 @@ public partial class GameRoot
     private bool _started, _closed;
     private float _interpolation, _loadWait;
     private int _nextSequence, _received;
+    private int _conceding = -1;
+
+    internal void Surrender()
+    {
+        if (Settings.Link is not {} link || !_started || _closed || World.Finished) return;
+        if (link.Host) _conceding=0;
+        else link.Send(new("concede"));
+    }
     private readonly Queue<Command>[] _orders = [new(), new()];
 
     public override void _ExitTree() => Settings.Link?.Dispose();
@@ -36,8 +44,8 @@ public partial class GameRoot
             throw new InvalidDataException("Unexpected frame");
         World.Present(view);
         _interpolation=0;
-        foreach (var (id,entityView) in Views)
-            if (World.Get(id)==null) RemoveView(id);
+        foreach (var (id,viewNode) in Views)
+            if (World.Get(id)!=viewNode.Entity || viewNode.TeamOwner!=viewNode.Entity.Owner) RemoveView(id);
         Selection.DropLost();
         HandleEvents();
     }
@@ -55,6 +63,7 @@ public partial class GameRoot
             }
         }
         match.Step();
+        if (_conceding!=-1) match.ConcedeDuel(_conceding);
         link.Send(new("frame",View:match.ViewFor(1)));
         Present(match.ViewFor(0));
     }
@@ -86,6 +95,9 @@ public partial class GameRoot
                     case { Kind:"order", Order:{} action } when link.Host && _started && packet.Number==_received+1:
                         _received++;
                         Enqueue(1,action);
+                        break;
+                    case { Kind:"concede" } when link.Host && _started:
+                        if (_conceding==-1) _conceding=1;
                         break;
                     case { Kind:"refused" } when !link.Host:
                         Hud.Say("Order no longer available");

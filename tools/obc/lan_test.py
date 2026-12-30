@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-import tempfile
+
 
 root = Path(__file__).resolve().parents[2]
 out = Path(sys.argv[1]).resolve()
@@ -14,6 +14,10 @@ try:
     for role in ("host","guest"):
         cmd = [engine,"--path",str(root/"game"),"--resolution","1440x900","--max-fps","60",
                "--position","30,50" if role=="host" else "120,120","--","--lan-test="+str(out)]
+        if "--alternate" in sys.argv:
+            cmd.append("--lan-alt")
+        if "--interface" in sys.argv:
+            cmd.append("--lan-interface")
         if role=="guest":
             cmd.append("--guest")
         with (out/(role+".log")).open("wb") as log:

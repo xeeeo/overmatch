@@ -7,6 +7,7 @@ namespace Overmatch.Game;
 public partial class EntityView : Node3D
 {
     public Entity Entity { get; private set; } = null!;
+    internal int TeamOwner { get; private set; }
 
     private Node3D _model = null!;
     private MeshInstance3D _ring = null!;
@@ -63,7 +64,7 @@ public partial class EntityView : Node3D
 
     public static EntityView Create(Entity entity, Color team, bool crossing=false)
     {
-        var view = new EntityView { Entity = entity, Name = $"E{entity.Id}_{entity.Def.Id}" };
+        var view = new EntityView { Entity = entity, TeamOwner = entity.Owner, Name = $"E{entity.Id}_{entity.Def.Id}" };
         string id = entity.Def.Model;
         if (crossing) id=CrossingModel(id,entity.CellX);
         else if (id.StartsWith("neutral/civilian_"))
