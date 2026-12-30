@@ -39,7 +39,7 @@ See the [full roster and battlefield art gallery](artifacts/art-pass/README.md) 
 
 **Pre-alpha, with playable single-player skirmishes.** The current build includes:
 
-- **Three complete faction trees and seven maps.** Twilight Frost is a 192 × 192 battlefield for up to eight commanders: you and seven AI opponents. Choose from four AI difficulty tiers.
+- **Three complete faction trees and eight maps.** [Broken Crossing](docs/operations/broken-crossing/) adds a two-player river town at dusk. Twilight Frost is a 192 × 192 battlefield for up to eight commanders: you and seven AI opponents. Choose from four AI difficulty tiers.
 - **Build-anywhere bases and a working economy.** Harvest supplies, capture oil derricks, produce units, research upgrades and repair your forces. Builders repair buildings; barracks heal infantry, factories repair vehicles and airfields repair aircraft.
 - **Faction tactics and escalation.** Garrisons, transports, tunnels, stealth and detection, veterancy, salvage, generals' promotions and powers, superweapons and battlefield hazards.
 - **A complete skirmish loop.** Movement, combat, fog of war, victory and defeat, with a live command HUD, minimap, control groups and guard orders.

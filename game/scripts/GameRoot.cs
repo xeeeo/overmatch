@@ -343,6 +343,11 @@ public partial class GameRoot : Node3D
 
     public override void _Process(double delta)
     {
+#if TOOLS
+        // A hidden or throttled window can process several frames without drawing.
+        // Leave the already-synchronised view and world on the requested tick.
+        if (App.Run?.WaitingForDraw == true) return;
+#endif
         if (!Paused) _accumulator += (float)delta;
         var steps = 0;
         var maxSteps = 5 * Speed;

@@ -8,6 +8,7 @@ namespace Overmatch.Game;
 // Linked only into desktop editor builds. No listener, remote control or executable manifests.
 internal sealed class Driver(Manifest config, string output)
 {
+    internal Review? Review { get; private init; }
     Scenario? scenario;
     Army? army;
     Label? hint;
@@ -21,6 +22,7 @@ internal sealed class Driver(Manifest config, string output)
     int index, frame;
     bool closed;
     Shot? pending;
+    public bool WaitingForDraw => pending!=null || closed;
     GameRoot root = null!;
     World World => root.World;
 
@@ -33,12 +35,19 @@ internal sealed class Driver(Manifest config, string output)
         Directory.CreateDirectory(dir);
         try
         {
-            if (args.Any(a=>!a.StartsWith("--obc-run=") && !a.StartsWith("--obc-out=") && !a.StartsWith("--speed=")))
+            if (args.Any(a=>!a.StartsWith("--obc-run=") && !a.StartsWith("--obc-out=") && !a.StartsWith("--obc-check=") && !a.StartsWith("--speed=")))
                 throw new InvalidDataException("Conflicting options");
             var m = Manifest.Read(Arg("--obc-run="));
             if (speed is not (1 or 2 or 4 or 8) || m.Benchmark && speed != 1) throw new InvalidDataException("Invalid speed");
+            if (m.Benchmark && OS.GetCmdlineArgs().Any(a=>a is "--fixed-fps" or "--write-movie"))
+                throw new InvalidDataException("Benchmark requires a real clock and no movie capture");
             if (!m.Benchmark) Directory.CreateDirectory(Path.Combine(dir,"shots"));
-            return new Driver(m,dir);
+            string? check=args.SingleOrDefault(a=>a.StartsWith("--obc-check="))?["--obc-check=".Length..];
+            if (check!=null && (m.Benchmark || m.Scenario!="broken_crossing"
+                || check is not ("cycles" or "early" or "mid" or "late" or "film" or "orders")
+                || check is "film" or "orders" && speed!=1))
+                throw new InvalidDataException("Checks require the showcase. Record at 1x.");
+            return new Driver(m,dir) { Review=check==null?null:new Review(check,dir) };
         }
         catch (Exception e)
         {
@@ -63,6 +72,8 @@ internal sealed class Driver(Manifest config, string output)
     public void Start(GameRoot game)
     {
         root = game;
+        if (root.GetWindow().Size != new Vector2I(1920,1080))
+            throw new InvalidOperationException("Use --resolution 1920x1080");
         if (config.Load=="army") army = new Army(World);
         else if (config.Scenario == "broken_crossing")
             scenario = new Scenario(World);
@@ -72,6 +83,7 @@ internal sealed class Driver(Manifest config, string output)
         root.Camera.SetProcess(false);
         root.Camera.SetProcessUnhandledInput(false);
         Pose(config.Shots[0]);
+        root.App.Review?.Start(root);
         elapsed.Start();
         RenderingServer.FramePostDraw += Drawn;
     }
@@ -89,10 +101,19 @@ internal sealed class Driver(Manifest config, string output)
         root.Camera.SetProcess(true);
         root.Camera.SetProcessUnhandledInput(true);
         root.Camera.Pose(root.Camera.Position,false);
+        root.Camera.Pitch=-52;
+        if (root.App.Review==null)
+        {
+            GameSettings.Music=.6f;
+            GameSettings.Msaa=1;
+            GameSettings.VSync=true;
+            GameSettings.Load();
+            GameSettings.ApplyAll(root.GetWindow(),window:false);
+        }
         root.Hud.Visible = root.Overlay.Visible = true;
         root.Speed = 1;
         Finish("manual");
-        if (scenario!=null) World.AddAi(1,World.Rules.Ai("directorate","medium"));
+        if (scenario!=null || army!=null) World.AddAi(1,World.Rules.Ai("directorate","medium"));
     }
 
     public void Before()
@@ -133,6 +154,7 @@ internal sealed class Driver(Manifest config, string output)
         try
         {
             var now = Stopwatch.GetTimestamp();
+            if (root.GetWindow().Size != new Vector2I(1920,1080)) throw new InvalidOperationException("Viewport changed");
             var tick = World.Tick;
             if (previous != 0 && (config.Scenario == "twilight_frost" || World.Time >= 15 && World.Time <= (config.Load == "army" ? 76 : 85)))
             {
@@ -143,6 +165,7 @@ internal sealed class Driver(Manifest config, string output)
                     live++;
                     if (root.Views.TryGetValue(e.Id,out var v) && v.Visible && root.Camera.Camera.IsPositionInFrustum(v.GlobalPosition)) visible++;
                 }
+                if (config.Load=="army" && live<200) throw new InvalidOperationException("Under-strength stress window");
                 var ms = Stopwatch.GetElapsedTime(previous,now).TotalMilliseconds;
                 var draws = Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame);
                 var objects = Performance.GetMonitor(Performance.Monitor.RenderTotalObjectsInFrame);
@@ -155,6 +178,7 @@ internal sealed class Driver(Manifest config, string output)
             frame++;
             if (pending is {} shot)
             {
+                if (tick!=shot.Tick) throw new InvalidOperationException($"Missed {shot.Id} at tick {shot.Tick}");
                 using var image = root.GetViewport().GetTexture().GetImage();
                 if (image.SavePng(Path.Combine(output,"shots",shot.Id+".png")) != Error.Ok) throw new IOException("PNG write failed");
                 photos.Add(new {shot.Id, planned=shot.Tick, actual=tick, transform=root.Camera.Camera.GlobalTransform.ToString(),
@@ -190,6 +214,9 @@ internal sealed class Driver(Manifest config, string output)
                 viewport=root.GetWindow().Size.ToString(),vsync=DisplayServer.WindowGetVsyncMode().ToString(),GameSettings.Msaa,GameSettings.RenderScale}));
         }
         catch (Exception e) { GD.PushError(e.ToString()); status="fail"; }
-        if (status!="manual") root.GetTree().Quit(status=="pass"?0:1);
+        if (status=="manual") return;
+        try { if (status=="pass" && root.App.Review?.Finished(config)==true) return; }
+        catch (Exception e) { GD.PushError(e.ToString()); status="fail"; }
+        root.GetTree().Quit(status=="pass"?0:1);
     }
 }

@@ -19,6 +19,7 @@ public partial class App : Node
 
 #if TOOLS
     internal Driver? Run;
+    internal Review? Review;
     public override void _Input(InputEvent e)
     {
         if (Run == null) return;
@@ -26,6 +27,7 @@ public partial class App : Node
         {
             Run.TakeControl();
             Run = null;
+            _speed = 1;
         }
         GetViewport().SetInputAsHandled();
     }
@@ -41,7 +43,9 @@ public partial class App : Node
                 var speed = args.SingleOrDefault(a=>a.StartsWith("--speed="));
                 if (speed != null) _speed = int.Parse(speed[8..]);
                 Run = Driver.Open(args,_speed);
+                Review = Run.Review;
                 var settings = Run.Setup();
+                GetWindow().SizeChanged += () => UiScaler.Apply(GetWindow());
                 Hotkeys.Install();
                 GameSettings.ApplyAll(GetWindow(), window:false);
                 StartMatch(settings);
@@ -85,6 +89,9 @@ public partial class App : Node
     /// <summary>`--menu-shot=/path.png` photographs the title screen and the skirmish setup, then quits.</summary>
     public override void _Process(double delta)
     {
+#if TOOLS
+        Review?.Process(this);
+#endif
         if (_menuShot is null) return;
         _frames++;
         if (_frames == 40) GetViewport().GetTexture().GetImage().SavePng(_menuShot.Replace(".png", "_title.png"));

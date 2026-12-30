@@ -103,7 +103,7 @@ public partial class MainMenu : CanvasLayer
 
         var skirmish = Ui.Button(_page, "", 72, 481, 598, 76, () => Show(true), true);
         Ui.Text(skirmish, "01    SKIRMISH", 31, 8, 470, 33, 25, CommandTheme.Gold, true);
-        Ui.Text(skirmish, "Fight up to seven computer commanders on seven battlefields", 31, 42, 480, 24, 16, CommandTheme.Muted);
+        Ui.Text(skirmish, $"Fight up to seven computer commanders on {_maps.Count} battlefields", 31, 42, 480, 24, 16, CommandTheme.Muted);
         Ui.Text(skirmish, "›", 545, 8, 32, 45, 34, CommandTheme.Gold, true);
 
         var settings = Ui.Button(_page, "", 72, 573, 598, 76, OpenSettings);

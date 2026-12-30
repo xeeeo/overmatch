@@ -15,6 +15,7 @@
     <Using Include="Xunit" />
     <Compile Include="../tools/obc/Scenario.cs" />
     <Compile Include="../tools/obc/Army.cs" />
+    <Compile Include="../tools/obc/Manifest.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../sim/Overmatch.Sim.csproj" />
