@@ -3,7 +3,7 @@ using Overmatch.Sim;
 
 namespace Overmatch.Game;
 
-/// <summary>Cheap effects: flashes, sparks, smoke, tracers and wrecks. Everything is primitives; no textures.</summary>
+/// <summary>Cheap effects: flashes, sparks, smoke, tracers and wrecks. The crossing uses a bounded pool of volumetric effects.</summary>
 public partial class Vfx : Node3D
 {
     private sealed class Flash
@@ -36,6 +36,7 @@ public partial class Vfx : Node3D
 
     private void Ring(Vector3 at, float radius, float life)
     {
+        if (_crossing) return;
         var mat = new StandardMaterial3D { AlbedoColor = new Color(1f, 0.9f, 0.7f, 0.8f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha };
         var node = new MeshInstance3D { Mesh = _ringMesh, MaterialOverride = mat, Position = new Vector3(at.X, 0.15f, at.Z), Scale = Vector3.One * 0.2f };
         AddChild(node);
@@ -109,6 +110,7 @@ public partial class Vfx : Node3D
                     }
                     else if (world.Rules.Units.TryGetValue(d.DefId, out var def) && def.Tags.Contains("vehicle"))
                         Wreck(d, def.Model, team(d.Owner));
+                    if (_crossing) BurnWreck(d);
                     break;
                 }
             }
@@ -187,7 +189,12 @@ public partial class Vfx : Node3D
 
     private void Spawn(Vector3 at, Color colour, float startSize, float endSize, float life)
     {
-        if (_crossing) { PuffAt(at,colour,startSize,endSize,life); return; }
+        if (_crossing)
+        {
+            // The volume owns sustained smoke, flame and the blast core. Keep small flashes and trails.
+            if (endSize<1.9f || colour.B>.75f) PuffAt(at,colour,startSize,endSize,life);
+            return;
+        }
         var mat = new StandardMaterial3D
         {
             AlbedoColor = colour,
@@ -232,6 +239,7 @@ public partial class Vfx : Node3D
     /// <summary>Hazard discs and salvage crates mirror the sim lists.</summary>
     public void SyncWorldObjects(World world)
     {
+        if (_crossing) SyncColumns(world);
         var seen = new HashSet<int>();
         foreach (var h in world.Hazards)
         {

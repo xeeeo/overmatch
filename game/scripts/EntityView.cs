@@ -13,7 +13,7 @@ public partial class EntityView : Node3D
     private Node3D? _turret, _recoil, _tracks;
     private float _kick, _travel, _velocity, _pitch;
     private Vector3 _rest;
-    private bool _depot, _damaged;
+    private bool _depot, _damaged, _volumeDamage;
     public void Fire() => _kick = 1f;
 
     private void AnimateHull(Vector3 position)
@@ -64,6 +64,7 @@ public partial class EntityView : Node3D
         var model = LoadModel(crossing ? CrossingModel(entity.Def.Model) : entity.Def.Model, team);
         view._model = model;
         view._teamColour = team;
+        view._volumeDamage = crossing;
         view._depot = crossing && entity.Def.Id=="directorate_supply_depot";
         if (crossing && entity.Def.Id=="coalition_bulwark")
         {
@@ -289,7 +290,7 @@ public partial class EntityView : Node3D
             var t = Angles.LerpAngle(e.PrevTurretFacing, e.TurretFacing, alpha);
             _turret.Rotation = new Vector3(0f, Angles.Wrap(t - Rotation.Y), 0f);
         }
-        UpdateDamageLook();
+        if (!_volumeDamage) UpdateDamageLook();
         if (_rotors.Count > 0)
         {
             _rotorAngle += 0.6f;

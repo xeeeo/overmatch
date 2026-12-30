@@ -42,7 +42,8 @@ public partial class MapView : Node3D
         _fogImg = Image.CreateFromData(w, h, false, Image.Format.R8, _fogBytes);
         _fogTex = ImageTexture.CreateFromImage(_fogImg);
 
-        var mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shaders/fog.gdshader"), RenderPriority = 100 };
+        var mat = new ShaderMaterial { Shader = GD.Load<Shader>(_world.MapDef.Id=="broken_crossing"
+            ? "res://assets/shaders/river_fog.gdshader" : "res://assets/shaders/fog.gdshader"), RenderPriority = 100 };
         mat.SetShaderParameter("fog_tex", _fogTex);
         AddChild(new MeshInstance3D
         {

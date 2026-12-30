@@ -64,11 +64,11 @@ public partial class Vfx
         var at=MapView.ToWorld(pos,.7f);
         if (Camera==null || at.DistanceTo(Camera.Position)>72) return;
         PuffAt(MapView.ToWorld(pos,.029f),new Color("100e0d"),size*1.6f,size*1.6f,180,true);
-        for (int i=0;i<(Low?4:9);i++)
+        for (int i=0;i<(Low?3:5);i++)
         {
             var offset = new Vector3(_cosmetic.NextSingle()-.5f,_cosmetic.NextSingle()*.64f,_cosmetic.NextSingle()-.5f)*size;
-            PuffAt(at+offset,new Color("292523"),size*.47f,size*1.3f,2f+_cosmetic.NextSingle()*3);
-            PuffAt(at+offset*.78f,new Color("ff9527"),size*.6f,size,.36f+_cosmetic.NextSingle()*.42f);
+            PuffAt(at+offset,new Color("66564a",.5f),size*.32f,size*.94f,.6f+_cosmetic.NextSingle()*.65f);
+            PuffAt(at+offset*.78f,new Color("ff9527"),size*.29f,size*.68f,.16f+_cosmetic.NextSingle()*.22f);
         }
         if (_lights.Count >= (Low?1:3)) return;
         var light=new OmniLight3D { Position=at+Vector3.Up,LightColor=new Color("ff9438"),OmniRange=size*2.6f,LightEnergy=6 };
@@ -79,6 +79,7 @@ public partial class Vfx
     private void AdvanceEffects(float dt)
     {
         _clock+=dt;
+        AdvanceColumns(dt);
         foreach (var p in _puffs)
         {
             if (!p.Node.Visible) continue;

@@ -497,16 +497,16 @@ public partial class GameRoot : Node3D
         if (CrossingMap)
         {
             AddChild(new DirectionalLight3D {
-                RotationDegrees = new Vector3(-32,-38,0), LightColor=new Color("ffedd4"),
-                LightEnergy=.72f,ShadowEnabled=true,DirectionalShadowMaxDistance=100,
+                RotationDegrees = new Vector3(-31,78,0), LightColor=new Color("ffedcc"),
+                LightEnergy=.95f,ShadowEnabled=true,DirectionalShadowMaxDistance=100,
                 ShadowBlur=1.25f
             });
             AddChild(new WorldEnvironment { Environment=new Godot.Environment {
                 BackgroundMode=Godot.Environment.BGMode.Color, BackgroundColor=new Color("263846"),
                 AmbientLightSource=Godot.Environment.AmbientSource.Color, AmbientLightColor=new Color("a7bfe4"),
-                AmbientLightEnergy=.52f, FogEnabled=true,FogLightColor=new Color("607893"),FogDensity=.0016f,
-                GlowEnabled=!_low,GlowIntensity=.9f, GlowBloom=.015f,
-                SsaoEnabled=!_low,SsaoRadius=1.75f,SsaoIntensity=2.6f,
+                AmbientLightEnergy=.43f, FogEnabled=true,FogLightColor=new Color("4b6884"),FogDensity=.00083f,
+                GlowEnabled=!_low,GlowIntensity=1.05f, GlowBloom=.006f,
+                SsaoEnabled=!_low,SsaoRadius=1.14f,SsaoIntensity=3.5f,
                 TonemapMode=Godot.Environment.ToneMapper.Filmic, TonemapExposure=.88f
             }});
             return;
