@@ -9,7 +9,7 @@ engine=${GODOT_BIN:-godot-mono}
 mkdir "$out/source" "$out/packages"
 git archive "$rev" | tar -xf - -C "$out/source"
 cd "$out/source"
-version=$(sed -n 's/^config.version="\(.*\)"$/\1/p' game/project.godot)
+version=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' game/project.godot)
 test -n "$version"
 echo "$rev" > "$out/revision"
 dotnet test sim.tests -c Release
@@ -22,7 +22,10 @@ python3 tools/obc/check_exports.py
 ditto -x -k build/macos/Overmatch.zip "$out/mac"
 app="$out/mac/Overmatch.app"
 codesign --verify --deep --strict "$app"
-lipo -verify_arch x86_64 arm64 "$app/Contents/MacOS/Overmatch"
+for arch in x86_64 arm64; do
+    lipo -verify_arch "$arch" "$app/Contents/MacOS/Overmatch"
+    test -s "$app/Contents/Resources/data_Overmatch_macos_$arch/Overmatch.dll"
+done
 test -s "$app/Contents/Resources/Overmatch.pck"
 python3 tools/release/check_windows.py build/windows
 mkdir "$out/notices"

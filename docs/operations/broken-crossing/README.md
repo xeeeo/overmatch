@@ -8,6 +8,10 @@ A two-player river town on the existing annihilation rules. The eight-cell motor
 
 [Download and start a match](PLAY.md) · [Build and sign for iPad](../../../tools/ipad/README.md)
 
+| Main menu | Skirmish setup |
+| --- | --- |
+| [![Title screen with LAN Skirmish](../../screenshots/title.png)](../../screenshots/title.png) | [![Skirmish settings and map selection](../../screenshots/setup.png)](../../screenshots/setup.png) |
+
 ## Development environment
 
 From the repository root, use Git, .NET 10 SDK, Python 3.10+ and the Godot 4.7.2 stable **.NET** desktop editor with Forward+. Keep the net8.0 target. On macOS the app executable is normally in Godot_mono.app/Contents/MacOS. The shell commands below assume godot-mono is on PATH.

@@ -9,6 +9,8 @@ out="$(mktemp -d)"
 godot-mono --path game --windowed --resolution 1920x1200 --fixed-fps 30 -- --motion-study --convoy --withdraw --keep-window "--convoy-shots=$out/captures"
 ```
 
+The [title screen](title.png) and [skirmish setup](setup.png) were captured from the extracted universal Mac prerelease on Apple silicon. Use `Overmatch.app/Contents/MacOS/Overmatch --windowed --resolution 1600x1000 -- --map=broken_crossing --menu-shot=/tmp/setup.png` to reproduce them.
+
 ## Earlier faction and terrain gallery
 
 Captured on 17 October 2026 from game revision [`2f9db9d`](https://github.com/xeeeo/overmatch/commit/2f9db9d), using Godot 4.7.2 .NET and the production game renderer at 1920 × 1200 with 4× MSAA.

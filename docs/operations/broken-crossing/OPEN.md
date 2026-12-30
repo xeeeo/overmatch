@@ -22,11 +22,11 @@ Updated 30 December 2026. The order below reflects the remaining risks to an ord
 | BUILD-01 | Platform coverage gap | Repeat Windows gameplay and Mac-to-Windows LAN on the current revision. The installed iOS simulator template lacks a usable arm64 slice. A physical iPad is available for device tests. |
 | ART-01 | Visual review | The close-up of the burning tank at convoy tick 256 shows a diagonal grain in the flame. Check temporal stability of the volume sampling, foliage edges while zooming, tread contact, recoil on the wider roster and rotor wash. Keep camera-distance screenshots alongside close-ups. |
 
-## Wrap-up queue
+## Prerelease checks
 
-- **SHIP-01** Refresh the GitHub-facing instructions, credited artwork and captures to match the reviewed build. Verify distribution rights, ignore generated files and push the feature branch when ready. Leave main untouched.
-- **SHIP-02** Build and smoke-test macOS and Windows packages from the same revision. Prepare release notes with checksums, signing status, LAN compatibility and known issues. Tag the reviewed revision and publish the GitHub release at wrap-up.
-- **SHIP-03** Install the final Mac app and a device-signed iPad app, then verify cold launch without the editor or USB and a cross-device match. Record profile expiration and renewal instructions. Keep device profiles, identifiers and signing material out of public artifacts. Confirm a distribution method before offering an iPad download.
+- **SHIP-01** The v0.1.0-alpha.1 candidate has updated play instructions, capture provenance and artwork. Verify that the GitHub tag, package source links and checksums resolve to the reviewed revision. Keep main untouched.
+- **SHIP-02** The universal Mac candidate launched and completed a six-minute simulation on Apple silicon. The Windows x64 package passed static checks. The remaining execution tests are an Intel Mac, Windows and Mac-to-Windows LAN. The Mac has an ad hoc signature and no notarization. Windows is unsigned.
+- **SHIP-03** The physical iPad target built for arm64. Verify the signed update on the paired iPad, cold launch without USB and a cross-device match. Record the profile’s expiry privately. Device signing material stays out of GitHub assets.
 
 ## Checks to keep
 
