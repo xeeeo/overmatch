@@ -67,7 +67,7 @@ public partial class GameRoot : Node3D
         AddChild(mapView);
         _low = GameSettings.Msaa == 0;
         mapView.Build(World, LocalPlayer,_low);
-        BuildLighting();
+        BattlefieldLight.Build(this,Settings.MapId,_low);
 
         var spawn = map.Spawns.Count > 0 ? new Vec2(map.Spawns[0].X, map.Spawns[0].Y) : new Vec2(map.Width / 2f, map.Height / 2f);
         Camera = new RtsCamera
@@ -84,7 +84,7 @@ public partial class GameRoot : Node3D
         AddChild(_pilesRoot);
         foreach (var pile in World.Piles)
         {
-            var v = SupplyPileView.Create(pile,CrossingMap);
+            var v = SupplyPileView.Create(pile);
             _pilesRoot.AddChild(v);
             _pileViews.Add(v);
         }
@@ -490,48 +490,6 @@ public partial class GameRoot : Node3D
             MaterialOverride = _markerMat,
         };
         AddChild(_marker);
-    }
-
-    private void BuildLighting()
-    {
-        if (CrossingMap)
-        {
-            AddChild(new DirectionalLight3D {
-                RotationDegrees = new Vector3(-31,78,0), LightColor=new Color("ffedcc"),
-                LightEnergy=.95f,ShadowEnabled=true,DirectionalShadowMaxDistance=100,
-                ShadowBlur=1.25f
-            });
-            AddChild(new WorldEnvironment { Environment=new Godot.Environment {
-                BackgroundMode=Godot.Environment.BGMode.Color, BackgroundColor=new Color("263846"),
-                AmbientLightSource=Godot.Environment.AmbientSource.Color, AmbientLightColor=new Color("a7bfe4"),
-                AmbientLightEnergy=.43f, FogEnabled=true,FogLightColor=new Color("4b6884"),FogDensity=.00083f,
-                GlowEnabled=!_low,GlowIntensity=1.05f, GlowBloom=.006f,
-                SsaoEnabled=!_low,SsaoRadius=1.14f,SsaoIntensity=3.5f,
-                TonemapMode=Godot.Environment.ToneMapper.Filmic, TonemapExposure=.88f
-            }});
-            return;
-        }
-        AddChild(new DirectionalLight3D
-        {
-            RotationDegrees = new Vector3(-55, 35, 0),
-            LightEnergy = 1.3f,
-            ShadowEnabled = true,
-            DirectionalShadowMaxDistance = 150f,
-        });
-        AddChild(new WorldEnvironment
-        {
-            Environment = new Godot.Environment
-            {
-                BackgroundMode = Godot.Environment.BGMode.Color,
-                BackgroundColor = new Color(0.55f, 0.65f, 0.75f),
-                AmbientLightSource = Godot.Environment.AmbientSource.Color,
-                AmbientLightColor = new Color(0.7f, 0.75f, 0.8f),
-                AmbientLightEnergy = 0.6f,
-                FogEnabled = true,
-                FogLightColor = new Color(0.6f, 0.68f, 0.75f),
-                FogDensity = 0.002f,
-            },
-        });
     }
 
     private void BuildUi()

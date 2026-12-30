@@ -2,7 +2,7 @@
 
 The approved Bulwark establishes the level of detail. This pass extends that work
 to the remaining 41 units, all 30 faction buildings and four neutral props, then
-the presentation of all six maps. All models are original procedural geometry.
+the presentation of all eight maps. All models are original procedural geometry.
 
 ## Run the game or review scenes
 
@@ -24,7 +24,7 @@ sheets compare design quality rather than relative unit sizes. RTS mode preserve
 the live 45°/32-unit camera scale at the 1200-pixel reference height. Aircraft are
 shown in their local model space. No simulation runs in this scene.
 
-**Terrain:** F1–F6 select maps; O toggles overview; arrows/WASD pan; Q/E rotate;
+**Terrain:** F1–F8 select maps. O toggles overview, arrows/WASD pan, Q/E rotate and
 wheel zooms. The fixture uses normal game lighting, the real map definitions,
 neutral buildings and supplies, plus three stationary units for scale. It reveals
 the map only inside this review; `--terrain-fog` checks normal vision masking.
@@ -52,12 +52,17 @@ bash tools/art/review_art.sh terrain --terrain-map=highlands --terrain-overview 
 
 ## Scope and compatibility
 
-No simulation, stats, balance, collision radii, map JSON, pathfinding, vision,
-camera, HUD, minimap, audio or VFX code changes. The sole modified runtime C# file
-is `MapView.cs`: its ground material and decorative rocks delegate to the new
-`TerrainArt` helper. Its fog creation/update path is unchanged. `MapView.cs` was
-not modified by the M5 commit, and this branch starts after M5 and the live UI
-adoption at `d4019b9`.
+Broken Crossing shares lighting, wind, glass, patina, damage effects and garrison variants with regular maps. High quality uses the soft fog overlay on all maps. The sight grid remains authoritative. F7 selects Twilight Frost and F8 selects Broken Crossing in the **terrain reviewer**.
+
+From a built and imported worktree, run these commands with fresh external output paths.
+
+```sh
+python3 tools/art/capture_roster.py /tmp/roster-full
+python3 tools/art/capture_roster.py /tmp/roster-turned coalition-units directorate-units network-units --turned
+python3 tools/art/capture_roster.py /tmp/roster-scale coalition-units directorate-units network-units --rts
+python3 tools/art/capture_roster.py /tmp/roster-maps twilight_frost twin_rivers --overview
+python3 tools/art/capture_roster.py /tmp/roster-fog highlands --fog
+```
 
 Terrain art reads a separate `MapGrid.FromDef` copy. Rocks fit inside blocked
 rectangles. Markings stay on road cells and do not cross water. Ground cover has

@@ -64,7 +64,19 @@ public partial class EntityView : Node3D
     public static EntityView Create(Entity entity, Color team, bool crossing=false)
     {
         var view = new EntityView { Entity = entity, Name = $"E{entity.Id}_{entity.Def.Id}" };
-        var model = LoadModel(crossing ? CrossingModel(entity.Def.Model,entity.CellX) : entity.Def.Model, team);
+        string id = entity.Def.Model;
+        if (crossing) id=CrossingModel(id,entity.CellX);
+        else if (id.StartsWith("neutral/civilian_"))
+        {
+            // Stable by site, including a rebuilt or recaptured garrison.
+            int variant=(entity.CellX*13+entity.CellY*7)%5;
+            id=id switch {
+                "neutral/civilian_house" => variant switch { 0=>"crossing/mill", 1 or 2=>"crossing/lodge", _=>"crossing/house" },
+                "neutral/civilian_block" => variant<2 ? "crossing/inn" : "crossing/block",
+                _ => id
+            };
+        }
+        var model=LoadModel(id,team);
         view._model = model;
         view._teamColour = team;
         view._volumeDamage = crossing;
@@ -116,7 +128,7 @@ public partial class EntityView : Node3D
 
     // Share finishes between instances. Team paint and lamps use the authored material.
     private static readonly Dictionary<(string,Color,int),ShaderMaterial> Finishes = new();
-    private static ShaderMaterial Finish(string name, Color tint, int kind)
+    internal static ShaderMaterial Finish(string name, Color tint, int kind)
     {
         if (Finishes.TryGetValue((name,tint,kind),out var existing)) return existing;
         var mat=new ShaderMaterial { Shader=GD.Load<Shader>("res://assets/shaders/patina.gdshader") };

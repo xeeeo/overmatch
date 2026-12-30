@@ -39,7 +39,7 @@ public partial class Lifecycle : Node
             Check(Has(building,name) && neutral.Building!.GarrisonSlots>0,"garrison variant "+name);
             building.QueueFree();
         }
-        using var surface=Crossing.Surface(map);
+        using var surface=Scenery.Surface(map);
         var vertices=surface.GetFaces();
         Check(vertices.Length==36 && vertices.Count(v=>v.Y<0)==6,"one recessed channel and five road-height patches");
         foreach(int north in new[]{17,48,79})

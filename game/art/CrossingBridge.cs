@@ -3,7 +3,7 @@ using Overmatch.Sim.Data;
 
 namespace Overmatch.Game;
 
-internal sealed partial class Crossing
+internal sealed partial class Scenery
 {
     // Recess the channel, keeping the road, units and ray picking on y=0.
     // UVs span the whole map on every patch so both banks share the terrain mask.

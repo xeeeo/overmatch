@@ -4,13 +4,13 @@ using Overmatch.Sim.Data;
 namespace Overmatch.Game;
 
 // Map-local scenery, with no colliders. Coordinates follow the sim, including north-positive Y.
-internal sealed partial class Crossing
+internal sealed partial class Scenery
 {
     readonly Random rng = new(2030);
     readonly Dictionary<(int,int,int), List<(Transform3D pose,Color color)>> batches = new();
     readonly bool low;
     float R() => rng.NextSingle();
-    public Crossing(Node3D parent, MapDef map, bool low)
+    public Scenery(Node3D parent, MapDef map, bool low)
     {
         this.low = low;
         for (int x=28;x<=100;x+=8)
@@ -251,13 +251,15 @@ internal sealed partial class Crossing
         var stone = new ShaderMaterial { Shader=GD.Load<Shader>("res://assets/shaders/riprap.gdshader") };
         var halo=new QuadMesh { Size=new Vector2(3.22f,3.22f) };
         var flare=new ShaderMaterial { Shader=GD.Load<Shader>("res://assets/shaders/lantern.gdshader") };
+        var pool=new ShaderMaterial { Shader=GD.Load<Shader>("res://assets/shaders/light_pool.gdshader") };
+        var poolMesh=new PlaneMesh { Size=Vector2.One };
         var canopy=Foliage(false);
         var grass=Foliage(true);
         var shade=new SphereMesh { RadialSegments=6, Rings=2, Radius=.405f, Height=.81f };
         foreach (var ((_,_,kind), items) in batches)
         {
             var mesh = new MultiMesh { TransformFormat=MultiMesh.TransformFormatEnum.Transform3D,UseColors=true,
-                Mesh=kind switch { 6=>ball, 3=>canopy, 4=>grass, 5=>halo, 1=>ball, _=>box }, InstanceCount=items.Count };
+                Mesh=kind switch { 7=>poolMesh, 6=>ball, 3=>canopy, 4=>grass, 5=>halo, 1=>ball, _=>box }, InstanceCount=items.Count };
             for (int i=0;i<items.Count;i++)
             {
                 mesh.SetInstanceTransform(i,items[i].pose);
@@ -273,8 +275,8 @@ internal sealed partial class Crossing
                     CastShadow=GeometryInstance3D.ShadowCastingSetting.ShadowsOnly });
             }
             parent.AddChild(new MultiMeshInstance3D { Multimesh=mesh,
-                MaterialOverride=kind switch { 1=>plain, 6=>stone, 2=>glow, 5=>flare, 3 or 4=>leaves, _=>solid }, VisibilityRangeEnd=kind==4?(low?40:64):0,
-                CastShadow=kind is 2 or 3 or 4 or 5 ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On });
+                MaterialOverride=kind switch { 7=>pool, 1=>plain, 6=>stone, 2=>glow, 5=>flare, 3 or 4=>leaves, _=>solid }, VisibilityRangeEnd=kind==4?(low?40:64):0,
+                CastShadow=kind is 2 or 3 or 4 or 5 or 7 ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On });
         }
     }
 }

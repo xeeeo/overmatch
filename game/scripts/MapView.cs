@@ -29,18 +29,18 @@ public partial class MapView : Node3D
         AddChild(new MeshInstance3D
         {
             Name = "Ground",
-            Mesh = world.MapDef.Id=="broken_crossing" ? Crossing.Surface(world.MapDef) : new PlaneMesh { Size = new Vector2(w, h) },
+            Mesh = world.MapDef.Id=="broken_crossing" ? Scenery.Surface(world.MapDef) : new PlaneMesh { Size = new Vector2(w, h) },
             Position = new Vector3(w / 2f, 0f, -h / 2f),
             MaterialOverride = TerrainArt.Ground(world.MapDef),
         });
 
         TerrainArt.AddDetails(this, world.MapDef,low);
-        BuildFog(w, h);
+        BuildFog(w, h, !low || world.MapDef.Id=="broken_crossing");
     }
 
-    private void BuildFog(int w, int h)
+    private void BuildFog(int w, int h, bool feather)
     {
-        if (_world.MapDef.Id=="broken_crossing")
+        if (feather)
         {
             _rowSums=new int[w*h];
             _format=Image.Format.Rg8;
@@ -51,7 +51,7 @@ public partial class MapView : Node3D
         _fogImg = Image.CreateFromData(w, h, false, _format, _fogBytes);
         _fogTex = ImageTexture.CreateFromImage(_fogImg);
 
-        var mat = new ShaderMaterial { Shader = GD.Load<Shader>(_world.MapDef.Id=="broken_crossing"
+        var mat = new ShaderMaterial { Shader = GD.Load<Shader>(feather
             ? "res://assets/shaders/river_fog.gdshader" : "res://assets/shaders/fog.gdshader"), RenderPriority = 100 };
         mat.SetShaderParameter("fog_tex", _fogTex);
         AddChild(new MeshInstance3D
@@ -99,7 +99,7 @@ public partial class MapView : Node3D
         {
             int row=y*w;
             int sum=radius*_fogBytes[2*row];
-            for(int x=0;x<=radius;x++) sum+=_fogBytes[2*(row+x)];
+            for(int x=0;x<=radius;x++) sum+=_fogBytes[2*(row+Math.Min(x,w-1))];
             for(int x=0;x<w;x++)
             {
                 rows[row+x]=sum;
@@ -109,7 +109,7 @@ public partial class MapView : Node3D
         for(int x=0;x<w;x++)
         {
             int sum=radius*rows[x];
-            for(int y=0;y<=radius;y++) sum+=rows[y*w+x];
+            for(int y=0;y<=radius;y++) sum+=rows[Math.Min(y,h-1)*w+x];
             for(int y=0;y<h;y++)
             {
                 _fogBytes[2*(y*w+x)+1]=(byte)((sum+area/2)/area);
