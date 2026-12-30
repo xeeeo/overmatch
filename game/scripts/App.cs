@@ -19,6 +19,16 @@ public partial class App : Node
 
 #if TOOLS
     internal Driver? Run;
+    public override void _Input(InputEvent e)
+    {
+        if (Run == null) return;
+        if (e is InputEventKey { Keycode:Key.F8, Pressed:true, Echo:false })
+        {
+            Run.TakeControl();
+            Run = null;
+        }
+        GetViewport().SetInputAsHandled();
+    }
 #endif
     public override void _Ready()
     {

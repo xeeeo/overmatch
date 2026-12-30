@@ -96,7 +96,8 @@ public partial class GameRoot : Node3D
         SetUpStartPositions(map);
         BuildUi();
 #if TOOLS
-        App.Run?.Start(this);
+        try { App.Run?.Start(this); }
+        catch (Exception e) { App.Run?.Fail(e); }
 #endif
     }
 
@@ -345,14 +346,16 @@ public partial class GameRoot : Node3D
         while (!Paused && _accumulator >= World.Dt / Speed && steps < maxSteps)
         {
 #if TOOLS
-            App.Run?.Before();
+            try { App.Run?.Before(); }
+            catch (Exception e) { App.Run?.Fail(e); return; }
 #endif
             World.Step();
             _accumulator -= World.Dt / Speed;
             steps++;
             HandleEvents();
 #if TOOLS
-            if (App.Run?.After() == true) break;
+            try { if (App.Run?.After() == true) break; }
+            catch (Exception e) { App.Run?.Fail(e); return; }
 #endif
         }
         var alpha = Mathf.Clamp(_accumulator * Speed / World.Dt, 0f, 1f);

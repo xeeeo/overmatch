@@ -8,6 +8,9 @@ namespace Overmatch.Game;
 // Linked only into desktop editor builds. No listener, remote control or executable manifests.
 internal sealed class Driver(Manifest config, string output)
 {
+    Scenario? scenario;
+    Army? army;
+    Label? hint;
     public int Seed => config.Seed!.Value;
     public bool Low => config.Quality == "low";
     readonly StringBuilder frames = new("frame,tick,frame_ms,active_units,visible_units,draw_calls,objects,memory,ai_alive,primitives\n");
@@ -49,6 +52,7 @@ internal sealed class Driver(Manifest config, string output)
         var s = MatchSettings.Default(config.Scenario == "twilight_frost" ? 7 : 1);
         s.MapId = config.Scenario;
         for (int i=1;i<s.Players.Count;i++) s.Players[i].Faction = new[]{"coalition","directorate","network"}[i%3];
+        if (config.Scenario == "broken_crossing") s.Players[1].IsAi = false;
         GameSettings.VSync = !config.Benchmark;
         GameSettings.Msaa = Low ? 0 : 1;
         GameSettings.Music = 0;
@@ -59,6 +63,12 @@ internal sealed class Driver(Manifest config, string output)
     public void Start(GameRoot game)
     {
         root = game;
+        if (config.Load=="army") army = new Army(World);
+        else if (config.Scenario == "broken_crossing")
+            scenario = new Scenario(World);
+        hint = new Label { Text = " F8   TAKE COMMAND ", Position = new Vector2(36,155), MouseFilter = Control.MouseFilterEnum.Ignore };
+        hint.AddThemeColorOverride("font_color", new Color("ffd985"));
+        root.Hud.AddChild(hint);
         root.Camera.SetProcess(false);
         root.Camera.SetProcessUnhandledInput(false);
         Pose(config.Shots[0]);
@@ -72,7 +82,27 @@ internal sealed class Driver(Manifest config, string output)
         root.Hud.Visible = root.Overlay.Visible = config.Benchmark || shot.Hud == true;
     }
 
-    public void Before() { }
+    public void TakeControl()
+    {
+        scenario?.Cancel();
+        hint?.QueueFree();
+        root.Camera.SetProcess(true);
+        root.Camera.SetProcessUnhandledInput(true);
+        root.Camera.Pose(root.Camera.Position,false);
+        root.Hud.Visible = root.Overlay.Visible = true;
+        root.Speed = 1;
+        Finish("manual");
+        if (scenario!=null) World.AddAi(1,World.Rules.Ai("directorate","medium"));
+    }
+
+    public void Before()
+    {
+        foreach (var order in scenario?.Orders() ?? army?.Orders(World.Tick) ?? Array.Empty<Command>())
+        {
+            commands.AppendLine(Ledger.Json(new { tick=World.Tick+1,source="director",type=order.GetType().Name,data=(object)order }));
+            World.Submit(order);
+        }
+    }
 
     public bool After()
     {
@@ -80,6 +110,13 @@ internal sealed class Driver(Manifest config, string output)
         var tick = World.Tick;
         foreach (var ev in World.Events)
             events.AppendLine(Ledger.Json(new {tick,type=ev.GetType().Name,data=(object)ev}));
+        if (scenario!=null)
+        {
+            var count = scenario.Beats.Count;
+            scenario.Observe();
+            foreach (var beat in scenario.Beats.Skip(count))
+                events.AppendLine(Ledger.Json(new {tick,type=beat.Key}));
+        }
         if (index < config.Shots.Length && tick == config.Shots[index].Tick)
         {
             var shot = config.Shots[index++];
@@ -124,7 +161,11 @@ internal sealed class Driver(Manifest config, string output)
                     zoom=root.Camera.Camera.Position.Length(),width=image.GetWidth(),height=image.GetHeight()});
                 pending = null;
             }
-            if (tick >= config.DurationSimSeconds*World.TicksPerSecond) Finish("pass");
+            if (tick >= config.DurationSimSeconds*World.TicksPerSecond)
+            {
+                if (scenario is {Complete:false}) throw new InvalidOperationException("Missing scenario events");
+                Finish("pass");
+            }
         }
         catch (Exception e) { Fail(e); }
     }
@@ -143,7 +184,7 @@ internal sealed class Driver(Manifest config, string output)
             Save("commands.jsonl",commands.ToString());
             Save("events.jsonl",events.ToString());
             Save("checkpoints.jsonl",checks.ToString());
-            Save("run.json",Ledger.Json(new {status,error,config,photos,revision=OS.GetEnvironment("OBC_REVISION"),
+            Save("run.json",Ledger.Json(new {status,error,config,photos,beats=scenario?.Beats,revision=OS.GetEnvironment("OBC_REVISION"),
                 World.Tick,root.Speed,seconds=elapsed.Elapsed.TotalSeconds,ais=World.Ais.Count,os=OS.GetName(),cpu=OS.GetProcessorName(),
                 gpu=RenderingServer.GetVideoAdapterName(),engine=Engine.GetVersionInfo()["string"].AsString(),
                 viewport=root.GetWindow().Size.ToString(),vsync=DisplayServer.WindowGetVsyncMode().ToString(),GameSettings.Msaa,GameSettings.RenderScale}));

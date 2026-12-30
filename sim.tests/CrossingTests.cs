@@ -28,3 +28,30 @@ public class CrossingTests
         Assert.All(tanks,e=>Assert.True(direction*(e.Pos.X-64)>6,e.Pos.ToString()));
     }
 }
+
+public class ShowcaseTests
+{
+    [Theory]
+    [InlineData(5)]
+    [InlineData(64)]
+    [InlineData(84)]
+    [InlineData(91)]
+    public void LiveOrders(int takeover)
+    {
+        var rules = RealDataTests.LoadShipped();
+        var w = new World(rules,rules.Map("broken_crossing"),new[]{"coalition","directorate"},2030);
+        w.PlaceBuilding("coalition_command_post",0,12,46);
+        w.PlaceBuilding("directorate_command_bunker",1,112,46);
+        var scene = new Overmatch.Game.Scenario(w);
+        for (int tick=0;tick<90*World.TicksPerSecond;tick++)
+        {
+            if (tick==takeover*World.TicksPerSecond) scene.Cancel();
+            var orders = scene.Orders().ToArray();
+            if (scene.Manual) Assert.Empty(orders);
+            foreach (var order in orders) w.Submit(order);
+            w.Step();
+            scene.Observe();
+        }
+        if (!scene.Manual) Assert.True(scene.Complete,string.Join(",",scene.Beats));
+    }
+}

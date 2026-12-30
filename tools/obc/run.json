@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "scenario": "twin_rivers",
+  "scenario": "broken_crossing",
   "mode": "showcase",
   "seed": 2030,
   "factions": ["coalition","directorate"],
@@ -10,7 +10,7 @@
   "resolution": [1920,1080],
   "duration_sim_seconds": 90,
   "shots": [
-    {"id":"approach","second":5,"focus":[14,14],"camera":"rts","hud":true},
+    {"id":"approach","second":5,"focus":[43,48],"camera":"rts","hud":true},
     {"id":"ambush","second":23,"focus":[64,48],"camera":"rts","hud":true},
     {"id":"impact","second":35,"focus":[70,48],"camera":"inspection","hud":false},
     {"id":"spot","second":49,"focus":[83,55],"camera":"rts","hud":true},

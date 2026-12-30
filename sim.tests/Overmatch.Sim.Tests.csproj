@@ -13,6 +13,7 @@
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
+    <Compile Include="../tools/obc/Scenario.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../sim/Overmatch.Sim.csproj" />

@@ -17,6 +17,17 @@ public static class Powers
         }
     }
 
+    /// <summary>Buy a precharged starting power during scenario setup. Still consumes points and checks rank.</summary>
+    public static void BuyStartingPower(World world, BuyPowerCommand cmd)
+    {
+        if (world.Tick != 0) throw new InvalidOperationException("Starting powers require tick zero");
+        var player = world.Player(cmd.Player);
+        if (player.HasPower(cmd.PowerId)) throw new InvalidOperationException("Duplicate starting power");
+        Buy(world, cmd);
+        if (!player.HasPower(cmd.PowerId)) throw new InvalidOperationException("Cannot grant starting power");
+        if (player.PowerReadyAt(cmd.PowerId) != float.MaxValue) player.SetPowerReadyAt(cmd.PowerId, 0);
+    }
+
     public static void Buy(World world, BuyPowerCommand cmd)
     {
         var p = world.Player(cmd.Player);
