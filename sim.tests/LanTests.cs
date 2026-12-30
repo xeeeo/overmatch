@@ -17,6 +17,21 @@ public class LanTests
     }
 
     [Fact]
+    public void GuestControlsLeadWithoutAdvancingTheHostClock()
+    {
+        var frames=new FrameWindow();
+        Assert.False(frames.Full(0));
+        Assert.True(frames.Full(FrameWindow.Limit));
+        Assert.Throws<InvalidDataException>(()=>frames.Confirm(FrameWindow.Limit+1,FrameWindow.Limit));
+        Assert.True(frames.Full(FrameWindow.Limit));
+        frames.Confirm(3,FrameWindow.Limit);
+        Assert.False(frames.Full(FrameWindow.Limit));
+        Assert.True(frames.Full(FrameWindow.Limit+3));
+        Assert.Throws<InvalidDataException>(()=>frames.Confirm(3,FrameWindow.Limit));
+        Assert.Throws<InvalidDataException>(()=>frames.Confirm(2,FrameWindow.Limit));
+    }
+
+    [Fact]
     public void RoundTripOrdersAndFilteredFrame()
     {
         var w=Match();

@@ -168,7 +168,11 @@ internal sealed class LanLink : IDisposable
                 deadline.CancelAfter(TimeSpan.FromSeconds(25));
                 var data=await Receive(stream,Host ? 16384 : 2_097_152,deadline.Token);
                 if (data.Kind=="ping") continue;
-                if (!_in.Writer.TryWrite(data)) throw new InvalidDataException();
+                if (!_in.Writer.TryWrite(data))
+                {
+                    Fail("Incoming commands exceeded the lobby or match queue.");
+                    return;
+                }
             }
         }
         async Task WriteLoop()

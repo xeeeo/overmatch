@@ -1,6 +1,6 @@
 # Overmatch on iPad Pro
 
-This branch builds an unsigned iPad-only Release app. Physical install, first launch, hardware gestures, audio, sustained GPU performance and thermal behaviour remain unverified. The Mac preview exercises the same C# game, rendering method and controls. The simulator slice in the local Godot 4.7.2 Mono export template was x86_64 only according to lipo, despite its directory name. Xcode could link the device target. The installed ARM64-only simulator runtime needs a compatible engine template.
+This branch builds an iPad-only Release app. A locally signed build was installed and launched on an iPad Pro. Hardware gesture coverage, audio, sustained GPU performance and thermal behaviour still need testing. The Mac preview exercises the same C# game, rendering method and controls. The simulator slice in the local Godot 4.7.2 Mono export template was x86_64 only according to lipo, despite its directory name. Xcode could link the device target. The installed ARM64-only simulator runtime needs a compatible engine template.
 
 ## Rebuild on macOS
 
@@ -14,6 +14,25 @@ open "$out/project/Overmatch.xcodeproj"
 ```
 
 The script reads committed HEAD into a new folder. Use a fresh destination outside the game. Keep the project folder together. It contains the .pck, engine and native C# framework. The unsigned app is in Derived/Build/Products/Release-iphoneos. The generated project clears the preset's required placeholder team, removes empty privacy prompts and supports both landscape orientations. It uses an iPad target and iOS 16 deployment floor with the template's A12 minimum performance flag.
+
+## Mac host and iPad guest
+
+Connect both devices to the same trusted Wi-Fi network. Launch **LAN Skirmish** on the Mac, choose its Wi-Fi address and create a lobby. On iPad choose **LAN Skirmish**, paste the complete invitation, then tap **Join Lobby**. Grant Local Network access when prompted. If the first attempt times out during the permission prompt, tap **Join Lobby** again. The Mac chooses the map. Each player chooses a faction, then taps **Ready**. Choose **Deploy** on the Mac. Keep both games in the foreground. Match rules and disconnect behaviour are in the [LAN guide](../../docs/operations/broken-crossing/LAN.md).
+
+For development with an existing compatible signing identity and provisioning profile, unlock the paired iPad, connect it by USB, enable Developer Mode, then run the following after the build above. Supply your own team and device values. The install script asks Xcode to use local signing assets and does not request provisioning updates.
+
+```sh
+export DEVELOPMENT_TEAM='YOUR_TEAM_ID'
+device='YOUR_IPAD_NAME'
+bash tools/ipad/install.sh "$out" "$device"
+dotnet build game/Overmatch.csproj
+"$GODOT_BIN" --headless --path game --import
+python3 tools/ipad/pair.py "$device" --interface en0
+```
+
+The helper opens a Mac lobby and launches the installed app with a prefilled invitation. Close the iPad game before launching the helper. USB delivers the invitation. Gameplay still uses the selected LAN interface. Use the adapter connected to the shared network. The helper uses a private temporary directory and deletes the invitation file before starting the iPad process. Pass `--console` for device console output during development.
+
+If **Contacting** times out, check both devices have reachable local addresses, Local Network permission, firewall access for the Mac host, and a network that permits peer traffic. Verify the adapter if multiple addresses are shown. Certificate verification and version checks happen after TCP connects. A lobby invitation expires in ten minutes or on successful join.
 
 ## First device test
 

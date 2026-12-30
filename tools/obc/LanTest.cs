@@ -140,6 +140,22 @@ internal static class LanTest
             await Wait(()=>app.GetChildren().OfType<GameRoot>().Any(g=>g.World.Tick>=4),"first ticks");
             var game=app.GetChildren().OfType<GameRoot>().Single();
             var w=game.World;
+            if (OS.GetCmdlineUserArgs().Contains("--lan-stall"))
+            {
+                if (guest)
+                {
+                    // Simulate a mobile first draw blocking the main thread while networking continues.
+                    System.Threading.Thread.Sleep(4500);
+                }
+                else
+                {
+                    await Wait(()=>game.HoldingForGuest,"host paused for slow guest");
+                    int held=w.Tick;
+                    await app.ToSignal(tree.CreateTimer(3.5),SceneTreeTimer.SignalName.Timeout);
+                    Check(w.Tick==held,"clock stayed within presentation window");
+                    await Wait(()=>w.Tick>held,"guest caught up");
+                }
+            }
             int me=guest?1:0;
             Check(game.LocalPlayer==me && game.Settings.Players.All(p=>!p.IsAi) && w.MapDef.Id==(alternate?"plain":"broken_crossing"),"two human slots");
             Check(w.Player(me).Faction.Id==(alternate?(guest?"coalition":"network"):(guest?"directorate":"coalition")),"correct faction");
@@ -170,6 +186,12 @@ internal static class LanTest
             Activate(card.GetParent<Button>());
             Check(game.Placement.Active,"construction card");
             var site=alternate ? new Vec2(guest?73.5f:22.5f,guest?76.5f:20.5f) : new Vec2(guest?105.5f:22.5f,51.5f);
+            // At some tablet aspect ratios the construction point falls behind the HUD.
+            if (game.Hud.IsMouseOverBar(At(site)))
+            {
+                game.Camera.Position=MapView.ToWorld(site);
+                await Frames();
+            }
             Check(!game.Hud.IsMouseOverBar(At(site)),"site on battlefield");
             FieldOrder(At(site));
             await Wait(()=>w.Entities.Any(e=>e.Owner==me && e.UnderConstruction),"foundation");

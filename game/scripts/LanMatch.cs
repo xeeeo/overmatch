@@ -12,6 +12,12 @@ public partial class GameRoot
     private float _interpolation, _loadWait;
     private int _nextSequence, _received;
     private int _conceding = -1;
+    private readonly FrameWindow _frames = new();
+    private int _confirmed;
+    private float _stalled;
+#if TOOLS
+    internal bool HoldingForGuest => _frames.Full(World.Tick);
+#endif
 
     internal void Surrender()
     {
@@ -93,6 +99,13 @@ public partial class GameRoot
                         Present(view);
                         if (World.Finished) return;
                         break;
+                    case { Kind:"presented" } when link.Host && _started:
+                        _frames.Confirm(packet.Number,World.Tick);
+                        if (_confirmed==0 || packet.Number/400 > _confirmed/400)
+                            GD.Print("[LAN] Guest presented tick ",packet.Number);
+                        _confirmed=packet.Number;
+                        _stalled=0;
+                        break;
                     case { Kind:"order", Order:{} action } when link.Host && _started && packet.Number==_received+1:
                         _received++;
                         Enqueue(1,action);
@@ -106,11 +119,24 @@ public partial class GameRoot
                     default: throw new InvalidDataException("Unexpected match message");
                 }
             }
+            // Acknowledge after presentation on the main thread, never on socket receipt.
+            if (!link.Host && _started && World.Tick>0 && (_confirmed==0 || World.Tick-_confirmed>=3))
+            {
+                _confirmed=World.Tick;
+                link.Send(new("presented",Number:_confirmed));
+            }
             if (!_started && (_loadWait+=seconds)>90) link.Fail("The other commander did not finish loading.");
             if (link.Error==null && link.Host && _started)
             {
+                if (_frames.Full(World.Tick))
+                {
+                    _accumulator=0;
+                    if (_stalled==0) GD.Print("[LAN] Waiting for guest at tick ",World.Tick);
+                    if ((_stalled+=seconds)>45) link.Fail("The guest stopped processing the match.");
+                    return;
+                }
                 _accumulator+=seconds;
-                for (int i=0; i<5 && _accumulator>=World.Dt && !World.Finished; i++)
+                for (int i=0; i<5 && _accumulator>=World.Dt && !World.Finished && !_frames.Full(World.Tick); i++)
                 {
                     _accumulator-=World.Dt;
                     HostStep(link);
@@ -125,6 +151,7 @@ public partial class GameRoot
         }
         if (link.Error is {} error && !World.Finished)
         {
+            GD.Print("[LAN] Link closed at ",World.Tick," / ",error);
             _closed=true;
             Result.Disconnected(error);
         }

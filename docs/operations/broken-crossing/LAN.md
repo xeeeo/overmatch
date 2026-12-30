@@ -1,12 +1,12 @@
 # Overmatch • Two-player LAN skirmish
 
-Use matching desktop builds on two computers connected to the same trusted local network. Extract the whole archive. Open Overmatch.app on macOS or Overmatch.exe on Windows. Keep the Windows executable, PCK and data folder together. These are local review builds. The Mac app has an ad hoc signature and no notarization. The Windows executable is unsigned.
+Use matching builds on two devices connected to the same trusted local network. A desktop hosts the match. The guest can use another desktop or the [iPad build](../../../tools/ipad/README.md). Extract the whole archive. Open Overmatch.app on macOS or Overmatch.exe on Windows. Keep the Windows executable, PCK and data folder together. These are local review builds. The Mac app has an ad hoc signature and no notarization. The Windows executable is unsigned.
 
 ## Start a match
 
 1. Both players open **LAN Skirmish** on the main menu.
 2. The host picks the private IPv4 address of the shared Wi-Fi or Ethernet adapter under **Listen On**, then chooses **Create Lobby**. Use **Copy** and share the full invitation privately with the other player. It expires after ten minutes or one successful join.
-3. The guest pastes it into **Host Invitation** and chooses **Join Lobby**.
+3. The guest pastes it into **Host Invitation** and chooses **Join Lobby**. On iPad, allow Local Network access and keep the game in the foreground.
 4. The host picks one of eight battlefields. Each player picks Coalition, Directorate or Network for their own seat. Both may choose the same faction.
 5. Both select **Ready**, then the host chooses **Deploy**. A map or faction change clears both ready flags.
 
@@ -43,6 +43,11 @@ out=$(mktemp -d)
 echo "$out"
 python3 tools/obc/lan_test.py "$out/crossing"
 python3 tools/obc/lan_test.py "$out/plain" --alternate
+python3 tools/obc/lan_test.py "$out/tablet" --tablet --headless
 ```
 
-Both automated runs default to loopback. Add `--interface` on a trusted LAN to bind the first available private adapter. Both processes still run on one machine. The first scenario tests host departure. The second checks the two result screens after guest surrender.
+All automated runs default to loopback. The headless tablet run checks game input and lobby signals without saving screenshots. Add `--interface` on a trusted LAN to bind the first available private adapter. Both processes still run on one machine. The first scenario tests host departure. The second checks the two result screens after guest surrender.
+
+## Protocol 2
+
+Use matching builds from this revision or later. The host may advance at most 12 ticks ahead of the last frame confirmed by the guest. This limits the backlog during a slow first draw. To exercise recovery, append `--stall` to the headless tablet test. The test pauses the guest's main thread for 4.5 seconds and checks the host waits and resumes.

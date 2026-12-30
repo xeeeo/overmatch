@@ -234,3 +234,9 @@ Enabled LAN Skirmish in the tablet menu with a dedicated join screen and an expl
 Built fa8aaa5 for ARM64. The existing wildcard profile is Xcode-managed, so automatic local signing succeeded after manual selection failed. Verified the signature, installed via USB and confirmed the invitation appeared on a physical iPad Pro. The first Wi-Fi attempt timed out. Added explicit IPv4 sockets, separate connection and verification deadlines, visible connection phases and tablet interface addresses.
 
 Added the paired launch helper and tablet test mode. The initial two-window capture stalled while obscured. Forced drawing and locating the real production and refund buttons fixed occlusion and resizing assumptions. The headless paired test with tablet gestures passed both seats, including host departure. All 147 Release tests passed.
+
+### Physical LAN trial and startup pacing
+
+Both players joined over Wi-Fi and marked ready on Broken Crossing. A deployment reached the physical iPad, then closed with an invalid-data message around one second. That message also covered a full receive queue, which could happen while the iPad draws the battlefield for the first time.
+
+Protocol 2 waits when the host is 12 ticks ahead of the last frame the guest applied. The guest acknowledges on the main thread. The host discards elapsed wall time while waiting and resumes with the next simulation tick. Separately identified queue overflow in the connection UI. A 4.5-second injected presentation stall held the host at tick 14 and resumed the game through production, movement, construction and host departure (35 host and 32 guest checks). All 148 Release tests passed. The Dry Plain tablet test now centres the camera if its construction point falls behind the HUD.

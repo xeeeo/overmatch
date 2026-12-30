@@ -13,9 +13,24 @@ internal record Room(int Revision, string Map, string HostFaction, string GuestF
 internal record Packet(string Kind, string? Value=null, int Number=0, Room? Room=null,
     Command? Order=null, MatchView? View=null);
 
+// Control the lead of the authoritative clock over the guest presentation.
+// Stop at the window edge instead of losing a tick or accumulating catch-up time.
+internal sealed class FrameWindow
+{
+    internal const int Limit = 12;
+    internal int LastPresented { get; private set; }
+    internal bool Full(int tick) => tick - LastPresented >= Limit;
+
+    internal void Confirm(int tick, int sent)
+    {
+        if (tick <= LastPresented || tick > sent) throw new InvalidDataException("Invalid presentation tick.");
+        LastPresented=tick;
+    }
+}
+
 internal static class LanProtocol
 {
-    internal const int Version = 1;
+    internal const int Version = 2;
     internal static readonly string[] Factions = ["coalition", "directorate", "network"];
 
     // Closed lists, no type names supplied by the peer are loaded by the runtime.
