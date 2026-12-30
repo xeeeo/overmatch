@@ -15,9 +15,6 @@ float mist(vec2 p) {
 }
 
 void fragment() {
-    vec2 step_uv = 1./vec2(textureSize(fog_tex,0));
-    vec2 p=(UV/step_uv)*.58 + vec2(-.033,.009)*TIME;
-    float cloud = .6*mist(p*.34)+.27*mist(p*1.02)+.13*mist(p*3.5);
     vec2 mask=texture(fog_tex,UV).rg;
     float exact=mask.r;
     float soft=mask.g;
@@ -25,6 +22,12 @@ void fragment() {
     float cover=mix(exact,soft,.65);
     float edge=smoothstep(.28,1.,cover);
     float vapor=smoothstep(.18,.87,cover);
+    // In full sight the veil is transparent. Avoid three octaves of animated
+    // mist while keeping the exact same visibility and feather calculations.
+    if (exact==0. && cover<=.18) discard;
+    vec2 step_uv = 1./vec2(textureSize(fog_tex,0));
+    vec2 p=(UV/step_uv)*.58 + vec2(-.033,.009)*TIME;
+    float cloud = .6*mist(p*.34)+.27*mist(p*1.02)+.13*mist(p*3.5);
     ALBEDO=mix(vec3(.009,.017,.025),vec3(.067,.096,.131),cloud*cloud);
     ALPHA=clamp(.45*exact+.31*edge+.16*vapor+(cloud-.5)*.18*vapor,0.,.90);
 }

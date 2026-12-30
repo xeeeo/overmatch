@@ -9,6 +9,7 @@ internal sealed partial class Scenery
     readonly Random rng = new(2030);
     readonly Dictionary<(int,int,int), List<(Transform3D pose,Color color)>> batches = new();
     readonly bool low;
+    readonly bool tightBatches=OS.HasFeature("macos") && !GameSettings.Tablet;
     float R() => rng.NextSingle();
     public Scenery(Node3D parent, MapDef map, bool low)
     {
@@ -220,6 +221,7 @@ internal sealed partial class Scenery
                 V(tip,1,normal); V(mid-edge,.46f,(normal-edge*3).Normalized(),grass?0:-1); V(root,0,normal);
             }
         }
+        mesh.Index();
         return mesh.Commit();
     }
 
@@ -234,7 +236,9 @@ internal sealed partial class Scenery
     void Add(int kind,Transform3D pose,string color)
     {
         // Limit off-screen triangles for dense leaf clusters and roadside grass.
-        int span=kind is 3 or 4 ? 10 : 24;
+        // Tighter culling trades draw calls for fewer transforms on desktop Metal.
+        // Preserve the tablet batch budget pending hardware measurements.
+        int span=kind is 3 or 4 ? (tightBatches?6:10) : (tightBatches?16:24);
         var key=((int)pose.Origin.X/span,(int)-pose.Origin.Z/span,kind);
         if (!batches.TryGetValue(key,out var list)) batches[key]=list=new();
         list.Add((pose,new Color(color).SrgbToLinear()));

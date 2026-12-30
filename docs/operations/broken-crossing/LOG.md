@@ -416,3 +416,22 @@ Two rendered processes, Apple M5. With the desktop host in Forward+ and the mobi
 Each sample covers one second starting after the gap was detected, so it includes work after the stall. At tick 499 the host's update phase took 3.22 ms and entity sync took 1.18 ms. No managed GC pause, draw, mesh or specialization pipeline increment was logged in those three frames. The guest also had a 388 ms interval at tick 451. No host presentation holds occurred. This isolates a second kind of stall in the display/GPU path. It does not determine whether GPU completion, the compositor or another scheduling issue delayed the buffer. The earlier iPad gaps have no corresponding native trace.
 
 One dual run with host VSync off and the existing 60 FPS cap had no long stalls. Another run with VSync on was clean too. VSync remains unchanged. A separate render thread gave 18 empty-texture errors in the test, so the game keeps its original rendering thread mode. A late dual run with both processes reporting fair thermal state averaged only 23.19 FPS on the host, worst 101.35 ms, with 124 intervals over 50 ms. This contention case is a separate workload from a single rendered host.
+
+### 30 December · Native Mac rendering pass
+
+Branched the Broken Crossing material by terrain triangle and layer coverage. Dry terrain no longer computes river motion, and water skips the meadow and asphalt layers. Fog skips fully clear fragments. Smoke and fire reject completely occluded rays and empty samples without changing the number of steps or noise textures. Indexed shared leaf vertices. Smaller scenery batches on desktop Metal cull more offscreen geometry, at a cost of extra draw calls. The original tablet batch dimensions remain. An unlit depth mask behind the opaque lower console avoids shading the hidden scene on Mac. It follows viewport size and HUD visibility and leaves 48 design pixels for filtering near the edge.
+
+A frozen bridge with 24 tanks took 25.23 ms median before these changes. Temporarily disabling SSAO, scenery, or terrain separately gave 20.16, 20.37 and 20.76 ms. Costs interact and cannot be added. With the effects restored, intermediate terrain and foliage changes measured 22.34 ms and the console mask reduced it further to 20.58 ms. A MetalFX temporal experiment at 80% input measured 16.69 ms, but the river and tank outlines lost definition. No changes to user preferences, output resolution, global quality, VSync, shadow settings or anti-aliasing shipped.
+
+The following test compared a34efbd and the updated renderer using identical timing code. Each launched a fresh process on the M5, fullscreen, native 3420 × 2146, Forward+, 4× MSAA, 60 FPS cap. Same camera, 280 ticks, eleven surviving Bulwarks and fair thermal state at the end of all four runs. Frame times exclude the first second. Run order reversed in the second pair.
+
+| Run | Mean FPS | Median ms | P95 ms | Worst ms |
+| --- | ---: | ---: | ---: | ---: |
+| Baseline 1 | 36.75 | 27.07 | 29.38 | 33.19 |
+| Updated 1 | 45.18 | 21.90 | 23.48 | 27.96 |
+| Updated 2 | 46.23 | 21.61 | 23.71 | 26.00 |
+| Baseline 2 | 35.76 | 27.45 | 31.59 | 35.56 |
+
+Mean of the two run rates improved by 26.1%. Separate fixed 30 FPS captures of ticks 49, 94, 199 and 256 compared at full resolution gave RGB SSIM 0.999998, 0.999998, 0.999998 and 0.999993. Close crops retain the water highlights, parapet, tank edges, vegetation and fire. The convoy reveals the map, so these photographs cannot certify fog boundaries in a live game.
+
+Final desktop LAN host and headless guest reached tick 801, peaking at 192 sampled units, no holds. Host averaged 43.14 FPS with worst interval 36.29 ms and no frame over 50 ms. A 40-second run cannot establish the rare drawable waits are fixed. Reproduction and test commands are in [LAN.md](LAN.md#mac-frame-time-tests). The local interactive review is mac-frame-time/Review.html in the review folder.

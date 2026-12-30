@@ -25,7 +25,9 @@ void fragment() {
     float depth=textureLod(depth_tex,SCREEN_UV,0.).x;
     vec4 scene=INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.-1.,depth,1.);
     float clip=(length(scene.xyz/scene.w)-length(VERTEX))*length(to_camera)/length(VERTEX);
-    segment=max(0.,min(segment,clip));
+    // Hulls and roofs can hide a complete ray. Don't march it at zero stride.
+    segment=min(segment,clip);
+    if (segment<=0.) discard;
     float stride=segment/float(steps);
     float jitter=fract(52.982*fract(dot(FRAGCOORD.xy,vec2(.06711,.00584))));
     vec3 sample_pos=local_pos+dir*stride*jitter;
@@ -37,24 +39,31 @@ void fragment() {
         vec3 p=sample_pos+vec3(.14,.5,0.);
         float wall=1.-smoothstep(.4,.498,max(abs(sample_pos.x),abs(sample_pos.z)));
         sample_pos+=dir*stride;
-        float y=max(p.y,0.);
+        float y=p.y;
+        if (y<=0. || y>=1. || wall<=0.) continue;
         // A fast, narrow buoyant core entrains slower billows. Displace
         // successive octaves with the larger eddies, then erode the edge.
         p.x-=gust*y*sqrt(y);
         p.z+=.067*y*sin(y*9.-t*2.4);
+        // Both noise offsets below are bounded by half their amplitude.
+        // Outside this conservative radius no displaced sample can contribute.
+        float radius=.112+.236*y+burst*.135;
+        if (length(p.xz)>radius*1.43+.708*(.146+.406*y)) continue;
         vec3 q=p*vec3(7.,9.,7.)+vec3(seed,-t*2.64,-.28*t);
         vec4 roll=textureLod(turbulence,q/32.,0.)-.5;
         vec3 twist=vec3(roll.z,-roll.w,roll.y);
         vec4 eddy=textureLod(turbulence,(q*2.46+twist*1.93+vec3(-t*.45,-t*1.07,seed))/32.,0.)-.5;
         p.xz+=twist.xz*(.112+.34*y)+eddy.xy*(.034+.066*y);
         float r=length(p.xz);
-        float radius=.112+.236*y+burst*.135;
         if(r>radius*1.43) continue;
+        float coarse=.69-r/radius+roll.x*1.13+eddy.z*.64;
+        if (coarse+.185<=-.235) continue;
         vec3 fine=p*vec3(44.,31.,44.)+vec3(seed,-t*12.7,0.)+eddy.yzw*1.72;
         vec3 fray=textureLod(turbulence,fine/32.,0.).xyz-.5;
-        float billow=.69-r/radius+roll.x*1.13+eddy.z*.64+.37*fray.z;
+        float billow=coarse+.37*fray.z;
         float rim=smoothstep(.0,.035,y)*(1.-smoothstep(.64,1.,y));
         float density=smoothstep(-.235,.43,billow)*rim*wall;
+        if (density<=0.) continue;
         // Warm backscatter at the base and a cool, sunlit edge on the smoke.
         float light=clamp(.27+.78*roll.y+.67*eddy.w+.3*fray.y+.36*p.x+.24*y-.42*billow,0.,1.);
         vec3 smoke=mix(vec3(.006,.008,.012),vec3(.127,.139,.154),light);

@@ -59,8 +59,39 @@ public partial class Hud : CanvasLayer
         BuildHeader();
         BuildField();
         BuildConsole();
+        if (OS.HasFeature("macos") && !GameSettings.Tablet)
+        {
+            _consoleDepth=new MeshInstance3D {
+                Name="ConsoleDepth", Mesh=new QuadMesh { Size=Vector2.One },
+                MaterialOverride=new StandardMaterial3D {
+                    ShadingMode=BaseMaterial3D.ShadingModeEnum.Unshaded,
+                    DisableFog=true, AlbedoColor=Colors.Black
+                },
+                CastShadow=GeometryInstance3D.ShadowCastingSetting.Off
+            };
+            Root.Camera.Camera.AddChild(_consoleDepth);
+            VisibilityChanged+=UpdateConsoleDepth;
+        }
         GetViewport().SizeChanged += Layout;
         Layout();
+    }
+
+    // The opaque console covers this part of the viewport. Reject fragments
+    // behind it during depth prepass. Keep a guard band for glow and SSAO.
+    private MeshInstance3D? _consoleDepth;
+    private void UpdateConsoleDepth()
+    {
+        if (_consoleDepth==null) return;
+        var view=GetViewport().GetVisibleRect().Size;
+        var camera=Root.Camera.Camera;
+        float y=ConsoleTopScreenY+48;
+        _consoleDepth.Visible=Visible && y<view.Y;
+        if (!_consoleDepth.Visible) return;
+        const float distance=.25f;
+        float height=distance*2*Mathf.Tan(Mathf.DegToRad(camera.Fov*.5f));
+        float mask=height*(1-y/view.Y);
+        _consoleDepth.Scale=new Vector3(height*view.Aspect(),mask,1);
+        _consoleDepth.Position=new Vector3(0,(mask-height)*.5f,-distance);
     }
 
     private void Layout()
@@ -79,6 +110,7 @@ public partial class Hud : CanvasLayer
         foreach (var (node, x) in _centre) node.Position = new Vector2(x + Mathf.Round(extra / 2f), node.Position.Y);
         _console.Position = new Vector2(0, _height - ConsoleHeight);
         _hint.Position = new Vector2(_hint.Position.X, _height - ConsoleHeight - 34);
+        UpdateConsoleDepth();
         HideTooltip();
     }
 
