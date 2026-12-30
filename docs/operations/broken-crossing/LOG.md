@@ -262,3 +262,7 @@ An occupied civilian building now has a combat side until the last occupant exit
 ### Interrupted construction
 
 A selected builder now prioritises a tapped, clicked or right-clicked friendly foundation for assistance. Clear selection first to inspect or cancel the foundation. An assist discards stale chase and movement state. Both sides of a headless Dry Plain LAN match stopped work, confirmed a pause, resumed the same site without a second payment and built through completion. Guest surrender resolved with 39 host and 42 tablet guest pass markers. All 151 Release tests passed.
+
+### Opt-in frame measurements
+
+The running Mac and tablet confirmed the same clock in paired captures at 14:48, 16:42 and 19:29. The existing game can report tick confirmations but cannot recover past iPad frame timings. Added local per-device timing, sight-limited counts and tick-rate samples behind the development launcher's --metrics switch. In a separate headless trial the guest measured a 4513 ms worst frame for a 4500 ms injected stall. Both peers resumed, passed construction interruption checks and finished the departure test.

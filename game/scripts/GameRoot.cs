@@ -108,6 +108,7 @@ public partial class GameRoot : Node3D
         BuildUi();
         if (Settings.Link is {} link)
         {
+            _metrics=LanMetrics.Open();
             Hud.Say("Waiting for the other commander");
             if (!link.Host) link.Send(new("loaded"));
         }

@@ -64,3 +64,15 @@ done
 Tap a friendly unit to select. Tap the ground or an enemy to give the current selection an order. Hold for 400 ms and release on a friendly target to repair or assist. Double tap to select matching units. Drag a box to select, or drag with two fingers to pan. Pinch to zoom. CLEAR drops selection. CANCEL dismisses a pending order. ARMY selects combat units. Ordinary mouse and keyboard commands remain available.
 
 See Godot's [iOS export notes](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_ios.html) for C# export limitations. The experiment keeps the desktop simulation and data files. The generated JSON context covers the shipped definition types and armour. Godot binding trim warnings and the optional desktop art benchmark's reflection-based report writer are still present during NativeAOT publication.
+
+## Measuring a development match
+
+Add `--metrics` to the paired launch command to log frame intervals on each device. The game overwrites its own `user://overmatch-lan.csv` at the start of an instrumented LAN match. No performance records are sent to the other player. Each row covers roughly five seconds, reporting elapsed wall time, frames per second, 95th percentile and worst frame interval, simulation ticks per second, unit and structure counts for that seat, and projectiles. Counts are sampled at the end of the interval. Units inside structures, unseen enemies and remembered buildings are excluded. These are frame intervals on the main thread, not GPU timings.
+
+Copy the iPad measurements to a new file after the trial.
+
+```sh
+xcrun devicectl device copy from --device "$device" --domain-type appDataContainer \
+    --domain-identifier net.xeeeo.overmatch --source Documents/overmatch-lan.csv \
+    --destination "$out/ipad-lan.csv"
+```

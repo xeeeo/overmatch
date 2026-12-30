@@ -27,7 +27,12 @@ public partial class GameRoot
     }
     private readonly Queue<Command>[] _orders = [new(), new()];
 
-    public override void _ExitTree() => Settings.Link?.Dispose();
+    private LanMetrics? _metrics;
+    public override void _ExitTree()
+    {
+        _metrics?.Dispose();
+        Settings.Link?.Dispose();
+    }
 
     // All live HUD, minimap, placement and battlefield actions meet here.
     public void Submit(Command order)
@@ -99,7 +104,7 @@ public partial class GameRoot
                         break;
                     case { Kind:"frame", View:{} view } when !link.Host && _started:
                         Present(view);
-                        if (World.Finished) return;
+                        if (World.Finished) { _metrics?.Sample(World,LocalPlayer,true); return; }
                         break;
                     case { Kind:"presented" } when link.Host && _started:
                         _frames.Confirm(packet.Number,World.Tick);
@@ -157,5 +162,6 @@ public partial class GameRoot
             _closed=true;
             Result.Disconnected(error);
         }
+        _metrics?.Sample(World,LocalPlayer,_closed || World.Finished);
     }
 }

@@ -12,7 +12,11 @@ def main():
     parser.add_argument("device", help="Paired iPad name or device identifier")
     parser.add_argument("--interface", default="en0", help="Mac LAN adapter")
     parser.add_argument("--console", action="store_true", help="Stream iPad logs while testing")
+    parser.add_argument("--metrics", action="store_true", help="Save local per-device frame measurements")
     args = parser.parse_args()
+    if args.metrics:
+        os.environ["OVERMATCH_LAN_METRICS"] = "1"
+        os.environ["DEVICECTL_CHILD_OVERMATCH_LAN_METRICS"] = "1"
     ip = subprocess.check_output(["ipconfig", "getifaddr", args.interface], text=True).strip()
     root = Path(__file__).resolve().parents[2]
     with tempfile.TemporaryDirectory(prefix="overmatch-") as tmp:
