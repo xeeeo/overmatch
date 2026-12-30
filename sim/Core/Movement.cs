@@ -112,6 +112,18 @@ public static class Movement
             }
         }
 
+        float step=MathF.Min(unit.Speed*world.Player(e.Owner).SpeedMult(unit)*dt,dist);
+        bool shoulder=false;
+        if (loco!=Locomotor.Air)
+            foreach(var bridge in world.Bridges)
+                if (bridge.Guide(world,e,order,ref desired,ref step))
+                {
+                    shoulder=loco==Locomotor.Infantry;
+                    break;
+                }
+
+        if (!shoulder && loco!=Locomotor.Air && dist>e.Radius && order.Kind!=MoveKind.Work)
+            desired=AvoidParked(e,world,desired);
         var desiredAngle = desired.Angle;
         var maxTurn = Angles.DegToRad(unit.TurnRate) * dt;
         e.Facing = Angles.TurnToward(e.Facing, desiredAngle, maxTurn);
@@ -120,8 +132,6 @@ public static class Movement
         var headingError = MathF.Abs(Angles.Wrap(desiredAngle - e.Facing));
         if (headingError <= DriveCone || loco == Locomotor.Air)
         {
-            var speed = unit.Speed * world.Player(e.Owner).SpeedMult(unit);
-            var step = MathF.Min(speed * dt, dist);
             var next = e.Pos + Vec2.FromAngle(e.Facing) * step;
             // Aircraft ignore terrain entirely; they are only kept over the map. This also rescues one that starts outside it.
             if (loco == Locomotor.Air) e.Pos = world.ClampToMap(next);
@@ -133,7 +143,43 @@ public static class Movement
         // Stuck detection: no progress toward the goal for a while means something is in the way for good.
         var now = (order.Target - e.Pos).Length;
         if (now < order.BestDist - 0.01f) { order.BestDist = now; order.StuckTicks = 0; }
-        else if (++order.StuckTicks > StuckLimitTicks) Arrive(e);
+        // A convoy halted behind an active leader still has a valid order.
+        else if (step>0 && ++order.StuckTicks > StuckLimitTicks) Arrive(e);
+    }
+
+    // Steer around friendly parked hulls. Use the start-of-tick pose so ordering
+    // the same convoy in reverse entity order does not change its passing side.
+    private static Vec2 AvoidParked(Entity e,World world,Vec2 forward)
+    {
+        var goal=(e.Move!.Target-e.Pos).Normalized;
+        if (Vec2.Dot(goal,forward)<.6f) return forward;
+        var left=new Vec2(-goal.Y,goal.X);
+        float nearest=4.6f;
+        Vec2 choice=forward;
+        foreach(var b in world.Spatial.Query(e.Pos,nearest,world.TrafficNeighbours))
+        {
+            if (b==e || b.Owner!=e.Owner || !b.IsVehicle || b.IsInside || b.IsMoving || (e.IsVehicle && b.TargetId!=0)) continue;
+            var offset=b.PrevPos-e.Pos;
+            float along=Vec2.Dot(offset,goal);
+            float across=Vec2.Dot(offset,left);
+            float width=e.Radius+b.Radius+.22f;
+            if (along<=0 || along>=nearest || Math.Abs(across)>=width) continue;
+            var side=across>=0 ? -1 : 1;
+            var via=b.PrevPos+left*(side*width);
+            var loco=e.Unit!.LocomotorClass;
+            if (!world.Grid.LineClear(e.Pos,via,loco))
+            {
+                via=b.PrevPos-left*(side*width);
+                if (!world.Grid.LineClear(e.Pos,via,loco)) continue;
+            }
+            var radial=offset.Normalized;
+            var tangent=new Vec2(-radial.Y,radial.X);
+            float sine=Math.Min(1,width/offset.Length);
+            float cosine=MathF.Sqrt(Math.Max(0,1-sine*sine));
+            choice=radial*cosine+tangent*(sine*Math.Sign(Vec2.Dot(via-b.PrevPos,left)));
+            nearest=along;
+        }
+        return choice;
     }
 
     private const int GhostAfterTicks = World.TicksPerSecond;
@@ -163,14 +209,14 @@ public static class Movement
         foreach (var a in entities)
         {
             if (!a.Alive || a.Def.IsAir || a.IsBuilding || a.IsInside) continue;
-            var near = world.Spatial.Query(a.Pos, a.Radius + 2f);
+            var near = world.Spatial.Query(a.Pos, a.Radius + 2f,world.TrafficNeighbours);
             foreach (var b in near)
             {
                 if (b.Id <= a.Id || !b.Alive || b.Def.IsAir || b.IsBuilding || b.IsInside) continue;
-                // Working harvesters pass through each other, and a unit that has been stuck for a second stops colliding
-                // until it makes progress again. Both prevent gridlock in narrow lanes between buildings.
+                // Preserve the supply route exemption and the infantry shuffle in tight spaces.
                 if (a.HarvestState != HarvestState.Idle && b.HarvestState != HarvestState.Idle && a.Owner == b.Owner) continue;
-                if (IsGhosting(a) || IsGhosting(b)) continue;
+                if ((IsGhosting(a) || IsGhosting(b)) && !a.IsVehicle && !b.IsVehicle) continue;
+                if (a.Unit?.Speed==0 || b.Unit?.Speed==0) continue; // Buried mines are not roadblocks.
                 // Crushing: a heavy vehicle rolling over enemy infantry kills it.
                 if (a.Def.Crusher && b.Def.IsInfantry && world.AreEnemies(a, b) && a.IsMoving && (b.Pos - a.Pos).Length < a.Radius)
                 { Combat.DirectDamage(world, b, 1000f, "crush", a); continue; }
@@ -194,12 +240,20 @@ public static class Movement
                     dir = delta / d;
                 }
                 var overlap = minDist - d;
-                // A moving unit yields less than a stationary one so groups flow past parked units.
-                var wa = a.IsMoving ? 0.35f : 0.65f;
-                var wb = b.IsMoving ? 0.35f : 0.65f;
-                var total = wa + wb;
-                a.Pos -= dir * (overlap * (wa / total));
-                b.Pos += dir * (overlap * (wb / total));
+                // Resolve along the contact normal using inverse mass. A person cannot move
+                // a vehicle, even when running into a stationary or disabled hull.
+                float share;
+                if (a.IsVehicle!=b.IsVehicle) share=a.IsVehicle ? 0 : 1;
+                else if (a.IsVehicle)
+                {
+                    float ma=a.ContactWeight, mb=b.ContactWeight;
+                    if (ma>mb && !a.IsMoving) share=0;
+                    else if (mb>ma && !b.IsMoving) share=1;
+                    else share=mb/(ma+mb);
+                }
+                else share=a.IsMoving==b.IsMoving ? .5f : a.IsMoving ? .35f : .65f;
+                a.Pos-=dir*(overlap*share);
+                b.Pos+=dir*(overlap*(1-share));
             }
         }
 
@@ -207,6 +261,8 @@ public static class Movement
         {
             if (!e.Alive || e.Def.IsAir || e.IsInside || e.Unit is not { } u) continue;
             var loco = u.LocomotorClass;
+            if (e.IsVehicle)
+                foreach(var bridge in world.Bridges) e.Pos=bridge.Constrain(e.Pos,e.Radius);
             if (grid.IsPassable(e.Pos, loco)) continue;
             // Pushed into a wall: fall back to where we were at the start of the tick, else nearest free cell centre.
             if (grid.IsPassable(e.PrevPos, loco)) { e.Pos = e.PrevPos; continue; }

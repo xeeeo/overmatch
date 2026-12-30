@@ -11,6 +11,7 @@ public sealed partial class World
     public GameRules Rules { get; }
     public MapDef MapDef { get; }
     public MapGrid Grid { get; }
+    internal BridgeTraffic[] Bridges { get; }
     public VisionMap Vision { get; }
     public FlowFieldCache Fields { get; }
     public IReadOnlyList<Player> Players => _players;
@@ -50,12 +51,15 @@ public sealed partial class World
     /// <summary>Events raised during the most recent Step.</summary>
     public IReadOnlyList<GameEvent> Events => _events;
     public SpatialHash Spatial { get; } = new();
+    // Movement runs serially. Nested combat queries retain their own results.
+    internal List<Entity> TrafficNeighbours { get; } = new(24);
 
     public World(GameRules rules, MapDef map, IEnumerable<string> playerFactions, int seed = 0)
     {
         Rules = rules;
         MapDef = map;
         Grid = MapGrid.FromDef(map);
+        Bridges = map.Water.Count==0 ? [] : BridgeTraffic.Find(Grid);
         _cellBuilding = new int[Grid.Width * Grid.Height];
         foreach (var f in playerFactions)
         {

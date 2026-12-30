@@ -355,3 +355,11 @@ godot-mono --path game --fixed-fps 30 --write-movie /tmp/overmatch-motion.avi --
 The original and updated render each reached 240 ticks, 66 shots and eight survivors. The local side-by-side movie is ipad-lan/motion/Compare.mp4. The model audit passed 85 assets. All 151 simulation tests passed, as did the paired headless checks for fog, garrisons, targeting and recovery after a forced stall.
 
 Two short Mac-only LAN trials used a headless host and the mobile renderer at 1366 × 1024 capped at 60 FPS. The baseline and updated guests averaged 58.46 and 58.19 FPS respectively. Both reached 60 FPS at peak and both encountered a roughly 1.04-second hitch earlier. Updated first-window worst frame was 184 ms. The headless host reported resources remaining during shutdown in both versions. The physical endurance run predates the motion changes. Thermal and performance results still need repeating on the new device build.
+
+### 30 December · Bridge traffic and contact weight
+
+Vehicles now form two files on straight water-bounded road decks, slow before contact and keep to opposite sides for oncoming friendly traffic. Infantry use the shoulders when armour is present. Contact resistance comes from armour class, locomotion and size. Infantry cannot displace a vehicle. Lighter traffic gets out of the way of parked heavy armour. These are game weights, not measured masses. Only the host simulates movement in LAN.
+
+Run `dotnet test sim.tests -c Release --filter FullyQualifiedName~TrafficTests`. All 18 traffic cases passed, including two-way heavy tanks, parked obstructions, foot traffic and four 12-Bulwark crossings. The full suite passed 169 tests. The narrow-deck maximum centre offset dropped from 2.69 to 1.30 cells. The tradeoff is clearance at ticks 179–210 versus 136–137 previously, measured from issuing the formation order until all centres pass the far bank by one cell. The detector covers straight orthogonal spans with water on both sides. Irregular crossings use ordinary flow fields.
+
+Append `--convoy` after `--motion-study` in the movie command above to replay the 14-second attack. This combat fixture is separate from the unobstructed clearance tests.

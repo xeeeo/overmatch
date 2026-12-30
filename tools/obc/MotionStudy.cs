@@ -17,6 +17,23 @@ internal static class MotionStudy
             game.Hud.Visible=false;
             game.Overlay.Visible=false;
             w.Vision.RevealAll(0);
+            if (OS.GetCmdlineUserArgs().Contains("--convoy"))
+            {
+                var tanks=Enumerable.Range(0,12).Select(i=>w.Spawn("coalition_bulwark",0,
+                    new Vec2(51-3*(i/3),45.6f+2.4f*(i%3)))).ToArray();
+                w.Submit(new AttackMoveCommand(0,tanks.Select(e=>e.Id).ToArray(),new Vec2(82,48)));
+                foreach (int i in Enumerable.Range(0,6))
+                    w.Spawn("directorate_vanguard",1,new Vec2(77+3*(i/2),46.5f+3*(i%2)),MathF.PI);
+                game.Camera.Pose(new Vector3(57,0,-48),false);
+                while(w.Tick<280)
+                {
+                    await app.ToSignal(tree,SceneTree.SignalName.ProcessFrame);
+                    game.Camera.Position=new Vector3(Mathf.Min(69,57+w.Time*2),0,-48);
+                }
+                GD.Print("[Convoy] ticks ",w.Tick," / survivors ",tanks.Count(t=>t.Alive));
+                tree.Quit();
+                return;
+            }
             var column=new List<Entity>();
             void Send(string type,float x,float y,int owner=0)
             {

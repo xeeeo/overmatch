@@ -112,6 +112,15 @@ public sealed class Entity
 
     public float Radius => Def.Radius;
     public bool IsMoving => Move is not null;
+    internal bool IsVehicle => Unit?.LocomotorClass is Locomotor.Tracked or Locomotor.Wheeled;
+    // Relative resistance, not tonnes. Armour distinguishes tracked support vehicles from tanks.
+    internal float ContactWeight => Def.Armour switch
+    {
+        "heavy_tank" => 12,
+        "tank" => 7,
+        _ when IsVehicle => Unit!.LocomotorClass==Locomotor.Tracked ? 3.5f : 2.4f*Radius,
+        _ => 1
+    };
     public bool HasWeapons => Def.Weapons.Count > 0;
     public float HpFraction => MaxHp > 0 ? Hp / MaxHp : 0f;
     public bool IsBuilder => Unit?.Builder ?? false;
