@@ -33,6 +33,7 @@ internal static class MotionStudy
                     bool fixedClock=OS.GetCmdlineArgs().Contains("--fixed-fps");
                     if (measure && (shots!=null || fixedClock || OS.GetCmdlineArgs().Contains("--write-movie")))
                         throw new ArgumentException("Use real time with no readbacks for --convoy-timing.");
+                    if (measure && OS.GetEnvironment("OVERMATCH_TRACE_HOST")=="1") game.MeasureConvoyFrames();
                     if (shots!=null)
                     {
                         if (!Path.IsPathFullyQualified(shots) || Directory.Exists(shots))
@@ -42,19 +43,46 @@ internal static class MotionStudy
                     game.Hud.Visible=true;
                     game.Overlay.Visible=true;
                 }
+                var window=game.GetWindow();
+                void FocusIn() => GD.Print("[Focus] tick=",w.Tick," entered ",window.Mode," ",window.Size);
+                void FocusOut() => GD.Print("[Focus] tick=",w.Tick," exited ",window.Mode," ",window.Size);
+                if (measure)
+                {
+                    window.FocusEntered+=FocusIn;
+                    window.FocusExited+=FocusOut;
+                    GD.Print("[Focus] initial=",window.HasFocus()," mode=",window.Mode);
+                }
                 var intervals=new List<double>();
                 ulong previousFrame=0;
+                int previousTick=0, skipped=0;
                 int nextShot=0;
                 int[] shootAt=[49,94,199,256];
-                while(w.Tick<280)
+                bool withdraw=args.Contains("--withdraw"), sent=false;
+                while(w.Tick<(withdraw?400:280))
                 {
                     await app.ToSignal(tree,SceneTree.SignalName.ProcessFrame);
-                    game.Camera.Position=new Vector3(Mathf.Min(69,57+w.Time*2),0,-48);
+                    if (withdraw && !sent && w.Tick>=150)
+                    {
+                        var lead=tanks.Where(t=>t.Alive).OrderByDescending(t=>t.Pos.X).Take(2).Select(t=>t.Id).ToArray();
+                        w.Submit(new MoveCommand(0,lead,new Vec2(45,48)));
+                        GD.Print("[Withdrawal] tick ",w.Tick," returning ",string.Join(",",lead));
+                        sent=true;
+                    }
+                    float pan=withdraw ? Mathf.Clamp((w.Time-8)*2,0,13) : 0;
+                    game.Camera.Position=new Vector3(Mathf.Min(69,57+w.Time*2)-pan,0,-48);
                     if (measure && w.Tick>=20)
                     {
                         ulong now=Time.GetTicksUsec();
-                        if (previousFrame>0) intervals.Add((now-previousFrame)*.001);
+                        if (previousFrame>0)
+                        {
+                            double interval=(now-previousFrame)*.001;
+                            intervals.Add(interval);
+                            if (!RenderingServer.RenderLoopEnabled) skipped++;
+                            if (interval>=50)
+                                GD.Print(FormattableString.Invariant($"[Convoy gap] tick={previousTick} frame={interval:F2}"));
+                        }
                         previousFrame=now;
+                        previousTick=w.Tick;
                     }
                     if (shots!=null && nextShot<shootAt.Length && w.Tick>=shootAt[nextShot])
                     {
@@ -66,10 +94,13 @@ internal static class MotionStudy
                 }
                 if (measure)
                 {
+                    window.FocusEntered-=FocusIn;
+                    window.FocusExited-=FocusOut;
                     intervals.Sort();
                     var win=game.GetWindow();
                     int n=intervals.Count;
-                    GD.Print(FormattableString.Invariant($"[Timing] {win.Size} {win.Msaa3D} scale={win.Scaling3DScale} frames={n} FPS={1000*n/intervals.Sum():F2} median={intervals[n/2]:F2} p95={intervals[(int)Math.Ceiling(n*.95)-1]:F2} worst={intervals[^1]:F2} thermal={LanSoak.Thermal()}"));
+                    string rate=skipped==0 ? "FPS" : "loop_Hz";
+                    GD.Print(FormattableString.Invariant($"[Timing] {win.Size} {win.Msaa3D} scale={win.Scaling3DScale} frames={n} {rate}={1000*n/intervals.Sum():F2} median={intervals[n/2]:F2} p95={intervals[(int)Math.Ceiling(n*.95)-1]:F2} worst={intervals[^1]:F2} thermal={LanSoak.Thermal()} suppressed={skipped}"));
                 }
                 GD.Print("[Convoy] ticks ",w.Tick," / survivors ",tanks.Count(t=>t.Alive));
                 tree.Quit();

@@ -118,3 +118,17 @@ For a separate 2560 × 1600 window test, keep the existing scale and anti-aliasi
 "$GODOT_BIN" --path game --windowed --resolution 2560x1600 --max-fps 60 -- --motion-study --convoy --convoy-timing --keep-window
 python3 tools/obc/lan_bench.py "$out/window" --host-only --windowed
 ```
+
+### Reproduce a withdrawal and test Mac app switching
+
+Use a Debug build of the game with the .NET editor. The first command sends twelve Bulwarks against six Vanguards. At tick 150 it orders the two furthest surviving Bulwarks back to the western bank and follows them through tick 400. Leave off `--withdraw` to end at tick 280 with the original uninterrupted assault.
+
+```sh
+dotnet build game/Overmatch.csproj
+"$GODOT_BIN" --path game --windowed --resolution 2560x1600 --max-fps 60 -- --motion-study --convoy --withdraw --convoy-timing --keep-window
+OVERMATCH_TRACE_HOST=1 "$GODOT_BIN" --path game --max-fps 60 -- --motion-study --convoy --convoy-timing
+```
+
+For the second command, enable fullscreen in the game settings first. Leave it focused for one complete run. Repeat with a switch to another desktop around 4.5 seconds after the column starts moving, then return after about 1.6 seconds. Repeat the same test in windowed mode. Check actual dimensions and focus changes. A fullscreen request alone does not guarantee the resulting size. `[Pulse]` records simulation ticks, `[Focus]` records transitions, `[Draw]` shows presentation suspension, and `[Slow]` breaks down intervals of at least 50 ms. The offline `net` column measures the local simulation step. Repeat without the trace variable for performance comparisons.
+
+The timing line excludes the first 20 ticks. When drawing was suspended the rate is labelled `loop_Hz` and includes the suppressed intervals. Only use fully visible, uninterrupted runs for rendering FPS. LAN CSVs also count process updates during suppression. Use them for tick continuity, holds and frame gaps during a switch. Recheck presentation on return and avoid changing focus during visual captures.

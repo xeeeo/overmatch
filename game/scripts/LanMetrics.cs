@@ -6,7 +6,10 @@ namespace Overmatch.Game;
 /// <summary>Optional local development measurements. No performance data is sent to the peer.</summary>
 internal sealed class LanMetrics : IDisposable
 {
-    private readonly Godot.FileAccess _file;
+    private readonly Godot.FileAccess? _file;
+#if TOOLS
+    internal LanMetrics() { }
+#endif
     private ulong _start, _previous;
     private int _lastTick, _count;
     private readonly List<double> _intervals = new(800);
@@ -95,6 +98,7 @@ internal sealed class LanMetrics : IDisposable
     internal void Sample(World world, int seat, bool final, GameRoot game)
     {
         var now=Time.GetTicksUsec();
+        if (_file==null) return;
         _intervals.Add((now-_previous)/1000d);
         _previous=now;
         _count++;
@@ -132,6 +136,6 @@ internal sealed class LanMetrics : IDisposable
     {
         RenderingServer.FramePreDraw-=PreDraw;
         RenderingServer.FramePostDraw-=PostDraw;
-        _file.Dispose();
+        _file?.Dispose();
     }
 }

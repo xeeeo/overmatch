@@ -16,6 +16,11 @@ public partial class GameRoot
     private int _confirmed;
     private float _stalled;
 #if TOOLS
+    // Same phase boundaries for the offline convoy. No network or CSV required.
+    internal void MeasureConvoyFrames()
+    {
+        if (!IsLan) _metrics??=new LanMetrics();
+    }
     internal World TestAuthority => _authority!;
     internal bool HoldingForGuest => _frames.Full(World.Tick);
 #endif
@@ -34,6 +39,7 @@ public partial class GameRoot
     private LanMetrics? _metrics;
     public override void _ExitTree()
     {
+        if (_drawingSuppressed) RenderingServer.RenderLoopEnabled=true;
         _metrics?.Dispose();
         Settings.Link?.Dispose();
     }

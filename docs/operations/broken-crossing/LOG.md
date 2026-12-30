@@ -459,3 +459,24 @@ An explicit move back across a nearby span now reverses a hull at 80% speed whil
 Attackers leave a central passage when there is space. Narrow approaches use one file and fan out at the far end. Tanks already in the return lane go first, then the more damaged hull at a merge, with ID as a stable tie-break. When the entire column withdraws it can back out in both files. Ordinary movement also steers around stationary firing allies off the bridge.
 
 In the seeded 12-vs-6 battle, a tick-150 move back to (45,48) originally returned neither lead tank. Both now reach their assigned formation positions alive by tick 400 with at least 2.23 between centres on the main span. The reverse-direction case and both directions of both side spans also passed. The 42 traffic and engagement checks include a single tank, four tanks, a full withdrawal, parking, infantry, opposing flows and priority with both spawn orders. The side-span trade-off and heavy convoy travel times are on [the review list](OPEN.md). A full-width obstruction still needs to be moved.
+
+### 30 December · Fullscreen Space switches and LAN continuity
+
+The player suggested the remaining hitch might be a fullscreen app switch. An offline run had already shown a 1,206.96 ms interval, without a focus log. Added focus and gap logging to the desktop convoy and optional reuse of the LAN frame-phase trace. The [test procedure](LAN.md#reproduce-a-withdrawal-and-test-mac-app-switching) now covers both the tick-150 withdrawal and a switch after tick 90.
+
+On the M5, a local test window took focus for 1.6 seconds before returning to the same game. Each offline control used the 280-tick assault, 4× MSAA, scale 1.0 and the same camera. The first 20 ticks are excluded. Process intervals continue to include time with presentation suspended.
+
+| Run | Resolution | Worst interval, ms | Observation |
+| --- | --- | ---: | --- |
+| No switch, traced | 3420 × 2146 | 23.68 | 47.91 FPS |
+| Fullscreen switch, original | 3420 × 2146 | 1050.00 | 1045.32 ms in draw, 0.64 ms in simulation, no GC or new pipelines |
+| Windowed switch | 2560 × 1600 | 21.72 | 59.99 FPS |
+| Wait for explicit occlusion | 3420 × 2146 | 1043.50 | The draw was already blocked before the signal |
+| Suspend on focus loss | 3420 × 2146 | 38.97 | Drawing off from tick 90 to 122 |
+| Repeat on final code | 3420 × 2146 | 39.78 | Drawing off from tick 90 to 123, 80 suppressed iterations |
+
+The Mac fullscreen guard lets simulation and network processing continue. It skips presenting during the initial 600 ms of a switch or while the window cannot draw, and restores rendering immediately on focus return or on scene exit. A visible secondary screen may therefore pause briefly on focus loss. No graphics quality setting changed. An additional run ended at 1600 × 1000 and was excluded from the native comparison. A separate incidental 195 ms gap preceded focus loss in an intermediate run. Earlier uninstrumented stalls cannot all be ascribed to app switching.
+
+Uninterrupted runs measured 47.83 FPS at native resolution (21.46 ms p95) and 60.00 FPS for the 400-tick withdrawal in a 2560 × 1600 window (17.16 ms p95). The latter is a different camera sequence. A 40-second windowed LAN control reached 192 sampled units at 60.02 host FPS with no holds. In the final 3420 × 2146 LAN run, switched at tick 100, drawing resumed at 133, both seats reached 801, peak sampled units were 182, host worst interval was 35.49 ms and guest worst was 28.81 ms. No holds or intervals over 50 ms. One Mac host and one local headless guest, no iPad. The switch run includes non-rendered updates and is not a rendering FPS comparison.
+
+The Debug game built with zero warnings. All 193 Release simulation tests passed. Both seats passed the targeting/visibility and deliberate guest stall controls. The final fixed-clock comparison uses a visible window. One earlier hidden Movie Maker recording contained repeated frames and was discarded from review. The two lead tanks now return while the firing line holds. At tick 400, all twelve Bulwarks survived compared with ten in the original run.

@@ -48,6 +48,12 @@ public partial class GameRoot : Node3D
     public override void _Ready()
     {
         _smokePath = SmokePath;
+        _guardFullscreen=OperatingSystem.IsMacOS() && DisplayServer.GetName()!="headless" && SmokePath==null;
+#if TOOLS
+        // A capture may require a FramePostDraw even if another app has focus.
+        _guardFullscreen &= App.Run==null && !OS.GetCmdlineArgs().Contains("--fixed-fps") &&
+            !OS.GetCmdlineUserArgs().Any(a=>a.StartsWith("--convoy-shots="));
+#endif
         var rules = DataLoader.LoadRules();
         var map = rules.Map(Settings.MapId);
         int seed = 0;
@@ -364,6 +370,28 @@ public partial class GameRoot : Node3D
     private int _repairId;
     private int _repairShotFrames;
 
+    // During a macOS Space transition Metal can block in nextDrawable before
+    // the fullscreen window reports occlusion. Let networking and simulation
+    // advance, then resume drawing if still visible (e.g. a second display).
+    private bool _guardFullscreen, _drawingSuppressed;
+    private ulong _lostFocusAt;
+    private void CheckPresentation()
+    {
+        var window=GetWindow();
+        bool background=window.Mode==Window.ModeEnum.Fullscreen && !window.HasFocus();
+        if (!background && _lostFocusAt==0) return;
+        var now=Time.GetTicksMsec();
+        if (!background) _lostFocusAt=0;
+        else if (_lostFocusAt==0) _lostFocusAt=now;
+        bool hide=background && (now-_lostFocusAt<600 || !DisplayServer.WindowCanDraw());
+        if (hide==_drawingSuppressed || (hide && !RenderingServer.RenderLoopEnabled)) return;
+        RenderingServer.RenderLoopEnabled=!hide;
+        _drawingSuppressed=hide;
+#if TOOLS
+        GD.Print("[Draw] tick=",World.Tick," suspended=",hide);
+#endif
+    }
+
     public override void _Process(double delta)
     {
 #if TOOLS
@@ -372,6 +400,8 @@ public partial class GameRoot : Node3D
         if (App.Run?.WaitingForDraw == true) return;
 #endif
         if (_loadingScreen!=null && !FinishLanGraphics()) return;
+        // Leave initial fullscreen negotiation and graphics preparation alone.
+        if (_guardFullscreen && World.Tick>=World.TicksPerSecond) CheckPresentation();
         _metrics?.Begin(World.Tick);
         if (IsLan) NetworkFrame((float)delta);
         else AdvanceOffline(delta);
