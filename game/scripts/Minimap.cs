@@ -113,7 +113,7 @@ public partial class Minimap : Control
             if (!e.Alive || e.IsInside) continue;
             var mine = e.Owner == Root.LocalPlayer;
             if (!mine && !(w.CanSee(Root.LocalPlayer, e) || (e.IsBuilding && !e.Def.Stealth && w.Vision.Get(Root.LocalPlayer, e.Pos) == Visibility.Explored))) continue;
-            var colour = e.Owner < 0 ? new Color(0.75f, 0.75f, 0.75f) : Root.PlayerColour(e.Owner).Lightened(0.15f);
+            var colour = e.CombatOwner < 0 ? new Color(0.75f, 0.75f, 0.75f) : Root.PlayerColour(e.CombatOwner).Lightened(0.15f);
             if (e.IsBuilding)
             {
                 var (x0, y0, x1, y1) = e.Bounds;
@@ -123,7 +123,21 @@ public partial class Minimap : Control
             else DrawRect(new Rect2(ToMini(e.Pos) - Vector2.One * 1.2f, Vector2.One * 2.4f), colour);
         }
 
+        foreach (var e in w.RememberedBuildings.Values)
+        {
+            var (x0,y0,x1,y1)=e.Bounds;
+            var colour=e.Owner<0 ? new Color(.75f,.75f,.75f) : Root.PlayerColour(e.Owner);
+            DrawRect(new Rect2(ToMini(new Vec2(x0,y1)),new Vector2(x1-x0,y1-y0)*scale),colour);
+        }
         DrawTextureRect(_fog, r, false);
+
+        foreach (var area in Root.Overlay.Targets)
+        {
+            var centre = ToMini(area.Centre);
+            var radius = Mathf.Max(3f, area.Radius * scale);
+            DrawArc(centre, radius, 0, Mathf.Tau, 32, area.Colour, 1.8f, true);
+            DrawCircle(centre, 1.5f, area.Colour);
+        }
 
         // Camera footprint on the ground.
         var vp = GetViewport().GetVisibleRect().Size;

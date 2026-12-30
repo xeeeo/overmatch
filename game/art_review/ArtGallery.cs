@@ -101,6 +101,9 @@ public partial class ArtGallery : Node
         var stage = new Node3D();
         viewport.AddChild(stage);
         ArtStage.Light(stage);
+        #if TOOLS
+        if (OS.GetCmdlineUserArgs().Contains("--gallery-crossing")) id = EntityView.CrossingModel(id);
+#endif
         var current = EntityView.LoadModel(id, colour);
         stage.AddChild(current);
         if (_turned && EntityView.FindNamed(current, "Turret") is { } currentTurret) currentTurret.Rotation = new Vector3(0, Mathf.Pi / 2, 0);

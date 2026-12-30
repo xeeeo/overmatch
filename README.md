@@ -1,14 +1,14 @@
 # Overmatch
 
-**An open-source real-time strategy game in the spirit of Command & Conquer: Generals – Zero Hour, set in the 2030s.**
+**Operation Broken Crossing · v0.1.0-alpha.1**
 
-[![Coalition base on Twin Rivers with the Motor Pool production queue open](docs/screenshots/coalition-command.png)](docs/screenshots/coalition-command.png)
+An open-source real-time strategy game set in the 2030s. Build a base, secure supplies and command one of three factions in a solo skirmish or a two-player LAN match.
 
-*Coalition base on Twin Rivers, with a Motor Pool assembling a Bulwark MBT and the live command HUD.*
+[**Download for macOS and Windows**](https://github.com/xeeeo/overmatch/releases/tag/v0.1.0-alpha.1) · [First match](docs/operations/broken-crossing/PLAY.md) · [LAN setup](docs/operations/broken-crossing/LAN.md) · [iPad development build](tools/ipad/README.md)
 
-Generals gave us build-anywhere bases, supply-pile economies, three brutally asymmetric factions, generals' powers and superweapons on a countdown. Then the sequel was cancelled. Overmatch is the sequel we're building ourselves: from scratch, fully open, for macOS and Windows.
+[![Coalition Bulwarks trading fire with Directorate armour at dusk on Broken Crossing](docs/screenshots/broken-crossing.png)](docs/screenshots/broken-crossing.png)
 
-The world has moved on since 2003. Overmatch's battlefield is today's: cheap FPV drones and loitering munitions, electronic warfare and GPS denial, cyber attacks on infrastructure, hypersonic strikes, private military companies, and the endless tension between cheap mass and exquisite tech.
+*The Coalition advances on the main bridge. The two narrower crossings allow a flanking attack past the village and depot.*
 
 ## Factions
 
@@ -20,32 +20,35 @@ The world has moved on since 2003. Overmatch's battlefield is today's: cheap FPV
 
 ## Screenshots
 
-Fresh captures from AI skirmishes in the current game. The full roster now has detailed models for **42 units, 30 faction buildings and four neutral props**: composite armour and aircraft for the Coalition, heavy industrial machinery for the Directorate, patched steel and field equipment for the Network. Layered terrain, animated water, marked roads and rock formations sit beneath the live command HUD.
+[![The two lead tanks reverse between friendly files on Broken Crossing](docs/screenshots/withdrawal.png)](docs/screenshots/withdrawal.png)
 
-| Directorate | Network |
-|---|---|
-| [![Directorate base on Highlands with its Vehicle Plant selected](docs/screenshots/directorate-base.png)](docs/screenshots/directorate-base.png) | [![Network base in a skirmish](docs/screenshots/network-base.png)](docs/screenshots/network-base.png) |
-| Directorate industry on Highlands, with vehicle production and upgrades. | Improvised buildings and converted vehicles. |
+*The lead pair withdraws while the following tanks hold the firing line. These two captures use the scripted bridge encounter and the in-game renderer.*
 
-[![Twilight Frost's snowy island town, river crossings and rock formations](docs/screenshots/twilight-frost.png)](docs/screenshots/twilight-frost.png)
+### Factions and terrain
 
-*Twilight Frost: a frozen river battlefield for eight commanders. This terrain overview uses the in-game camera with the HUD and fog of war hidden to show the landscape.*
+| Coalition · Twin Rivers | Directorate · Highlands |
+| --- | --- |
+| [![Coalition Motor Pool assembling a Bulwark beside the road on Twin Rivers](docs/screenshots/coalition-command.png)](docs/screenshots/coalition-command.png) | [![Network infantry attacking a burning Directorate Vehicle Plant on Highlands](docs/screenshots/directorate-base.png)](docs/screenshots/directorate-base.png) |
+| A Bulwark MBT is in production at the Motor Pool. | Network infantry close in on a critically damaged Vehicle Plant. |
+| **Network · Oil Rush** | **Twilight Frost · Eight commanders** |
+| [![Network Arms Dealer and the surrounding desert base on Oil Rush](docs/screenshots/network-base.png)](docs/screenshots/network-base.png) | [![Snow-covered pines, oil derricks and the island town on Twilight Frost](docs/screenshots/twilight-frost.png)](docs/screenshots/twilight-frost.png) |
+| The Arms Dealer researches Junk Repair as infantry gather nearby. | A view across the frozen river with fog of war and the HUD hidden. |
 
-Click any screenshot for its full resolution. [Capture details](docs/screenshots/README.md).
-
-See the [full roster and battlefield art gallery](artifacts/art-pass/README.md) for individual models and terrain comparisons.
+Click an image for the full 1920 × 1200 capture. [Screenshot details](docs/screenshots/README.md) · [Earlier roster and terrain studies](artifacts/art-pass/README.md)
 
 ## Status
 
-**Pre-alpha, with playable single-player skirmishes.** The current build includes:
+**Experimental prerelease.** The desktop packages include two-player LAN play, a touch-enabled iPad guest is available to build with Xcode, and solo skirmishes support AI opponents. [Review outstanding issues](docs/operations/broken-crossing/OPEN.md).
 
-- **Three complete faction trees and seven maps.** Twilight Frost is a 192 × 192 battlefield for up to eight commanders: you and seven AI opponents. Choose from four AI difficulty tiers.
+- **Vehicle movement and visibility.** Armour leaves room for withdrawals. Explored structures remain on the map under fog. Occupancy badges, evacuation controls and strike warnings help you read a battle.
+
+- **Three faction trees, 42 units, 30 faction buildings and eight maps.** [Broken Crossing](docs/operations/broken-crossing/) adds a two-player river town at dusk. Twilight Frost is a 192 × 192 battlefield for up to eight commanders: you and seven AI opponents. Choose from four AI difficulty tiers.
 - **Build-anywhere bases and a working economy.** Harvest supplies, capture oil derricks, produce units, research upgrades and repair your forces. Builders repair buildings; barracks heal infantry, factories repair vehicles and airfields repair aircraft.
 - **Faction tactics and escalation.** Garrisons, transports, tunnels, stealth and detection, veterancy, salvage, generals' promotions and powers, superweapons and battlefield hazards.
 - **A complete skirmish loop.** Movement, combat, fog of war, victory and defeat, with a live command HUD, minimap, control groups and guard orders.
 - **Sound and settings.** Synthesised effects, radio voices, an announcer, music and battle-damage effects; configurable display, interface scale, graphics, audio and camera controls.
 
-M0–M5 are complete. The roster and terrain art pass, repairs, settings and Twilight Frost have followed M5. **M6—packaged releases and contributor/modding documentation—is next.** See [docs/design](docs/design/) for the design and [docs/roadmap.md](docs/roadmap.md) for where this is going.
+[Development log and performance results](docs/operations/broken-crossing/LOG.md) · [Design](docs/design/) · [Roadmap](docs/roadmap.md)
 
 ## Building from source
 
@@ -58,6 +61,7 @@ Requirements:
 ```bash
 dotnet test sim.tests                     # simulation unit tests
 dotnet build game/Overmatch.csproj        # compile the game assembly
+godot-mono --headless --path game --import
 godot-mono --path game                    # run the game (godot-mono is the Homebrew cask name; use your Godot .NET binary)
 bash tools/art/build_roster.sh            # regenerate all models with Blender (optional)
 godot-mono --headless --path game --export-release macOS   # export (see game/export_presets.cfg)

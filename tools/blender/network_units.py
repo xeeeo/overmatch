@@ -4,7 +4,7 @@ import bpy
 import omlib as om
 from network_shapes import *
 
-def person(role,m,offset=(0,0,0),scale=1):
+def person(role,m,offset=(0,0,0),scale=1,index=0):
     snap=om.new_parts()
     cloth=m['dark'] if role=='saboteur' else m['tarp']
     for side in (-1,1):
@@ -26,6 +26,10 @@ def person(role,m,offset=(0,0,0),scale=1):
         box('Hand',(.105,.09,.085),(.36,side*.16,.92),m['light'],.017)
         box('SleevePatch',(.115,.026,.10),(.10,side*.319,.96),m['team'],.008)
     cyl('Neck',.068,.095,(0,0,1.095),m['light'],8)
+    for side in (-1,1):
+        box('RolledSleeve',(.135,.081,.062),(.17,side*.286,.873),m['sand'],.008,(0,24,0))
+        box('Gaiter',(.166,.189,.065),(-.011,side*.13,.205),m['rust'],.01)
+    box('Scarf',(.236,.343,.085),(.008,0,1.086),m['dark'] if role=='saboteur' else m['rust'],.023,(8,0,0))
     box('Face',(.205,.20,.22),(.015,0,1.205),m['light'],.045)
     box('Nose',(.04,.055,.05),(.126,0,1.20),m['light'],.012)
     if role=='worker':
@@ -73,6 +77,8 @@ def person(role,m,offset=(0,0,0),scale=1):
         box('RadioPack',(.13,.28,.29),(-.16,0,.87),m['sand'],.022)
         for z in (.78,.88,.98):box('PackVent',(.015,.19,.022),(-.233,0,z),m['dark'],0)
     bpy.context.view_layer.update()
+    import infantry_rig
+    infantry_rig.tag(om.parts_since(snap),index)
     for ob in om.parts_since(snap):
         ob.location=Vector(offset)+ob.location*scale
         ob.scale*=scale
@@ -81,7 +87,7 @@ def infantry(name,m):person(name,m)
 
 def angry_mob(m):
     for i,(x,y) in enumerate(((.04,0),(.59,.32),(-.49,.40),(.46,-.43),(-.58,-.32))):
-        person('rebel' if i<2 else 'worker',m,(x,y,0),.9)
+        person('rebel' if i<2 else 'worker',m,(x,y,0),.9,i)
 
 def pickup(m,bomb=False):
     length=2.4 if bomb else 2.16
@@ -98,6 +104,11 @@ def pickup(m,bomb=False):
         box('DoorHandle',(.1,.027,.02),(cabx-.27,side*.53,.99),m['steel'],.003)
         beam('MirrorStem',(cabx+.17,side*.45,1.18),(cabx+.10,side*.59,1.22),.014,m['steel'])
         box('Mirror',(.05,.055,.10),(cabx+.10,side*.59,1.22),m['dark'],.01)
+        beam('Rack',(cabx-.393,side*.428,1.385),(cabx+.182,side*.428,1.385),.022,m['steel'])
+        box('SideStep',(.607,.109,.049),(cabx-.04,side*.551,.574),m['steel'],0)
+        for x in (cabx-.346,cabx+.153):
+            box('RackMount',(.056,.065,.068),(x,side*.428,1.352),m['rust'],0)
+        beam('LampGuard',(length/2+.075,side*.411,.526),(length/2+.075,side*.391,.781),.022,m['steel'])
         box('RearBedRail',(1.04,.06,.25),(-.55,side*.49,.79),m['sand'],.01)
         for x in (-.83,-.38):box('BedBrace',(.04,.077,.27),(x,side*.49,.79),m['rust'],0)
         wheel(.73 if not bomb else .90,side*.555,.31,m)
@@ -132,6 +143,11 @@ def marauder(m):
             box('ScrapSkirt',(.34,.065,.22),(x,side*.83,.57),m['team'] if i==2 else m['sand'] if i%2 else m['rust'],.012,rot=(i%2*6,0,0))
             for xx in (-.12,.12):box('SkirtBolt',(.025,.025,.025),(x+xx,side*.874,.62),m['light'],.003)
         cyl('RearExhaust',.065,.24,(-1.035,side*.43,.72),m['steel'],10,(0,90,0))
+        cyl('BedRoll',.104,.696,(-.595,side*.676,.756),m['tarp'],10,(0,90,0))
+        for x in (-.78,-.41):
+            cyl('Tie',.11,.046,(x,side*.676,.756),m['dark'],10,(0,90,0))
+        box('Can',(.237,.20,.236),(.191,side*.706,.769),m['sand'],.021)
+        box('CanStrap',(.245,.21,.041),(.191,side*.706,.821),m['steel'],0)
     box('EngineGrille',(.45,.73,.025),(-.75,0,.851),m['dark'],.008)
     for x in (-.90,-.82,-.74,-.66,-.58):box('GrilleBar',(.025,.66,.03),(x,0,.878),m['steel'],0)
     box('GlacisPlate',(.53,.82,.035),(.76,0,.74),m['sand'],.01,rot=(0,27,0))
@@ -145,6 +161,9 @@ def marauder(m):
     for side in (-1,1):
         box('TurretApplique',(.56,.06,.20),(-.09,side*.414,1.10),m['sand'],.015,rot=(0,5,side*4))
         box('TeamPaint',(.31,.02,.13),(-.04,side*.451,1.13),m['team'],.004)
+        for x in (-.28,.17):
+            box('Bracket',(.042,.034,.175),(x,side*.462,1.098),m['steel'],0)
+        beam('TurretRail',(-.33,side*.453,1.21),(.187,side*.453,1.21),.018,m['dark'])
     box('Mantlet',(.25,.25,.20),(.40,0,1.09),m['steel'],.024)
     cyl('Cannon',.056,.69,(.84,0,1.10),m['steel'],10,(0,90,0))
     cyl('CannonCollar',.079,.16,(.69,0,1.10),m['sand'],10,(0,90,0))
@@ -160,6 +179,8 @@ def raider_quad(m):
     loft('ATVEngine',[(-.56,.23,.26,.54),(.47,.23,.28,.59)],m['rust'])
     for side in (-1,1):
         for x in (-.45,.45):wheel(x,side*.41,.245,m,.22)
+        box('Mudguard',(.406,.225,.042),(-.461,side*.413,.535),m['sand'],.009)
+        box('RunningLamp',(.105,.109,.061),(.532,side*.22,.708),m['light'],.01)
         beam('TubularRail',(-.58,side*.26,.40),(.58,side*.26,.40),.035,m['steel'])
         beam('Shock',(.20,side*.20,.52),(.40,side*.38,.27),.025,m['light'])
         box('FootPlate',(.41,.18,.045),(-.06,side*.27,.36),m['dark'],.006)
@@ -184,6 +205,8 @@ def rocket_buggy(m):
     loft('BuggyFloor',[(-.88,.36,.38,.53),(.80,.34,.38,.58)],m['rust'])
     for side in (-1,1):
         for x in (-.65,.65):wheel(x,side*.54,.29,m)
+        beam('CrossBrace',(.02,side*.341,.582),(.482,side*.341,1.083),.02,m['rust'])
+        box('RunningLamp',(.109,.137,.084),(.738,side*.241,.608),m['light'],.012)
         beam('CageFront',(.69,side*.34,.51),(.49,side*.33,1.11),.035,m['steel'])
         beam('CageRear',(.0,side*.34,.51),(.04,side*.33,1.11),.035,m['steel'])
         beam('CageRoof',(.04,side*.33,1.11),(.49,side*.33,1.11),.035,m['steel'])
@@ -219,6 +242,8 @@ def radar_van(m):
     box('Windscreen',(.03,.75,.34),(.93,0,1.22),m['glass'],.008,rot=(0,-63,0))
     box('FrontBumper',(.075,1.03,.085),(1.09,0,.46),m['steel'],.013)
     for side in (-1,1):
+        beam('RackBar',(-.991,side*.43,1.338),(.655,side*.43,1.338),.022,m['steel'])
+        box('RoofMount',(.906,.055,.059),(-.17,side*.43,1.313),m['rust'],0)
         box('VanHeadlamp',(.03,.145,.095),(1.104,side*.31,.78),m['light'],.01)
     box('VanGrille',(.026,.41,.16),(1.109,0,.68),m['dark'],.006)
     for y in (-.15,-.05,.05,.15):box('GrilleBar',(.018,.018,.13),(1.131,y,.68),m['steel'],0)
@@ -244,6 +269,9 @@ def sprayer(m):
     loft('Cab',[(.22,.40,.65,1.48),(.62,.39,.65,1.48),(.78,.32,.65,1.18)],m['sand'])
     box('CabRoof',(.56,.85,.06),(.47,0,1.50),m['team'],.017)
     box('ShieldedGlass',(.03,.61,.30),(.727,0,1.31),m['glass'],.008,rot=(0,-28,0))
+    for side in (-1,1):
+        box('CrewWindow',(.271,.024,.224),(.45,side*.407,1.302),m['glass'],.012)
+        beam('GrabRail',(.23,side*.441,.73),(.23,side*.441,1.445),.023,m['steel'])
     cyl('ChemicalTank',.40,.93,(-.58,0,1.23),m['tarp'],16,(0,90,0))
     for x in (-.90,-.28):
         box('TankCradle',(.13,.64,.24),(x,0,.75),m['steel'],.018)
@@ -269,6 +297,7 @@ def fpv_drone(m):
         cyl('Motor',.041,.06,(x,y,.214),m['steel'],12)
         cyl('MotorBand',.043,.012,(x,y,.227),m['team'],12)
         box('Propeller',(.265,.027,.009),(x,y,.26),m['dark'],.003,rot=(0,0,27 if x*y>0 else -27))
+        beam('MotorBrace',(x*.46,y*.22,.175),(x*.93,y*.93,.187),.011,m['rust'],6)
         cyl('RotorNut',.018,.018,(x,y,.264),m['light'],8)
     box('Camera',(.052,.065,.05),(.14,0,.18),m['dark'],.007)
     cyl('CameraLens',.019,.013,(.174,0,.18),m['glass'],12,(0,90,0))
@@ -280,6 +309,9 @@ def ied(m):
     for i in range(12):
         a=i*math.tau/12
         box('LooseStone',(.09,.06,.037),(.235*math.cos(a),.235*math.sin(a),.058),m['rust'] if i%3==0 else m['sand'],.016,rot=(0,0,i*31))
+    for i in range(8):
+        a=i*math.tau/8
+        box('Gravel',(.046,.035,.031),(.166*math.cos(a),.166*math.sin(a),.061),m['sand'],.006,(0,0,i*47))
     box('BuriedPlate',(.30,.24,.025),(0,0,.057),m['steel'],.014,rot=(0,0,13))
     box('EarthPatch',(.20,.15,.018),(-.025,-.035,.077),m['sand'],.02,rot=(0,0,-8))
     beam('VisibleWire',(.03,.09,.078),(.29,.23,.09),.011,m['dark'],6)

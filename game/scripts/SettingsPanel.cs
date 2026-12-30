@@ -14,7 +14,7 @@ public partial class SettingsPanel : CanvasLayer
     private static readonly string[] Tabs = { "DISPLAY", "AUDIO", "CONTROLS" };
     private static readonly (int W, int H)[] Sizes = { (1280, 800), (1600, 1000), (1920, 1200), (2240, 1400), (2560, 1600), (3200, 2000) };
     private static readonly float[] UiScales = { 0f, 1f, 0.9f, 0.8f, 0.7f, 0.6f };
-    private static readonly float[] RenderScales = { 1f, 0.85f, 0.75f, 0.67f, 0.5f };
+    private static readonly float[] RenderScales = { 1f, 0.9f, 0.85f, 0.75f, 0.67f, 0.5f };
 
     public override void _Ready()
     {
@@ -57,7 +57,7 @@ public partial class SettingsPanel : CanvasLayer
         const float w = 860, h = 640;
         var p = Ui.Panel(_canvas, (Ui.DesignWidth - w) / 2, (height - h) / 2, w, h, CommandTheme.Panel, true);
         Ui.Text(p, "SETTINGS", 40, 22, 400, 44, 36, CommandTheme.Text, true);
-        Ui.Text(p, "CHANGES APPLY IMMEDIATELY", 40, 66, 400, 18, 12, CommandTheme.Muted, true);
+        Ui.Text(p, GameSettings.Tablet ? "SAVED ON CLOSE" : "CHANGES APPLY IMMEDIATELY", 40, 66, 400, 18, 12, CommandTheme.Muted, true);
         for (var i = 0; i < Tabs.Length; i++)
         {
             var index = i;
@@ -78,6 +78,7 @@ public partial class SettingsPanel : CanvasLayer
             GameSettings.UiScale = 0f; GameSettings.RenderScale = 1f; GameSettings.Msaa = 1; GameSettings.VSync = true; GameSettings.ShowFps = false;
             GameSettings.Master = 0.8f; GameSettings.Music = 0.6f; GameSettings.Effects = 0.8f; GameSettings.Voice = 0.8f; GameSettings.Interface = 0.7f;
             GameSettings.EdgeScroll = true; GameSettings.ScrollSpeed = 1f; GameSettings.GroupTags = true;
+            GameSettings.ConfigureTablet();
             Apply();
             Build();
         }, false, 14);
@@ -115,14 +116,24 @@ public partial class SettingsPanel : CanvasLayer
     private void BuildDisplay(Control body)
     {
         var screen = DisplayServer.ScreenGetSize();
-        var sizes = Sizes.Where(s => s.W <= screen.X && s.H <= screen.Y).ToList();
-        if (!sizes.Contains((GameSettings.WindowWidth, GameSettings.WindowHeight))) sizes.Add((GameSettings.WindowWidth, GameSettings.WindowHeight));
-        if (sizes.Count == 0) sizes.Add(Sizes[0]);
-        Choice(body, 0, "WINDOW", $"This display is {screen.X} × {screen.Y} pixels.", new[] { "Windowed", "Full screen" }, GameSettings.WindowMode,
-            i => { GameSettings.WindowMode = i; Apply(true); });
-        Choice(body, 1, "WINDOW SIZE", "Used when windowed. Sizes are in pixels.",
-            sizes.Select(s => $"{s.W} × {s.H}").ToArray(), sizes.FindIndex(s => s.W == GameSettings.WindowWidth),
-            i => { GameSettings.WindowWidth = sizes[i].W; GameSettings.WindowHeight = sizes[i].H; Apply(true); });
+        if (GameSettings.Tablet)
+        {
+            Row(body, 0, "LANDSCAPE", $"Display size   {screen.X} × {screen.Y} pixels");
+            Choice(body, 1, "TABLET PRESET", "Scene detail updates next match. Fine-tune below.",
+                new[] { "Performance  ·  75%  /  off", "Balanced  ·  90%  /  2×", "Quality  ·  100%  /  2×" },
+                GameSettings.TabletPreset, i => { GameSettings.SetTabletPreset(i); Apply(); Build(); });
+        }
+        else
+        {
+            var sizes = Sizes.Where(s => s.W <= screen.X && s.H <= screen.Y).ToList();
+            if (!sizes.Contains((GameSettings.WindowWidth, GameSettings.WindowHeight))) sizes.Add((GameSettings.WindowWidth, GameSettings.WindowHeight));
+            if (sizes.Count == 0) sizes.Add(Sizes[0]);
+            Choice(body, 0, "WINDOW", $"This display is {screen.X} × {screen.Y} pixels.", new[] { "Windowed", "Full screen" }, GameSettings.WindowMode,
+                i => { GameSettings.WindowMode = i; Apply(true); });
+            Choice(body, 1, "WINDOW SIZE", "Used when windowed. Sizes are in pixels.",
+                sizes.Select(s => $"{s.W} × {s.H}").ToArray(), sizes.FindIndex(s => s.W == GameSettings.WindowWidth),
+                i => { GameSettings.WindowWidth = sizes[i].W; GameSettings.WindowHeight = sizes[i].H; Apply(true); });
+        }
         Choice(body, 2, "INTERFACE SIZE", "In-game console size. Smaller shows more battlefield.",
             UiScales.Select(s => s == 0f ? "Automatic" : $"{s * 100:0}%").ToArray(), Array.IndexOf(UiScales, UiScales.OrderBy(s => Math.Abs(s - GameSettings.UiScale)).First()),
             i => { GameSettings.UiScale = UiScales[i]; Apply(); });
@@ -147,6 +158,16 @@ public partial class SettingsPanel : CanvasLayer
 
     private void BuildControls(Control body)
     {
+        if (GameSettings.Tablet)
+        {
+            Row(body, 0, "TAP", "Select a unit, then tap ground to move or an enemy to attack.");
+            Row(body, 1, "DRAG", "Draw a selection box. Double tap to select matching units.");
+            Row(body, 2, "HOLD AND RELEASE", "Give an order on a friendly target, such as a repair.");
+            Row(body, 3, "TWO FINGERS", "Drag to pan. Pinch to zoom. Tap the radar to jump.");
+            Row(body, 4, "CONSTRUCTION", "Choose a card, then drag on the map and release to build.");
+            Row(body, 5, "CLEAR AND CANCEL", "Clear the selection or cancel a pending order.");
+            return;
+        }
         Choice(body, 0, "EDGE SCROLLING", "Move the view by pushing the pointer against the screen edge.", new[] { "On", "Off" }, GameSettings.EdgeScroll ? 0 : 1,
             i => { GameSettings.EdgeScroll = i == 0; });
         Slider(body, 1, "SCROLL SPEED", "Arrow keys and edge scrolling.", GameSettings.ScrollSpeed, 0.4f, 2.5f, v => GameSettings.ScrollSpeed = v, v => $"{v * 100:0}%");

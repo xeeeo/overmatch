@@ -67,6 +67,10 @@ public sealed class Entity
     public float[] AbilityCooldowns { get; set; } = Array.Empty<float>();
     /// <summary>Entities riding inside (garrison or transport).</summary>
     public List<int> Passengers { get; } = new();
+    // A civilian structure stays neutral for economy, building ownership and victory.
+    public int GarrisonOwner { get; internal set; } = -1;
+    public int CombatOwner => Owner >= 0 ? Owner : GarrisonOwner;
+    public bool HostileTo(int seat) => CombatOwner >= 0 && CombatOwner != seat;
     /// <summary>Container this entity is inside, or 0.</summary>
     public int InsideId { get; set; }
     /// <summary>Container this unit is walking to, or 0.</summary>
@@ -108,6 +112,15 @@ public sealed class Entity
 
     public float Radius => Def.Radius;
     public bool IsMoving => Move is not null;
+    internal bool IsVehicle => Unit?.LocomotorClass is Locomotor.Tracked or Locomotor.Wheeled;
+    // Relative resistance, not tonnes. Armour distinguishes tracked support vehicles from tanks.
+    internal float ContactWeight => Def.Armour switch
+    {
+        "heavy_tank" => 12,
+        "tank" => 7,
+        _ when IsVehicle => Unit!.LocomotorClass==Locomotor.Tracked ? 3.5f : 2.4f*Radius,
+        _ => 1
+    };
     public bool HasWeapons => Def.Weapons.Count > 0;
     public float HpFraction => MaxHp > 0 ? Hp / MaxHp : 0f;
     public bool IsBuilder => Unit?.Builder ?? false;
@@ -142,6 +155,7 @@ public sealed class MoveOrder
     /// <summary>Distance at which the unit counts as arrived.</summary>
     public float ArriveRadius { get; init; } = 0.15f;
 
+    internal BridgeTraffic? Retreat;
     internal FlowField? Field;
     internal bool FieldIsCoarse;
     internal bool Snapped;

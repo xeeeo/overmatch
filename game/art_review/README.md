@@ -2,7 +2,7 @@
 
 The approved Bulwark establishes the level of detail. This pass extends that work
 to the remaining 41 units, all 30 faction buildings and four neutral props, then
-the presentation of all six maps. All models are original procedural geometry.
+the presentation of all eight maps. All models are original procedural geometry.
 
 ## Run the game or review scenes
 
@@ -24,7 +24,7 @@ sheets compare design quality rather than relative unit sizes. RTS mode preserve
 the live 45°/32-unit camera scale at the 1200-pixel reference height. Aircraft are
 shown in their local model space. No simulation runs in this scene.
 
-**Terrain:** F1–F6 select maps; O toggles overview; arrows/WASD pan; Q/E rotate;
+**Terrain:** F1–F8 select maps. O toggles overview, arrows/WASD pan, Q/E rotate and
 wheel zooms. The fixture uses normal game lighting, the real map definitions,
 neutral buildings and supplies, plus three stationary units for scale. It reveals
 the map only inside this review; `--terrain-fog` checks normal vision masking.
@@ -52,12 +52,17 @@ bash tools/art/review_art.sh terrain --terrain-map=highlands --terrain-overview 
 
 ## Scope and compatibility
 
-No simulation, stats, balance, collision radii, map JSON, pathfinding, vision,
-camera, HUD, minimap, audio or VFX code changes. The sole modified runtime C# file
-is `MapView.cs`: its ground material and decorative rocks delegate to the new
-`TerrainArt` helper. Its fog creation/update path is unchanged. `MapView.cs` was
-not modified by the M5 commit, and this branch starts after M5 and the live UI
-adoption at `d4019b9`.
+Broken Crossing shares lighting, wind, glass, patina, damage effects and garrison variants with regular maps. High quality uses the soft fog overlay on all maps. The sight grid remains authoritative. F7 selects Twilight Frost and F8 selects Broken Crossing in the **terrain reviewer**.
+
+From a built and imported worktree, run these commands with fresh external output paths.
+
+```sh
+python3 tools/art/capture_roster.py /tmp/roster-full
+python3 tools/art/capture_roster.py /tmp/roster-turned coalition-units directorate-units network-units --turned
+python3 tools/art/capture_roster.py /tmp/roster-scale coalition-units directorate-units network-units --rts
+python3 tools/art/capture_roster.py /tmp/roster-maps twilight_frost twin_rivers --overview
+python3 tools/art/capture_roster.py /tmp/roster-fog highlands --fog
+```
 
 Terrain art reads a separate `MapGrid.FromDef` copy. Rocks fit inside blocked
 rectangles. Markings stay on road cells and do not cross water. Ground cover has
@@ -68,7 +73,7 @@ Every existing `Turret` and `Rotor*` name, parent and transform is preserved;
 `TeamColour` remains available wherever the original asset had it. GLB model IDs
 are unchanged. The Engineering Vehicle's static mesh is named `EngineeringHull`
 because its former `_vehicle` suffix made Godot import an unintended physics body.
-The approved Bulwark and shared `omlib.py` are unchanged.
+The original Bulwark source and shared `omlib.py` are unchanged. The active game and art reviews resolve the Bulwark to the articulated crossing model.
 
 ## Rebuild and audit
 
@@ -81,13 +86,12 @@ dotnet test sim.tests --no-restore
 
 Original per-faction commands and individual selectors still work, for example
 `blender -b -P tools/blender/build_directorate.py -- colossus`.
-The audit compares exact transformed vertices and articulation against the
-committed `3bf70dd` baseline manifest; it checks all 76 production GLBs.
+The audit checks bounds and articulation against the 76 historical contracts in the committed `3bf70dd` manifest. It inventories nine additional crossing assets. See [Broken Crossing](../../docs/operations/broken-crossing/README.md) for the staged generator and lifecycle checks.
 The repository already tracked one generated `omlib` bytecode file; restore that
 generated file after Blender runs if it changes. New bytecode is ignored.
 
 The bounded performance scene contains 120 mixed units and 12 buildings in one
-viewport, with production lighting and animated turrets/rotors. It warms up for
+viewport, with fixed studio lighting and animated turrets and rotors. It warms up for
 60 frames and samples 180 with vsync disabled. It compares artwork only, not AI,
 combat, UI, terrain shaders or a complete match. Wall time is the primary metric;
 Godot monitor snapshots may retain startup values.

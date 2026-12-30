@@ -28,7 +28,12 @@ public sealed class SpatialHash
     /// <summary>Entities within radius of p. Returns a fresh list so nested queries are safe.</summary>
     public List<Entity> Query(Vec2 p, float radius)
     {
-        var _scratch = new List<Entity>();
+        return Query(p,radius,new List<Entity>());
+    }
+
+    internal List<Entity> Query(Vec2 p,float radius,List<Entity> result)
+    {
+        result.Clear();
         var x0 = (int)MathF.Floor((p.X - radius) / _cell);
         var x1 = (int)MathF.Floor((p.X + radius) / _cell);
         var y0 = (int)MathF.Floor((p.Y - radius) / _cell);
@@ -39,8 +44,8 @@ public sealed class SpatialHash
             {
                 if (!_buckets.TryGetValue(Key(x, y), out var list)) continue;
                 foreach (var e in list)
-                    if (e.Alive && (e.Pos - p).LengthSq <= r2) _scratch.Add(e);
+                    if (e.Alive && (e.Pos - p).LengthSq <= r2) result.Add(e);
             }
-        return _scratch;
+        return result;
     }
 }

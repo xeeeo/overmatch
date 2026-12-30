@@ -122,6 +122,7 @@ public partial class ArtBenchmark : Node3D
         var model = LoadScene(id).Instantiate<Node3D>();
         FreezeBodies(model);
         Recolour(model, colour);
+        if (_baseline is null) EntityView.Weather(model);
         AddChild(model);
         model.Position = position;
         model.Rotation = new Vector3(0, heading, 0);
@@ -143,7 +144,8 @@ public partial class ArtBenchmark : Node3D
         PackedScene scene;
         if (_baseline is null)
         {
-            scene = ResourceLoader.Load<PackedScene>($"res://assets/models/{id}.glb")
+            var assetId=id=="coalition/bulwark" ? EntityView.CrossingModel(id) : id;
+            scene = ResourceLoader.Load<PackedScene>($"res://assets/models/{assetId}.glb")
                 ?? throw new InvalidOperationException($"Missing production GLB: {id}");
         }
         else
@@ -198,7 +200,7 @@ public partial class ArtBenchmark : Node3D
         _frame++;
         for (var index = 0; index < _turrets.Count; index++)
             _turrets[index].Rotation = new Vector3(0, _frame * .012f + index * .17f, 0);
-        foreach (var rotor in _rotors) rotor.Rotation = new Vector3(0, _frame * .6f, 0);
+        foreach (var rotor in _rotors) rotor.Rotation = rotor.Name=="RotorTail" && _baseline is null ? Vector3.Back*(_frame*1.2f) : Vector3.Up*(_frame*.6f);
 
         var ticks = Time.GetTicksUsec();
         if (_frame <= WarmupFrames)

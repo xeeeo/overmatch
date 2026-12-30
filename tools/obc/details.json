@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "scenario": "broken_crossing",
+  "mode": "showcase",
+  "seed": 2030,
+  "factions": [
+    "coalition",
+    "directorate"
+  ],
+  "weather": "after_rain",
+  "lighting": "dusk",
+  "quality": "high",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "duration_sim_seconds": 90,
+  "shots": [
+    {"id":"inn","second":8,"focus":[51,54],"camera":"inspection","hud":false},
+    {"id":"approach","second":12,"focus":[56,46],"camera":"rts","hud":false},
+    {"id":"river","second":15,"focus":[64,44],"camera":"rts","hud":false},
+    {"id":"engage","second":16,"focus":[63,45],"camera":"inspection","hud":false},
+    {"id":"salvo","second":18,"focus":[62,46],"camera":"inspection","hud":false},
+    {"id":"fire","second":23,"focus":[67,46],"camera":"inspection","hud":false},
+    {"id":"span","second":26,"focus":[64,43],"camera":"inspection","hud":false},
+    {"id":"lodge","second":46,"focus":[55,57],"camera":"inspection","hud":false},
+    {"id":"depot","second":65,"focus":[82,57],"camera":"inspection","hud":false},
+    {"id":"embers","second":70,"focus":[81,56],"camera":"inspection","hud":false},
+    {"id":"east","second":82,"focus":[72,46],"camera":"rts","hud":false}
+  ]
+}

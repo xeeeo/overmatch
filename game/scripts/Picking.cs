@@ -27,6 +27,10 @@ public static class Picking
             var height = e.Unit?.FlightHeight ?? 0f;
             var mid = MapView.ToWorld(e.Pos, height + (e.IsBuilding ? 1.0f : 0.7f));
             if (cam.IsPositionBehind(mid)) continue;
+            // Let the visible count act as part of the container, even at distant zoom.
+            if (Garrison.FriendlyCount(root.World, e, root.LocalPlayer) > 0 &&
+                UnitOverlay.Badge(cam.UnprojectPosition(view.Position + Vector3.Up * UnitOverlay.BarHeight(e))).HasPoint(screen))
+                return e;
             var centre = cam.UnprojectPosition(mid);
             // How big the thing is on screen: project a point one radius to the side.
             var edge = cam.UnprojectPosition(mid + cam.GlobalBasis.X * MathF.Max(e.Radius, 0.6f));

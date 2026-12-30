@@ -3,7 +3,7 @@ using Overmatch.Sim.Data;
 namespace Overmatch.Sim;
 
 /// <summary>The whole simulation. Deterministic fixed-tick; no engine types anywhere.</summary>
-public sealed class World
+public sealed partial class World
 {
     public const int TicksPerSecond = 20;
     public const float Dt = 1f / TicksPerSecond;
@@ -11,6 +11,7 @@ public sealed class World
     public GameRules Rules { get; }
     public MapDef MapDef { get; }
     public MapGrid Grid { get; }
+    internal BridgeTraffic[] Bridges { get; }
     public VisionMap Vision { get; }
     public FlowFieldCache Fields { get; }
     public IReadOnlyList<Player> Players => _players;
@@ -50,12 +51,15 @@ public sealed class World
     /// <summary>Events raised during the most recent Step.</summary>
     public IReadOnlyList<GameEvent> Events => _events;
     public SpatialHash Spatial { get; } = new();
+    // Movement runs serially. Nested combat queries retain their own results.
+    internal List<Entity> TrafficNeighbours { get; } = new(24);
 
     public World(GameRules rules, MapDef map, IEnumerable<string> playerFactions, int seed = 0)
     {
         Rules = rules;
         MapDef = map;
         Grid = MapGrid.FromDef(map);
+        Bridges = map.Water.Count==0 ? [] : BridgeTraffic.Find(Grid);
         _cellBuilding = new int[Grid.Width * Grid.Height];
         foreach (var f in playerFactions)
         {
@@ -78,6 +82,8 @@ public sealed class World
     /// <summary>Can this player currently see the entity? Fog, stealth and detection.</summary>
     public bool CanSee(int player, Entity e)
     {
+        // Host projections already include detector and temporary reveal checks.
+        if (IsReplica && player == _viewSeat) return e.Alive && (e.Owner == player || !e.IsInside);
         if (e.Owner == player) return true;
         if (e.IsInside) return false;
         if (!Vision.IsVisible(player, e.Pos)) return false;
@@ -272,7 +278,11 @@ public sealed class World
 
     // ---------------------------------------------------------------- stepping
 
-    public void Submit(Command command) => _pending.Enqueue(command);
+    public void Submit(Command command)
+    {
+        if (IsReplica) throw new InvalidOperationException("Submit orders to the match host");
+        _pending.Enqueue(command);
+    }
 
     internal void Emit(GameEvent ev) => _events.Add(ev);
     internal int NextId() => _nextId++;
@@ -282,6 +292,7 @@ public sealed class World
     /// <summary>Advance the world by one tick.</summary>
     public void Step()
     {
+        if (IsReplica) throw new InvalidOperationException("Cannot advance a presentation replica");
         Tick++;
         _events.Clear();
         Fields.BeginTick();
@@ -309,6 +320,7 @@ public sealed class World
         Garrison.Update(this);
         Powers.UpdateSuperweapons(this);
         Combat.Update(this);
+        Movement.PrepareGroup(this);
 
         foreach (var e in _entities)
         {
@@ -327,7 +339,12 @@ public sealed class World
             var e = _entities[i];
             if (e.Alive) continue;
             if (e.IsBuilding) { FreeFootprint(e); removed = true; }
-            if (e.IsInside && Get(e.InsideId) is { } c) { c.Passengers.Remove(e.Id); if (e.Owner >= 0) Player(e.Owner).TunnelPool.Remove(e.Id); }
+            if (e.IsInside && Get(e.InsideId) is { } c)
+            {
+                c.Passengers.Remove(e.Id);
+                if (c.Passengers.Count==0) c.GarrisonOwner=-1;
+                if (e.Owner >= 0) Player(e.Owner).TunnelPool.Remove(e.Id);
+            }
             _byId.Remove(e.Id);
             _entities.RemoveAt(i);
         }
@@ -387,7 +404,7 @@ public sealed class World
                 var target = Get(a.TargetId);
                 foreach (var u in OwnedUnits(a.Player, a.Units))
                 {
-                    if (target is null || target.Owner == u.Owner || !u.HasWeapons) continue;
+                    if (target is null || !target.HostileTo(u.Owner) || !u.HasWeapons) continue;
                     ClearJobs(u);
                     u.TargetId = target.Id;
                     u.ExplicitTarget = true;
@@ -440,7 +457,14 @@ public sealed class World
                 var site = Get(ab.BuildingId);
                 if (site is null || site.Owner != ab.Player || !site.UnderConstruction) break;
                 foreach (var u in OwnedUnits(ab.Player, ab.Units))
-                    if (u.IsBuilder) { ClearJobs(u); u.BuildTargetId = site.Id; u.Move = null; }
+                    if (u.IsBuilder && !u.IsInside)
+                    {
+                        ClearJobs(u);
+                        u.TargetId = 0;
+                        u.ExplicitTarget = false;
+                        u.Move = u.SuspendedMove = null;
+                        u.BuildTargetId = site.Id;
+                    }
                 break;
             }
             case RepairCommand rp:
@@ -499,7 +523,7 @@ public sealed class World
             case UngarrisonCommand ug:
             {
                 var c = Get(ug.ContainerId);
-                if (c is not null && (c.Owner == ug.Player || c.Owner < 0)) Garrison.Exit(this, c, ug.Player);
+                if (c is not null && c.CombatOwner == ug.Player) Garrison.Exit(this, c, ug.Player);
                 break;
             }
             case CaptureCommand cap:
@@ -563,6 +587,9 @@ public sealed class World
             var u = units[i];
             ClearJobs(u);
             u.Move = new MoveOrder { Target = ClampToMap(targets[i]), Kind = kind };
+            if (kind==MoveKind.Move && u.IsVehicle)
+                foreach (var bridge in Bridges)
+                    if (bridge.IsWithdrawal(u,u.Move.Target)) { u.Move.Retreat=bridge; break; }
             u.SuspendedMove = null;
             if (kind == MoveKind.Move)
             {

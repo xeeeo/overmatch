@@ -33,8 +33,8 @@ public partial class SelectionController : Control
         PruneSelection();
         var units = _selected.Where(id => Root.World.Get(id) is { IsBuilding: false }).ToArray();
         if (units.Length == 0) return;
-        if (_attackMoveArmed) Root.World.Submit(new AttackMoveCommand(Player, units, target));
-        else Root.World.Submit(new MoveCommand(Player, units, target));
+        if (_attackMoveArmed) Root.Submit(new AttackMoveCommand(Player, units, target));
+        else Root.Submit(new MoveCommand(Player, units, target));
         _attackMoveArmed = false;
         Respond("move");
     }
@@ -110,19 +110,23 @@ public partial class SelectionController : Control
                 if (_selected.Any(id => Root.World.Get(id) is { HasWeapons: true, IsBuilding: false })) { Arm(new Pending("guard", "", 0, "Guard", false)); Root.Hud.Say("Guard: click the area to hold"); }
                 return true;
             case Key.X:
-                if (_selected.Count > 0) Root.World.Submit(new ScatterCommand(Player, _selected.ToArray()));
+                if (_selected.Count > 0) Root.Submit(new ScatterCommand(Player, _selected.ToArray()));
                 return true;
             case Key.R:
             {
                 var air = _selected.Where(id => Root.World.Get(id) is { Unit.IsAir: true }).ToArray();
-                if (air.Length > 0) Root.World.Submit(new ReturnToBaseCommand(Player, air));
+                if (air.Length > 0) Root.Submit(new ReturnToBaseCommand(Player, air));
                 return true;
             }
             case Key.V:
-                foreach (var id in _selected.Where(id => Root.World.Get(id) is { Passengers.Count: > 0 })) Root.World.Submit(new UngarrisonCommand(Player, id));
+                if (_selected.Count == 0 && Root.World.Get(InspectId)?.GarrisonOwner == Player)
+                    Root.Submit(new UngarrisonCommand(Player, InspectId));
+                foreach (var id in _selected)
+                    if (Root.World.Get(id) is { } c && Garrison.FriendlyCount(Root.World, c, Player) > 0)
+                        Root.Submit(new UngarrisonCommand(Player, id));
                 return true;
             case Key.Q:
-                SelectWhere(e => e.HasWeapons && !e.IsHarvester && !e.IsBuilder, false);
+                SelectArmy();
                 return true;
             case Key.W:
                 SelectWhere(e => e.Unit is { IsAir: true } && e.HasWeapons, false);
@@ -179,6 +183,8 @@ public partial class SelectionController : Control
     /// <summary>Scripted runs only: assign a control group without the keyboard.</summary>
     public void DebugSetGroup(int n, IEnumerable<int> ids) => _groups[n] = new HashSet<int>(ids);
 
+    internal void SelectArmy() => SelectWhere(e => e.HasWeapons && !e.IsBuilder && !e.IsHarvester, false);
+
     private void SelectWhere(Func<Entity, bool> match, bool onScreenOnly)
     {
         var cam = Root.Camera.Camera;
@@ -216,7 +222,8 @@ public partial class SelectionController : Control
     public bool AttackMoveArmed => _attackMoveArmed || PendingTarget is not null;
     public void ArmAttackMove() => _attackMoveArmed = _selected.Count > 0;
     public void Arm(Pending p) { PendingTarget = p; _attackMoveArmed = false; }
-    public void Disarm() { PendingTarget = null; _attackMoveArmed = false; }
+    internal Vector2? TouchAim { get; set; }
+    public void Disarm() { TouchAim = null; PendingTarget = null; _attackMoveArmed = false; }
     public void SelectOnly(int id)
     {
         _selected.Clear();
@@ -233,7 +240,7 @@ public partial class SelectionController : Control
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (Root.Placement.Active) return;
+        if (Root.Placement.Active || (GameSettings.Tablet && @event is InputEventMouse { Device: (int)InputEvent.DeviceIdEmulation })) return;
         if (@event is InputEventKey k && HandleKey(k)) { GetViewport().SetInputAsHandled(); return; }
         if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true, DoubleClick: true } dc && !Root.Hud.IsMouseOverBar(dc.Position) && PendingTarget is null)
         {
@@ -288,13 +295,13 @@ public partial class SelectionController : Control
         {
             _selected.Clear();
             foreach (var e in Root.World.Entities)
-                if (e.Alive && e.Owner == Player && !e.IsBuilding && e.HasWeapons) _selected.Add(e.Id);
+                if (e.Alive && e.Owner == Player && !e.IsBuilding && !e.IsInside && e.HasWeapons) _selected.Add(e.Id);
             ApplySelectionVisuals();
         }
         else if (@event.IsActionPressed("stop"))
         {
             _attackMoveArmed = false;
-            if (_selected.Count > 0) Root.World.Submit(new StopCommand(Player, _selected.ToArray()));
+            if (_selected.Count > 0) Root.Submit(new StopCommand(Player, _selected.ToArray()));
         }
         else if (@event.IsActionPressed("attack_move"))
         {
@@ -306,6 +313,45 @@ public partial class SelectionController : Control
         }
     }
 
+    private Vector2? _touchEnd;
+
+    internal void TouchBox(Vector2? start, Vector2? end)
+    {
+        if (start is { } a) _dragStart = a;
+        _touchEnd = end;
+        _boxActive = end.HasValue;
+        QueueRedraw();
+    }
+
+    internal void TouchRelease(Vector2 from, Vector2 to, bool drag, bool twice, bool held)
+    {
+        PruneSelection();
+        if (PendingTarget != null) { ApplyPending(to); return; }
+        if (_attackMoveArmed) { IssueAttackMove(to); Disarm(); return; }
+        if (drag)
+        {
+            InspectId = 0;
+            BoxSelect(from, to, false);
+        }
+        else
+        {
+            var mine = Pick(to, e => e.Owner == Player);
+            if (twice && mine is { IsBuilding: false }) SelectSameTypeOnScreen(mine);
+            else if (!held && mine == null && Pick(to, e => e.GarrisonOwner == Player) != null)
+                ClickSelect(to, false); // Hold to send more selected infantry inside.
+            else if (_selected.Count > 0 && (held || mine == null)) { IssueContextOrder(to); return; }
+            else ClickSelect(to, false);
+        }
+        if (_selected.Count > 0) Respond("select");
+    }
+
+    internal void CancelTouch()
+    {
+        if (Root.Placement.Active) Root.Placement.Cancel();
+        else if (AttackMoveArmed) Disarm();
+        else { InspectId = 0; SelectOnly(0); }
+    }
+
     private void ApplyPending(Vector2 screen)
     {
         var p = PendingTarget!;
@@ -314,39 +360,41 @@ public partial class SelectionController : Control
         if (p.NeedsEntity && entity is null) { Root.Hud.Say("Pick a target"); return; }
         var target = entity is not null ? entity.Pos : ground is { } g ? MapView.ToSim(g) : (Vec2?)null;
         if (target is null) return;
+        if (p.Kind is "power" or "superweapon") target = Root.World.ClampToMap(target.Value);
         switch (p.Kind)
         {
             case "power":
-                Root.World.Submit(new UsePowerCommand(Player, p.Id, target.Value));
+                Root.Submit(new UsePowerCommand(Player, p.Id, target.Value));
                 break;
             case "ability":
-                Root.World.Submit(new AbilityCommand(Player, _selected.ToArray(), p.Id, target.Value, entity?.Id ?? 0));
+                Root.Submit(new AbilityCommand(Player, _selected.ToArray(), p.Id, target.Value, entity?.Id ?? 0));
                 break;
             case "capture":
                 if (entity?.Building is { Capturable: true } && entity.Owner != Player)
-                    Root.World.Submit(new CaptureCommand(Player, _selected.Where(id => Root.World.Get(id)?.Unit?.CanCapture == true).ToArray(), entity.Id));
+                    Root.Submit(new CaptureCommand(Player, _selected.Where(id => Root.World.Get(id)?.Unit?.CanCapture == true).ToArray(), entity.Id));
                 else { Root.Hud.Say("That cannot be captured"); return; }
                 break;
             case "garrison":
-                if (entity is not null && entity.Def.GarrisonSlots > 0 && (entity.Owner == Player || entity.Owner < 0))
-                    Root.World.Submit(new GarrisonCommand(Player, _selected.Where(id => Root.World.Get(id) is { Def.IsInfantry: true }).ToArray(), entity.Id));
+                if (entity is not null && entity.Def.GarrisonSlots > 0 && !entity.HostileTo(Player))
+                    Root.Submit(new GarrisonCommand(Player, _selected.Where(id => Root.World.Get(id) is { Def.IsInfantry: true }).ToArray(), entity.Id));
                 else { Root.Hud.Say("Infantry cannot enter that"); return; }
                 break;
             case "guard":
-                Root.World.Submit(new GuardCommand(Player, _selected.ToArray(), target.Value));
+                Root.Submit(new GuardCommand(Player, _selected.ToArray(), target.Value));
                 Respond("attack");
                 break;
             case "superweapon":
-                Root.World.Submit(new FireSuperweaponCommand(Player, p.BuildingId, target.Value));
+                Root.Submit(new FireSuperweaponCommand(Player, p.BuildingId, target.Value));
                 break;
         }
-        Root.ShowMarker(MapView.ToWorld(target.Value), new Color(1f, 0.5f, 0.2f));
+        if (p.Kind is not ("power" or "superweapon"))
+            Root.ShowMarker(MapView.ToWorld(target.Value), new Color(1f, 0.5f, 0.2f));
         Disarm();
     }
 
     private Entity? Pick(Vector2 screen, Func<Entity, bool> filter) => Picking.PickAt(Root, screen, filter);
 
-    /// <summary>A neutral or enemy object the player clicked to read about. No commands apply to it.</summary>
+    /// <summary>An inspected contact. A friendly civilian garrison can be evacuated here.</summary>
     public int InspectId { get; private set; }
 
     /// <summary>What a right-click would do at this point, for the hover hint.</summary>
@@ -358,9 +406,9 @@ public partial class SelectionController : Control
         if (target is null) return "";
         if (target.Building is { Capturable: true } && target.Owner != Player)
             return _selected.Any(id => Root.World.Get(id)?.Unit?.CanCapture == true) ? $"Right-click: capture {target.Def.Name}" : $"{target.Def.Name}: capture it with basic infantry";
-        if (infantry && target.Def.GarrisonSlots > 0 && (target.Owner == Player || target.Owner < 0) && target.Building is not { IsHole: true })
+        if (infantry && target.Def.GarrisonSlots > 0 && !target.HostileTo(Player) && target.Building is not { IsHole: true })
             return $"Right-click: enter {target.Def.Name}";
-        if (target.Owner != Player && target.Owner >= 0) return $"Right-click: attack {target.Def.Name}";
+        if (target.HostileTo(Player)) return $"Right-click: attack {target.Def.Name}";
         if (target.UnderConstruction && target.Owner == Player && _selected.Any(id => Root.World.Get(id) is { IsBuilder: true })) return "Right-click: help build";
         if (target.Owner == Player && target.IsBuilding && target.Hp < target.MaxHp && _selected.Any(id => Root.World.Get(id) is { IsBuilder: true })) return $"Right-click: repair {target.Def.Name}";
         if (target.Owner == Player && target.Building is { Pads: > 0 } && target.Operational && _selected.Any(id => Root.World.Get(id) is { Unit.IsAir: true })) return "Right-click: return to base for repair and rearm";
@@ -371,6 +419,9 @@ public partial class SelectionController : Control
 
     private void ClickSelect(Vector2 screen, bool additive)
     {
+        // A foundation can be hidden under the builder itself in screen space.
+        // Without a builder selected the site remains selectable for cancellation.
+        if (!additive && TryResumeConstruction(screen)) return;
         var hit = Pick(screen, e => e.Owner == Player);
         InspectId = 0;
         if (hit is null && !additive)
@@ -395,7 +446,7 @@ public partial class SelectionController : Control
         if (!additive) _selected.Clear();
         foreach (var e in Root.World.Entities)
         {
-            if (!e.Alive || e.Owner != Player || e.IsBuilding) continue;
+            if (!e.Alive || e.Owner != Player || e.IsBuilding || e.IsInside) continue;
             var world = MapView.ToWorld(e.Pos, 0.5f + (e.Unit?.FlightHeight ?? 0f));
             if (cam.IsPositionBehind(world)) continue;
             if (rect.HasPoint(cam.UnprojectPosition(world))) _selected.Add(e.Id);
@@ -405,7 +456,18 @@ public partial class SelectionController : Control
         ApplySelectionVisuals();
     }
 
-    /// <summary>Right-click: attack an enemy under the cursor, otherwise move.</summary>
+    private bool TryResumeConstruction(Vector2 screen)
+    {
+        if (!_selected.Any(id=>Root.World.Get(id) is { IsBuilder:true, IsInside:false })) return false;
+        var site=Pick(screen,e=>e.Owner==Player && e.UnderConstruction);
+        if (site is null) return false;
+        var builders=_selected.Where(id=>Root.World.Get(id) is { IsBuilder:true, IsInside:false }).ToArray();
+        Root.Submit(new AssistBuildCommand(Player,builders,site.Id));
+        Root.ShowMarker(MapView.ToWorld(site.Pos),new Color(.4f,.8f,1f));
+        Root.Hud.Say("Continue construction");
+        return true;
+    }
+
     private void IssueContextOrder(Vector2 screen)
     {
         PruneSelection();
@@ -417,12 +479,13 @@ public partial class SelectionController : Control
         {
             if (ground0 is { } rg)
             {
-                Root.World.Submit(new RallyCommand(Player, building.Id, MapView.ToSim(rg)));
+                Root.Submit(new RallyCommand(Player, building.Id, MapView.ToSim(rg)));
                 Root.ShowMarker(rg, new Color(0.4f, 0.8f, 1f));
             }
             return;
         }
-        // Harvesters right-clicked on a pile go harvest it; on a site, builders help.
+        if (TryResumeConstruction(screen)) return;
+        // Harvesters right-clicked on a pile go harvest it.
         if (ground0 is { } g0)
         {
             var sim = MapView.ToSim(g0);
@@ -430,22 +493,15 @@ public partial class SelectionController : Control
             var harvesters = _selected.Where(id => Root.World.Get(id) is { IsHarvester: true }).ToArray();
             if (pile is not null && harvesters.Length > 0)
             {
-                Root.World.Submit(new HarvestCommand(Player, harvesters, pile.Id));
+                Root.Submit(new HarvestCommand(Player, harvesters, pile.Id));
                 Root.ShowMarker(g0, new Color(1f, 0.85f, 0.3f));
                 return;
             }
-            var site = Pick(screen, e => e.Owner == Player && e.UnderConstruction);
             var builders = _selected.Where(id => Root.World.Get(id) is { IsBuilder: true }).ToArray();
-            if (site is not null && builders.Length > 0)
-            {
-                Root.World.Submit(new AssistBuildCommand(Player, builders, site.Id));
-                Root.ShowMarker(g0, new Color(0.4f, 0.8f, 1f));
-                return;
-            }
             var hurt = Pick(screen, e => e.Owner == Player && e.IsBuilding && !e.UnderConstruction && e.Hp < e.MaxHp);
             if (hurt is not null && builders.Length > 0)
             {
-                Root.World.Submit(new RepairCommand(Player, builders, hurt.Id));
+                Root.Submit(new RepairCommand(Player, builders, hurt.Id));
                 Root.ShowMarker(g0, new Color(0.3f, 0.9f, 0.3f));
                 return;
             }
@@ -453,7 +509,7 @@ public partial class SelectionController : Control
             var aircraft = _selected.Where(id => Root.World.Get(id) is { Unit.IsAir: true }).ToArray();
             if (airfield is not null && aircraft.Length > 0)
             {
-                Root.World.Submit(new ReturnToBaseCommand(Player, aircraft));
+                Root.Submit(new ReturnToBaseCommand(Player, aircraft));
                 Root.ShowMarker(g0, new Color(0.3f, 0.9f, 0.3f));
                 return;
             }
@@ -462,10 +518,10 @@ public partial class SelectionController : Control
         var infantry = _selected.Where(id => Root.World.Get(id) is { Def.IsInfantry: true }).ToArray();
         if (infantry.Length > 0)
         {
-            var container = Pick(screen, e => e.Def.GarrisonSlots > 0 && (e.Owner == Player || e.Owner < 0) && e.Building is not { IsHole: true } && !_selected.Contains(e.Id));
+            var container = Pick(screen, e => e.Def.GarrisonSlots > 0 && !e.HostileTo(Player) && e.Building is not { IsHole: true } && !_selected.Contains(e.Id));
             if (container is not null && container.Building is not { Capturable: true })
             {
-                Root.World.Submit(new GarrisonCommand(Player, infantry, container.Id));
+                Root.Submit(new GarrisonCommand(Player, infantry, container.Id));
                 Root.ShowMarker(MapView.ToWorld(container.Pos), new Color(0.4f, 0.8f, 1f));
                 return;
             }
@@ -473,22 +529,22 @@ public partial class SelectionController : Control
             var capturers = infantry.Where(id => Root.World.Get(id)?.Unit?.CanCapture == true).ToArray();
             if (capturable is not null && capturers.Length > 0)
             {
-                Root.World.Submit(new CaptureCommand(Player, capturers, capturable.Id));
+                Root.Submit(new CaptureCommand(Player, capturers, capturable.Id));
                 Root.ShowMarker(MapView.ToWorld(capturable.Pos), new Color(0.4f, 0.8f, 1f));
                 return;
             }
         }
-        var enemy = Pick(screen, e => e.Owner != Player && e.Owner >= 0);
+        var enemy = Pick(screen, e => e.HostileTo(Player));
         if (enemy is not null)
         {
-            Root.World.Submit(new AttackCommand(Player, _selected.ToArray(), enemy.Id));
+            Root.Submit(new AttackCommand(Player, _selected.ToArray(), enemy.Id));
             Root.ShowMarker(MapView.ToWorld(enemy.Pos), new Color(1f, 0.35f, 0.3f));
             Respond("attack");
             return;
         }
         var ground = Root.Camera.GroundPoint(screen);
         if (ground is not { } g) return;
-        Root.World.Submit(new MoveCommand(Player, _selected.ToArray(), MapView.ToSim(g)));
+        Root.Submit(new MoveCommand(Player, _selected.ToArray(), MapView.ToSim(g)));
         Root.ShowMarker(g, new Color(0.4f, 1f, 0.4f));
         Respond("move");
     }
@@ -499,12 +555,18 @@ public partial class SelectionController : Control
         if (_selected.Count == 0) return;
         var ground = Root.Camera.GroundPoint(screen);
         if (ground is not { } g) return;
-        Root.World.Submit(new AttackMoveCommand(Player, _selected.ToArray(), MapView.ToSim(g)));
+        Root.Submit(new AttackMoveCommand(Player, _selected.ToArray(), MapView.ToSim(g)));
         Root.ShowMarker(g, new Color(1f, 0.6f, 0.2f));
         Respond("attack");
     }
 
-    private void PruneSelection() => _selected.RemoveWhere(id => Root.World.Get(id) is null);
+    internal void DropLost()
+    {
+        if (InspectId!=0 && Root.World.Get(InspectId)==null) InspectId=0;
+        if (_selected.RemoveWhere(id=>Root.World.Get(id) is not { IsInside:false } e || e.Owner!=Player)>0) ApplySelectionVisuals();
+    }
+
+    private void PruneSelection() => _selected.RemoveWhere(id => Root.World.Get(id) is not { IsInside:false });
 
     private void ApplySelectionVisuals()
     {
@@ -514,7 +576,7 @@ public partial class SelectionController : Control
     public override void _Draw()
     {
         if (!_boxActive) return;
-        var mouse = GetViewport().GetMousePosition();
+        var mouse = _touchEnd ?? GetViewport().GetMousePosition();
         var rect = new Rect2(new Vector2(Mathf.Min(_dragStart.X, mouse.X), Mathf.Min(_dragStart.Y, mouse.Y)), (mouse - _dragStart).Abs());
         DrawRect(rect, new Color(0.4f, 1f, 0.4f, 0.12f));
         DrawRect(rect, new Color(0.4f, 1f, 0.4f, 0.9f), false, 1.5f);

@@ -7,13 +7,17 @@ namespace Overmatch.Game;
 /// <summary>Owns the sim World, ticks it at a fixed rate, and keeps one view per entity and supply pile.</summary>
 public partial class GameRoot : Node3D
 {
+    private bool CrossingMap => Settings.MapId == "broken_crossing";
+    private bool _low;
+    private ContactShadows? _contacts;
+    private VehicleTrails _trails=null!;
     public World World { get; private set; } = null!;
     public RtsCamera Camera { get; private set; } = null!;
     public SelectionController Selection { get; private set; } = null!;
     public PlacementController Placement { get; private set; } = null!;
     public Hud Hud { get; private set; } = null!;
     public Dictionary<int, EntityView> Views { get; } = new();
-    public int LocalPlayer => 0;
+    public int LocalPlayer => Settings.Link is { Host:false } ? 1 : 0;
     public Color LocalColour { get; private set; } = new(0.3f, 0.5f, 0.9f);
     /// <summary>Sim ticks per real-time tick; 1 is normal speed.</summary>
     public int Speed { get; set; } = 1;
@@ -44,9 +48,19 @@ public partial class GameRoot : Node3D
     public override void _Ready()
     {
         _smokePath = SmokePath;
+        _guardFullscreen=OperatingSystem.IsMacOS() && DisplayServer.GetName()!="headless" && SmokePath==null;
+#if TOOLS
+        // A capture may require a FramePostDraw even if another app has focus.
+        _guardFullscreen &= App.Run==null && !OS.GetCmdlineArgs().Contains("--fixed-fps") &&
+            !OS.GetCmdlineUserArgs().Any(a=>a.StartsWith("--convoy-shots="));
+#endif
         var rules = DataLoader.LoadRules();
         var map = rules.Map(Settings.MapId);
-        World = new World(rules, map, Settings.Players.Select(p => p.Faction));
+        int seed = 0;
+#if TOOLS
+        seed = App.Run?.Seed ?? 0;
+#endif
+        World = new World(rules, map, Settings.Players.Select(p => p.Faction), seed);
         for (var i = 0; i < Settings.Players.Count; i++)
         {
             var slot = Settings.Players[i];
@@ -57,12 +71,21 @@ public partial class GameRoot : Node3D
         }
         LocalColour = Settings.Players[LocalPlayer].Colour;
 
+        if (Settings.Link is { Host:true }) SetUpStartPositions(map);
+        if (Settings.Link is { } connection)
+        {
+            if (connection.Host) _authority=World;
+            World=World.CreateReplica(rules,map,Settings.Players.Select(p=>p.Faction));
+            for (int i=0;i<Settings.Players.Count;i++) World.Player(i).Name=Settings.Players[i].Name;
+        }
+
         var mapView = new MapView { Name = "Map" };
         AddChild(mapView);
-        mapView.Build(World, LocalPlayer);
-        BuildLighting();
+        _low = Settings.TrialLow ?? (GameSettings.Tablet ? GameSettings.TabletPreset == 0 : GameSettings.Msaa == 0);
+        mapView.Build(World, LocalPlayer,_low);
+        BattlefieldLight.Build(this,Settings.MapId,_low);
 
-        var spawn = map.Spawns.Count > 0 ? new Vec2(map.Spawns[0].X, map.Spawns[0].Y) : new Vec2(map.Width / 2f, map.Height / 2f);
+        var spawn = map.Spawns.Count > LocalPlayer ? new Vec2(map.Spawns[LocalPlayer].X, map.Spawns[LocalPlayer].Y) : new Vec2(map.Width / 2f, map.Height / 2f);
         Camera = new RtsCamera
         {
             Position = MapView.ToWorld(spawn),
@@ -73,6 +96,9 @@ public partial class GameRoot : Node3D
 
         _entitiesRoot = new Node3D { Name = "Entities" };
         AddChild(_entitiesRoot);
+        if (RenderingServer.GetCurrentRenderingMethod() == "mobile")
+            _contacts = new ContactShadows(this);
+        _trails=new VehicleTrails(this,_low);
         _pilesRoot = new Node3D { Name = "Piles" };
         AddChild(_pilesRoot);
         foreach (var pile in World.Piles)
@@ -81,7 +107,7 @@ public partial class GameRoot : Node3D
             _pilesRoot.AddChild(v);
             _pileViews.Add(v);
         }
-        _vfx = new Vfx { Name = "Vfx", Camera = Camera };
+        _vfx = new Vfx { Viewer = LocalPlayer, Name = "Vfx", Camera = Camera, Low = _low, Balanced = GameSettings.Balanced };
         AddChild(_vfx);
         Audio = new AudioManager { Name = "Audio", Root = this };
         AddChild(Audio);
@@ -89,8 +115,22 @@ public partial class GameRoot : Node3D
         AddChild(Placement);
 
         BuildMarker();
-        SetUpStartPositions(map);
+        if (!IsLan) SetUpStartPositions(map);
         BuildUi();
+        if (Settings.Link is {} link)
+        {
+#if TOOLS
+            if (link.Host && OS.GetCmdlineUserArgs().Contains("--lan-targets"))
+                Powers.BuyStartingPower(TestAuthority, new BuyPowerCommand(1, "directorate_artillery_barrage"));
+#endif
+            PrepareLanGraphics();
+        }
+#if TOOLS
+        if (GameSettings.Tablet && OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--touch-test=")) is { } test)
+            TabletTest.Run(this, test["--touch-test=".Length..]);
+        try { App.Run?.Start(this); }
+        catch (Exception e) { App.Run?.Fail(e); }
+#endif
     }
 
     /// <summary>Generals-style start: every player gets a Command Post and one Dozer at their spawn.</summary>
@@ -330,37 +370,66 @@ public partial class GameRoot : Node3D
     private int _repairId;
     private int _repairShotFrames;
 
+    // During a macOS Space transition Metal can block in nextDrawable before
+    // the fullscreen window reports occlusion. Let networking and simulation
+    // advance, then resume drawing if still visible (e.g. a second display).
+    private bool _guardFullscreen, _drawingSuppressed;
+    private ulong _lostFocusAt;
+    private void CheckPresentation()
+    {
+        var window=GetWindow();
+        bool background=window.Mode==Window.ModeEnum.Fullscreen && !window.HasFocus();
+        if (!background && _lostFocusAt==0) return;
+        var now=Time.GetTicksMsec();
+        if (!background) _lostFocusAt=0;
+        else if (_lostFocusAt==0) _lostFocusAt=now;
+        bool hide=background && (now-_lostFocusAt<600 || !DisplayServer.WindowCanDraw());
+        if (hide==_drawingSuppressed || (hide && !RenderingServer.RenderLoopEnabled)) return;
+        RenderingServer.RenderLoopEnabled=!hide;
+        _drawingSuppressed=hide;
+#if TOOLS
+        GD.Print("[Draw] tick=",World.Tick," suspended=",hide);
+#endif
+    }
+
     public override void _Process(double delta)
     {
-        if (!Paused) _accumulator += (float)delta;
-        var steps = 0;
-        var maxSteps = 5 * Speed;
-        while (!Paused && _accumulator >= World.Dt / Speed && steps < maxSteps)
-        {
-            World.Step();
-            _accumulator -= World.Dt / Speed;
-            steps++;
-            HandleEvents();
-        }
-        var alpha = Mathf.Clamp(_accumulator * Speed / World.Dt, 0f, 1f);
+#if TOOLS
+        // A hidden or throttled window can process several frames without drawing.
+        // Leave the already-synchronised view and world on the requested tick.
+        if (App.Run?.WaitingForDraw == true) return;
+#endif
+        if (_loadingScreen!=null && !FinishLanGraphics()) return;
+        // Leave initial fullscreen negotiation and graphics preparation alone.
+        if (_guardFullscreen && World.Tick>=World.TicksPerSecond) CheckPresentation();
+        _metrics?.Begin(World.Tick);
+        if (IsLan) NetworkFrame((float)delta);
+        else AdvanceOffline(delta);
+        _metrics?.NetworkDone();
+        var alpha = Mathf.Clamp((IsLan ? _interpolation : _accumulator * Speed) / World.Dt, 0f, 1f);
         SmokeStep();
+        _trails.Begin((World.Tick+alpha)*World.Dt);
+        _contacts?.Begin(World.Entities.Count + World.RememberedBuildings.Count);
 
         foreach (var e in World.Entities)
         {
-            if (!Views.TryGetValue(e.Id, out var view))
-            {
-                view = EntityView.Create(e, PlayerColour(e.Owner));
-                view.SetTeamColour(PlayerColour(e.Owner));
-                _entitiesRoot.AddChild(view);
-                Views[e.Id] = view;
-            }
+            var view = ViewOf(e);
             view.Sync(alpha);
-            if (e.IsInside) view.Visible = false;
-            else if (e.Owner != LocalPlayer)
-                view.Visible = World.CanSee(LocalPlayer, e) || (e.IsBuilding && !e.Def.Stealth && World.Vision.Get(LocalPlayer, e.Pos) != Visibility.Shroud);
-            else view.Visible = true;
+            view.Visible = !e.IsInside && (World.CanSee(LocalPlayer,e) ||
+                (e.IsBuilding && !e.Def.Stealth && World.Vision.Get(LocalPlayer,e.Pos)==Visibility.Explored));
+            _trails.Add(view,World.Grid,CrossingMap);
+            _contacts?.Add(view);
             view.SetLook(e.Def.Stealth || World.Player(LocalPlayer).StealthFor(e.Def) ? (e.Owner == LocalPlayer ? 0.55f : 1f) : 1f, e.Disabled);
         }
+        foreach (var e in World.RememberedBuildings.Values)
+        {
+            var view=ViewOf(e);
+            view.Visible=true;
+            view.SetLook(1f,false);
+            _contacts?.Add(view);
+        }
+        _contacts?.End();
+        _metrics?.EntitiesDone();
         foreach (var pv in _pileViews) pv.Refresh();
         _vfx.SyncProjectiles(World, alpha);
         _vfx.SyncWorldObjects(World);
@@ -372,16 +441,44 @@ public partial class GameRoot : Node3D
             _marker.Scale = Vector3.One * (0.6f + _markerTtl);
         }
         if (_attackAlertCooldown > 0) _attackAlertCooldown -= (float)delta;
+        _metrics?.End();
+    }
+
+    private void AdvanceOffline(double delta)
+    {
+        if (!Paused) _accumulator += (float)delta;
+        var steps = 0;
+        var maxSteps = 5 * Speed;
+        while (!Paused && _accumulator >= World.Dt / Speed && steps < maxSteps)
+        {
+#if TOOLS
+            try { App.Run?.Before(); }
+            catch (Exception e) { App.Run?.Fail(e); return; }
+#endif
+            World.Step();
+            Selection.DropLost();
+            _accumulator -= World.Dt / Speed;
+            steps++;
+            HandleEvents();
+#if TOOLS
+            try { if (App.Run?.After() == true) break; }
+            catch (Exception e) { App.Run?.Fail(e); return; }
+#endif
+        }
     }
 
     private void HandleEvents()
     {
+        Overlay.UpdateTargets();
         _vfx.Consume(World, PlayerColour);
         Audio.Consume(World);
         foreach (var ev in World.Events)
         {
             switch (ev)
             {
+                case WeaponFiredEvent f when Views.TryGetValue(f.SourceId,out var firing):
+                    firing.Fire();
+                    break;
                 case DiedEvent d:
                     RemoveView(d.EntityId);
                     break;
@@ -429,11 +526,22 @@ public partial class GameRoot : Node3D
                 case MatchEndedEvent m when !_resultShown:
                     _resultShown = true;
                     var won = m.Winner == LocalPlayer;
-                    var detail = m.Winner >= 0 ? $"{World.Player(m.Winner).Name} wins after {World.Time / 60f:0} minutes" : "Draw";
+                    var detail = m.Winner >= 0 ? $"{World.Player(m.Winner).Name} wins at {UiReview.Ui.Clock(World.Time)}" : "Draw";
                     Result.ShowResult(won, detail);
                     break;
             }
         }
+    }
+
+    private EntityView ViewOf(Entity e)
+    {
+        if (Views.TryGetValue(e.Id,out var view)) return view;
+        view=EntityView.Create(e,PlayerColour(e.Owner),CrossingMap);
+        view.SetTeamColour(PlayerColour(e.Owner));
+        view.Selected = Selection.Selected.Contains(e.Id);
+        _entitiesRoot.AddChild(view);
+        Views[e.Id]=view;
+        return view;
     }
 
     private void RemoveView(int id)
@@ -465,31 +573,6 @@ public partial class GameRoot : Node3D
         AddChild(_marker);
     }
 
-    private void BuildLighting()
-    {
-        AddChild(new DirectionalLight3D
-        {
-            RotationDegrees = new Vector3(-55, 35, 0),
-            LightEnergy = 1.3f,
-            ShadowEnabled = true,
-            DirectionalShadowMaxDistance = 150f,
-        });
-        AddChild(new WorldEnvironment
-        {
-            Environment = new Godot.Environment
-            {
-                BackgroundMode = Godot.Environment.BGMode.Color,
-                BackgroundColor = new Color(0.55f, 0.65f, 0.75f),
-                AmbientLightSource = Godot.Environment.AmbientSource.Color,
-                AmbientLightColor = new Color(0.7f, 0.75f, 0.8f),
-                AmbientLightEnergy = 0.6f,
-                FogEnabled = true,
-                FogLightColor = new Color(0.6f, 0.68f, 0.75f),
-                FogDensity = 0.002f,
-            },
-        });
-    }
-
     private void BuildUi()
     {
         var layer = new CanvasLayer();
@@ -504,6 +587,7 @@ public partial class GameRoot : Node3D
         AddChild(Result);
         Minimap = new Minimap { Root = this };
         Hud.MinimapSlot.AddChild(Minimap);
+        if (GameSettings.Tablet) AddChild(new TouchOrders { Root = this });
         if (_smokePath is null) Audio.Announce("welcome", 1000);
     }
 }

@@ -80,7 +80,7 @@ def join_at_origin(name, parts, origin):
     return om.join(name, parts, origin=origin)
 
 
-def track_run(side, track, steel, recess):
+def track_run(side, track, steel, recess, crossing=False):
     y = side*.735
     # A continuous hollow belt with deliberately broad links; not a solid block.
     outer = []; inner = []
@@ -104,16 +104,16 @@ def track_run(side, track, steel, recess):
     for i, x in enumerate((-.83, -.42, 0, .42, .83)):
         # Front-facing wheel discs remain visible below the skirts at game scale.
         om.cylinder(f"RoadWheel{side}_{i}", .185, .29, (x, y, .30), recess,
-                    verts=12, rot=(90, 0, 0), bevel=0)
+                    verts=9 if crossing else 12, rot=(90, 0, 0), bevel=0)
         om.cylinder(f"Hub{side}_{i}", .093, .026, (x, y+side*.161, .30), steel,
-                    verts=8, rot=(90, 0, 0), bevel=0)
+                    verts=6 if crossing else 8, rot=(90, 0, 0), bevel=0)
     for x in (-1.015, 1.015):
         om.cylinder("Idler", .145, .025, (x, y+side*.163, .32), steel,
                     verts=10, rot=(90, 0, 0), bevel=0)
 
     # Top/bottom links plus links wrapping the ends. Flat boxes keep cost modest.
     for x in (-.81, -.57, -.33, -.09, .15, .39, .63, .84):
-        for z in (.067, .573):
+        for z in ((.067,) if crossing else (.067, .573)):
             om.box("Tread", (.135, .34, .024), (x, y, z), track, bevel=0)
     for center, angles in ((.88, (-60, -25, 10, 45, 80)), (-.88, (100, 135, 170, 205, 240))):
         for angle in angles:
@@ -123,7 +123,7 @@ def track_run(side, track, steel, recess):
                    bevel=0, rot=(0, 90-angle, 0))
 
 
-def build(output=DEFAULT_OUT):
+def build(output=DEFAULT_OUT, crossing=False):
     om.reset_scene()
     armour = om.material("BulwarkArmour", (.19, .235, .205), roughness=.8)
     shoulder = om.material("BulwarkEdge", (.30, .335, .28), roughness=.74)
@@ -137,6 +137,17 @@ def build(output=DEFAULT_OUT):
     bsdf.inputs["Emission Strength"].default_value = .3
     team = om.team()
 
+    if crossing:
+        for paint, colour, roughness in [
+                (armour, (.117,.145,.127), .44), (shoulder, (.21,.237,.20), .47),
+                (steel, (.275,.31,.30), .33), (track, (.058,.051,.041), .62)]:
+            surface = paint.node_tree.nodes.get("Principled BSDF")
+            surface.inputs["Base Color"].default_value = (*colour,1)
+            surface.inputs["Roughness"].default_value = roughness
+        headlamp = om.material("DrivingLight", (1,.68,.35))
+        light = headlamp.node_tree.nodes.get("Principled BSDF")
+        light.inputs["Emission Color"].default_value = (1,.64,.31,1)
+        light.inputs["Emission Strength"].default_value = 7
     # Broad, low hull. The tapered glacis and exposed rear deck keep forward clear.
     loft("LowerHull", [(-1.06, .52, .22, .54), (-.78, .64, .23, .57),
                        (.77, .64, .23, .57), (1.08, .52, .31, .49)], recess)
@@ -147,7 +158,7 @@ def build(output=DEFAULT_OUT):
           .585, .615, shoulder)
     # Shoulder strips and segmented side armour expose a dark track silhouette.
     for side in (-1, 1):
-        track_run(side, track, steel, recess)
+        track_run(side, track, steel, recess, crossing)
         om.box("Fender", (2.13, .35, .065), (-.035, side*.727, .625), armour, bevel=.018)
         om.box("TeamShoulder", (.73, .205, .035), (.14, side*.756, .674), team, bevel=.012)
         for i, x in enumerate((-.79, -.38, .03, .44, .83)):
@@ -156,7 +167,7 @@ def build(output=DEFAULT_OUT):
                    team if i == 2 else armour, bevel=.018)
             om.box("SkirtEdge", (.285, .016, .025), (x, side*.960, .453), shoulder, bevel=0)
         om.box("FrontLampHousing", (.095, .15, .095), (1.083, side*.43, .547), recess, bevel=.012)
-        om.box("FrontLamp", (.012, .102, .035), (1.136, side*.43, .55), marking, bevel=0)
+        om.box("FrontLamp", (.012, .102, .035), (1.136, side*.43, .55), headlamp if crossing else marking, bevel=0)
         om.box("RearExhaust", (.12, .24, .16), (-1.085, side*.48, .575), steel, bevel=.015)
         for yy in (-.065, 0, .065):
             om.box("ExhaustSlot", (.014, .025, .10), (-1.151, side*.48+yy, .58), recess, bevel=0)
@@ -169,7 +180,26 @@ def build(output=DEFAULT_OUT):
     # Tiny identification marks, modelled rather than a new texture dependency.
     for x in (.74, .80, .86):
         om.box("HullMark", (.025, .17, .01), (x, -.02, .634), marking, bevel=0)
-    hull = join_at_origin("Hull", [o for o in bpy.context.scene.objects if o.type == "MESH"], (0, 0, 0))
+    if crossing:
+        amber = om.material("TailLight", (.9,.10,.012))
+        shader = amber.node_tree.nodes.get("Principled BSDF")
+        shader.inputs["Emission Color"].default_value = (1,.08,.004,1)
+        shader.inputs["Emission Strength"].default_value = 3
+        for side in [-1,1]:
+            om.box("StopLamp",(.04,.18,.055),(-1.109,side*.73,.64),amber,bevel=0)
+            om.box("Stowage",(.35,.24,.19),(-.82,side*.70,.76),shoulder,bevel=.025)
+            for x in (-.92,-.72):
+                om.box("Strap",(.035,.25,.2),(x,side*.70,.76),recess,bevel=0)
+            if side==1: om.box("TowBar",(.063,.75,.045),(-1.1,0,.458),steel,bevel=0)
+            om.box("MudFlap",(.046,.32,.29),(-1.126,side*.735,.414),track,bevel=0)
+            for x in (-.79,-.38,.03,.44,.83):
+                om.box("SkirtLatch",(.079,.025,.063),(x,side*.967,.611),steel,bevel=0)
+            for y in [.14,.31]:
+                om.box("TowEye",(.058,.074,.07),(-1.11,side*y,.55),shoulder,bevel=0)
+            for x in [.61,.79,.97]:
+                om.box("ReactiveTile",(.155,.282,.058),(x,side*.724,.687),shoulder,bevel=0)
+        links = join_at_origin("Tracks",[o for o in bpy.context.scene.objects if o.name.startswith("Tread")],(0,0,0))
+    hull = join_at_origin("Hull", [o for o in bpy.context.scene.objects if o.type == "MESH" and o.name != "Tracks"], (0, 0, 0))
 
     snap = om.new_parts()
     outline = [(.52,-.25),(.25,-.62),(-.66,-.60),(-.91,-.35),
@@ -221,7 +251,33 @@ def build(output=DEFAULT_OUT):
     om.cylinder("Aerial", .013, .165, (-.79, .23, 1.506), recess, verts=6, bevel=0)
     for yy in (-.08, .025):
         om.box("TurretID", (.105, .025, .013), (-.555, yy, 1.342), marking, bevel=0)
-    turret = join_at_origin("Turret", om.parts_since(snap), PIVOT)
+    if crossing:
+        # Cupola ranging scope, slat basket, tie-downs and remote gun station.
+        om.box("Station",(.22,.16,.12),(-.49,.19,1.505),armour,bevel=0)
+        om.box("Coax",(.47,.044,.042),(-.152,.19,1.543),steel,bevel=0)
+        om.box("Ammo",(.14,.113,.14),(-.49,.33,1.49),track,bevel=0)
+        om.box("Sight",(.065,.075,.055),(-.525,.19,1.596),recess,bevel=0)
+        for side in (-1,1):
+            for x in (-.82,-.61,-.4):
+                om.box("RackPost",(.024,.026,.22),(x,side*.656,1.23),steel,bevel=0)
+            for z in (1.16,1.30):
+                om.box("Rack",(.55,.025,.025),(-.65,side*.656,z),steel,bevel=0)
+            for i in range(3):
+                om.box("Launcher",(.146,.051,.07),(-.2,side*(.45+.065*i),1.2),recess,bevel=0,rot=(0,-29,0))
+            om.box("RaisedPanel",(.31,.16,.024),(-.05,side*.416,1.377),team,bevel=0)
+            om.cylinder("Whip",.008,.53,(-.765,side*.295,1.627),steel,verts=5,bevel=0)
+        for x in (-.69,-.585):
+            om.box("TurretVent",(.042,.26,.012),(x,0,1.342),recess,bevel=0)
+    parts = om.parts_since(snap)
+    if crossing:
+        barrel = [o for o in parts if o.name in {"Bore","FumeExtractor","MuzzleCollar","Barrel","GunShroud"}]
+        parts = [o for o in parts if o not in barrel]
+        recoil = join_at_origin("Recoil",barrel,(.58,0,1.235))
+    turret = join_at_origin("Turret", parts, PIVOT)
+    if crossing:
+        bpy.context.view_layer.update()
+        om.parent(links,hull)
+        om.parent(recoil,turret)
     om.parent(turret, hull)
 
     # Enforce the runtime articulation/material contract and keep export reproducible.

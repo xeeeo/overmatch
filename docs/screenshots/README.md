@@ -1,14 +1,27 @@
 # In-game screenshots
 
-Captured on 17 October 2026 from game revision [`2f9db9d`](https://github.com/xeeeo/overmatch/commit/2f9db9d), using Godot 4.7.2 .NET and the production game renderer at 1920 × 1200 with 4× MSAA.
+## Operation Broken Crossing
 
-The faction images come from running skirmishes with the normal Hard AI controlling both sides, standard starting resources and normal game rules. A temporary capture driver selected buildings, moved the regular RTS camera and saved the viewport. It did not spawn extra forces or construct a separate display scene. Matches ran at 8× speed and briefly paused for capture. The HUD, models, terrain, production queues and effects are those used in the playable game.
+The [advance](broken-crossing.png) and [withdrawal](withdrawal.png) are unretouched 1920 × 1200 game viewport captures at ticks 94 and 256. The editor-only motion study stages twelve Bulwarks and six Vanguards with the map revealed. The two leading Bulwarks receive a move order back across the bridge at tick 150. Capture with a fresh output directory after building and importing the project.
 
-| Image | Scene |
-| --- | --- |
-| [Coalition command](coalition-command.png) | Twin Rivers, 4:30: Motor Pool assembling a Bulwark MBT, base construction and airborne supply collection. |
-| [Directorate base](directorate-base.png) | Highlands, 4:30: Vehicle Plant researching Uranium Shells, with the industrial base and a Network attack in view. |
-| [Network base](network-base.png) | Oil Rush, 2:30: Network structures, a Marauder and infantry, with the Arms Dealer selected. |
-| [Twilight Frost](twilight-frost.png) | The island town and river crossings through the in-game camera. The HUD and fog of war are hidden for this terrain overview. |
+```sh
+out="$(mktemp -d)"
+godot-mono --path game --windowed --resolution 1920x1200 --fixed-fps 30 -- --motion-study --convoy --withdraw --keep-window "--convoy-shots=$out/captures"
+```
 
-All PNGs are direct, unretouched viewport captures. Original game assets and these screenshots follow the repository's [CC BY 4.0 asset licence](../../LICENSE-ASSETS).
+The [title screen](title.png) and [skirmish setup](setup.png) were captured from the extracted universal Mac prerelease on Apple silicon. Use `Overmatch.app/Contents/MacOS/Overmatch --windowed --resolution 1600x1000 -- --map=broken_crossing --menu-shot=/tmp/setup.png` to reproduce them.
+
+## Factions and terrain
+
+Captured on 30 December 2026 from [v0.1.0-alpha.1](https://github.com/xeeeo/overmatch/tree/8115803f13bb51dc2c4d8a651fb30777c17b8a76) with Godot 4.7.2 .NET, Forward+, 4× MSAA and full render scale. The images are unretouched 1920 × 1200 viewport captures.
+
+A temporary editor driver ran Hard AI on both sides of each skirmish with standard starting resources and fog of war. It advanced the simulation at 20× between scenes, returned to normal speed before capture, then paused to select the production building and frame the view. The buildings, units, damage and queues came from the matches. For the eight-player Twilight Frost overview the driver revealed the map and hid the interface.
+
+| Image | Simulation tick | In the frame |
+| --- | ---: | --- |
+| [Coalition on Twin Rivers](coalition-command.png) | 5432 | Motor Pool assembling a Bulwark MBT, with the command post and supply route in view. |
+| [Directorate on Highlands](directorate-base.png) | 6412 | Network infantry attacking the Vehicle Plant, down to 315 of 2,800 hit points. |
+| [Network on Oil Rush](network-base.png) | 3555 | The Arms Dealer researching Junk Repair beside the Command Cell. |
+| [Twilight Frost](twilight-frost.png) | 116 | A clear view of the northern riverbank, island buildings and oil derricks. |
+
+Original game artwork and screenshots are available under [CC BY 4.0](../../LICENSE-ASSETS). See [credits](../../CREDITS.md) for font attribution.

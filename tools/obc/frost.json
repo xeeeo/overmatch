@@ -1,0 +1,4 @@
+{"schema":1,"scenario":"twilight_frost","mode":"benchmark","seed":2030,
+"factions":["coalition","directorate"],"weather":"after_rain","lighting":"dusk","quality":"high",
+"resolution":[1920,1080],"duration_sim_seconds":600,
+"shots":[{"id":"base","second":5,"focus":[66,16],"camera":"rts","hud":true}]}

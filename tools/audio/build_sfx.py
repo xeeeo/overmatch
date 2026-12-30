@@ -181,7 +181,20 @@ def defeat():
     return concat(*[env_adsr(mix(sine(f, d), gain(sine(f / 2, d), 0.5)), 0.01, 0.05, 0.8, 0.2) for f, d in notes])
 
 
+def crossing_gun():
+    shot = boom(.83, body=91, crack=4000, tail=.16, seed=2030)
+    report = delay(gain(lowpass(shot, 520), .39), .24)
+    return mix(shot, report, delay(gain(report, .5), .16))
+
+
+def crossing_hit():
+    plate = mix(*(gain(env_exp(sine(hz,.38),.071),.16) for hz in [770,1290,2413]))
+    tail = env_exp(lowpass(noise(.78,seed=39),450),.19)
+    return mix(impact(),plate,delay(gain(tail,.68),.052))
+
+
 SOUNDS = {
+    "crossing_gun": crossing_gun, "crossing_hit": crossing_hit,
     "cannon": cannon, "heavy_cannon": heavy_cannon, "artillery": artillery, "mg_burst": mg_burst, "rifle": rifle, "sniper": sniper,
     "rocket": rocket, "flak": flak, "explosion_small": explosion_small, "explosion_large": explosion_large, "explosion_huge": explosion_huge,
     "impact": impact, "building_collapse": building_collapse, "toxin": toxin, "place_building": place_building,

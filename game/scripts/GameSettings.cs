@@ -8,6 +8,30 @@ public static class GameSettings
 {
     private const string Path = "user://settings.cfg";
 
+    internal static bool Tablet { get; private set; }
+
+    internal static void ConfigureTablet()
+    {
+        Tablet = OS.HasFeature("ios") || OS.GetCmdlineUserArgs().Contains("--tablet");
+        if (!Tablet) return;
+        EdgeScroll = false;
+        // Keep the light preset on unrecognised hardware. The preview targets the Pro.
+        var gpu = RenderingServer.GetRenderingDevice()?.GetDeviceName() ?? "";
+        bool pro = !OS.HasFeature("ios") || gpu.StartsWith("Apple M", StringComparison.OrdinalIgnoreCase)
+            || OS.GetModelName() is "iPad14,5" or "iPad14,6";
+        SetTabletPreset(pro ? 1 : 0);
+        Input.EmulateMouseFromTouch = true;
+    }
+
+    internal static int TabletPreset { get; private set; }
+    internal static bool Balanced => Tablet && TabletPreset == 1;
+    internal static void SetTabletPreset(int index)
+    {
+        TabletPreset = Math.Clamp(index, 0, 2);
+        Msaa = TabletPreset == 0 ? 0 : 1;
+        RenderScale = TabletPreset switch { 0 => .75f, 1 => .9f, _ => 1f };
+    }
+
     // Display
     public static int WindowMode = 0;            // 0 windowed, 1 fullscreen
     public static int WindowWidth = 1600, WindowHeight = 1000;
@@ -35,6 +59,8 @@ public static class GameSettings
         WindowWidth = (int)c.GetValue("display", "width", WindowWidth);
         WindowHeight = (int)c.GetValue("display", "height", WindowHeight);
         UiScale = (float)c.GetValue("display", "ui_scale", UiScale);
+        if (Tablet && c.HasSectionKey("display","tablet_preset"))
+            SetTabletPreset((int)c.GetValue("display","tablet_preset"));
         RenderScale = (float)c.GetValue("display", "render_scale", RenderScale);
         Msaa = (int)c.GetValue("display", "msaa", Msaa);
         VSync = (bool)c.GetValue("display", "vsync", VSync);
@@ -51,11 +77,13 @@ public static class GameSettings
 
     public static void Save()
     {
+        if (Tablet && !OS.HasFeature("ios")) return; // Desktop preview never overwrites desktop preferences.
         var c = new ConfigFile();
         c.SetValue("display", "mode", WindowMode);
         c.SetValue("display", "width", WindowWidth);
         c.SetValue("display", "height", WindowHeight);
         c.SetValue("display", "ui_scale", UiScale);
+        if (Tablet) c.SetValue("display", "tablet_preset", TabletPreset);
         c.SetValue("display", "render_scale", RenderScale);
         c.SetValue("display", "msaa", Msaa);
         c.SetValue("display", "vsync", VSync);
@@ -123,7 +151,7 @@ public static class GameSettings
 
     public static void ApplyAll(Window win, bool window)
     {
-        if (window) ApplyWindow(win);
+        if (window && !Tablet) ApplyWindow(win);
         ApplyRendering(win);
         ApplyAudio();
         UiScaler.Apply(win);
@@ -148,6 +176,7 @@ public static class UiScaler
     public static float GameFraction(Window win)
     {
         if (GameSettings.UiScale > 0.01f) return Mathf.Clamp(GameSettings.UiScale, 0.5f, 1f);
+        if (GameSettings.Tablet) return 1f;
         return win.Size.X >= 3000 ? 0.7f : win.Size.X >= 2200 ? 0.8f : 1f;
     }
 

@@ -13,6 +13,13 @@
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
+    <Compile Include="../tools/netlab/Authority.cs" />
+    <Compile Include="../tools/netlab/Wire.cs" />
+    <Compile Include="../game/lan/LanProtocol.cs" />
+    <Compile Include="../game/lan/LanLink.cs" />
+    <Compile Include="../tools/obc/Scenario.cs" />
+    <Compile Include="../tools/obc/Army.cs" />
+    <Compile Include="../tools/obc/Manifest.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../sim/Overmatch.Sim.csproj" />

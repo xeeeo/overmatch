@@ -59,8 +59,39 @@ public partial class Hud : CanvasLayer
         BuildHeader();
         BuildField();
         BuildConsole();
+        if (OS.HasFeature("macos") && !GameSettings.Tablet)
+        {
+            _consoleDepth=new MeshInstance3D {
+                Name="ConsoleDepth", Mesh=new QuadMesh { Size=Vector2.One },
+                MaterialOverride=new StandardMaterial3D {
+                    ShadingMode=BaseMaterial3D.ShadingModeEnum.Unshaded,
+                    DisableFog=true, AlbedoColor=Colors.Black
+                },
+                CastShadow=GeometryInstance3D.ShadowCastingSetting.Off
+            };
+            Root.Camera.Camera.AddChild(_consoleDepth);
+            VisibilityChanged+=UpdateConsoleDepth;
+        }
         GetViewport().SizeChanged += Layout;
         Layout();
+    }
+
+    // The opaque console covers this part of the viewport. Reject fragments
+    // behind it during depth prepass. Keep a guard band for glow and SSAO.
+    private MeshInstance3D? _consoleDepth;
+    private void UpdateConsoleDepth()
+    {
+        if (_consoleDepth==null) return;
+        var view=GetViewport().GetVisibleRect().Size;
+        var camera=Root.Camera.Camera;
+        float y=ConsoleTopScreenY+48;
+        _consoleDepth.Visible=Visible && y<view.Y;
+        if (!_consoleDepth.Visible) return;
+        const float distance=.25f;
+        float height=distance*2*Mathf.Tan(Mathf.DegToRad(camera.Fov*.5f));
+        float mask=height*(1-y/view.Y);
+        _consoleDepth.Scale=new Vector3(height*view.Aspect(),mask,1);
+        _consoleDepth.Position=new Vector3(0,(mask-height)*.5f,-distance);
     }
 
     private void Layout()
@@ -79,6 +110,7 @@ public partial class Hud : CanvasLayer
         foreach (var (node, x) in _centre) node.Position = new Vector2(x + Mathf.Round(extra / 2f), node.Position.Y);
         _console.Position = new Vector2(0, _height - ConsoleHeight);
         _hint.Position = new Vector2(_hint.Position.X, _height - ConsoleHeight - 34);
+        UpdateConsoleDepth();
         HideTooltip();
     }
 
@@ -109,7 +141,7 @@ public partial class Hud : CanvasLayer
         Ui.Text(hr, "FIELD COMMANDER", 1112, 7, 170, 18, 12, CommandTheme.Muted, true);
         var rank = Ui.Text(hr, "", 1112, 25, 200, 24, 20, CommandTheme.Text, true);
         var clock = Ui.Text(hr, "00:00", 1322, 15, 88, 30, 25, CommandTheme.Muted, true);
-        Ui.Button(hr, "MENU   ESC", 1440, 12, 138, 36, () => Root.Result.TogglePause());
+        Ui.Button(hr, GameSettings.Tablet ? "MENU" : "MENU   ESC", 1440, GameSettings.Tablet ? 4 : 12, 138, GameSettings.Tablet ? 52 : 36, () => Root.Result.TogglePause());
         var fps = Ui.Text(hr, "", 1322, 44, 88, 14, 10, CommandTheme.Muted, true);
         _live.Add(() => fps.Text = GameSettings.ShowFps ? $"{Engine.GetFramesPerSecond():0} FPS" : "");
 
@@ -135,9 +167,20 @@ public partial class Hud : CanvasLayer
     {
         var map = Root.World.MapDef;
         var plate = Ui.Panel(_canvas, 20, 80, 300, 62, new Color("111a1bdd"));
-        Ui.Text(plate, map.Name.ToUpperInvariant(), 16, 6, 270, 27, 24, CommandTheme.Text, true);
-        Ui.Text(plate, $"SKIRMISH  /  {Root.World.PlayerCount} COMMANDERS  /  {Root.Speed}X", 16, 36, 270, 18, 12, CommandTheme.Muted, true);
+        Ui.Text(plate, map.Id == "broken_crossing" ? "BROKEN CROSSING (2)" : map.Name.ToUpperInvariant(), 16, 6, 270, 27, 24, CommandTheme.Text, true);
+        Ui.Text(plate, Root.IsLan ? $"LAN  /  PLAYER {Root.LocalPlayer+1}  /  LIVE" : $"SKIRMISH  /  {Root.World.PlayerCount} COMMANDERS  /  {Root.Speed}X", 16, 36, 270, 18, 12, CommandTheme.Muted, true);
 
+        if (GameSettings.Tablet)
+        {
+            var cancel = Ui.Button(_canvas, "CLEAR", 20, 154, 144, 58, () => Root.Selection.CancelTouch());
+            var army = Ui.Button(_canvas, "ARMY", 176, 154, 144, 58, () => Root.Selection.SelectArmy());
+            _live.Add(() =>
+            {
+                bool armed = Root.Selection.AttackMoveArmed || Root.Placement.Active;
+                cancel.Text = armed ? "CANCEL" : "CLEAR";
+                army.Disabled = armed;
+            });
+        }
         _powers = new Control { Position = new Vector2(1320, 84), MouseFilter = Control.MouseFilterEnum.Ignore };
         _canvas.AddChild(_powers);
         _right.Add((_powers, 1320));
@@ -196,6 +239,7 @@ public partial class Hud : CanvasLayer
         if (!Visible) return false;
         var p = screen;
         if (p.Y <= HeaderHeight || p.Y >= _height - ConsoleHeight) return true;
+        if (GameSettings.Tablet && new Rect2(20,154,300,58).HasPoint(p)) return true;
         var pr = new Rect2(_powers.Position, _powers.Size);
         return pr.HasPoint(p);
     }
@@ -210,7 +254,12 @@ public partial class Hud : CanvasLayer
         _banner.Visible = p.LowPower;
 
         if (_noticeTtl > 0) { _noticeTtl -= (float)delta; if (_noticeTtl <= 0) _notice.Text = ""; }
-        if (Root.Selection.PendingTarget is { } pt) _hint.Text = $"{pt.Label.ToUpperInvariant()}  —  CLICK A TARGET   /   RIGHT-CLICK CANCELS";
+        if (GameSettings.Tablet)
+            _hint.Text = Root.Placement.Active ? "DRAG TO POSITION   /   RELEASE TO BUILD" :
+                Root.Selection.PendingTarget is { Kind: "power" or "superweapon" } target ?
+                $"{target.Label.ToUpperInvariant()}    /    DRAG TO AIM    /    RELEASE TO FIRE" :
+                Root.Selection.AttackMoveArmed ? (Root.Selection.PendingTarget?.Label.ToUpperInvariant() ?? "ATTACK-MOVE") + "    /    TAP TARGET" : "";
+        else if (Root.Selection.PendingTarget is { } pt) _hint.Text = $"{pt.Label.ToUpperInvariant()}  —  CLICK A TARGET   /   RIGHT-CLICK CANCELS";
         else if (Root.Selection.AttackMoveArmed) _hint.Text = "ATTACK-MOVE  —  CLICK A DESTINATION   /   RIGHT-CLICK CANCELS";
         else if (Root.Placement.Active) _hint.Text = "CLICK TO PLACE   /   SHIFT+CLICK PLACES SEVERAL   /   RIGHT-CLICK CANCELS";
         else _hint.Text = Root.Selection.HoverHint(GetViewport().GetMousePosition()).ToUpperInvariant();
@@ -276,6 +325,7 @@ if (d is BuildingDef { Trickle: { } inc } ib)
 
     private void ShowTooltip(string key, string title, string body, float x)
     {
+        if (GameSettings.Tablet) return;
         HideTooltip();
         _hoverKey = key;
         var lines = body.Split('\n').Length;
@@ -317,7 +367,9 @@ if (d is BuildingDef { Trickle: { } inc } ib)
         var cards = new List<Card>();
         if (e is not null) { if (e.IsBuilding) BuildingCards(e, cards); else UnitCards(e, cards); }
 
-        var sig = $"{subject?.Id}|{Root.Selection.Selected.Count}|{e?.UnderConstruction}|{string.Join(",", cards.Select(c => c.Key))}";
+        else if (inspected?.GarrisonOwner == Root.LocalPlayer) AddEvacuation(inspected, cards);
+
+        var sig = $"{subject?.Id}|{subject?.GarrisonOwner}|{Root.Selection.Selected.Count}|{e?.UnderConstruction}|{string.Join(",", cards.Select(c => c.Key))}";
         if (sig != _selectionSig)
         {
             _selectionSig = sig;
@@ -328,7 +380,7 @@ if (d is BuildingDef { Trickle: { } inc } ib)
             Ui.Clear(_dossier);
             Ui.Clear(_cards);
             BuildDossier(subject, e is not null);
-            BuildCards(e, cards);
+            BuildCards(cards.Count != 0 ? subject : e, cards);
         }
 
         var items = e?.Queue?.Items;
@@ -356,8 +408,8 @@ if (d is BuildingDef { Trickle: { } inc } ib)
         }
 
         var count = Root.Selection.Selected.Count;
-        var owner = s.Owner < 0 ? "NEUTRAL" : w.Player(s.Owner).Name.ToUpperInvariant();
-        var role = s.IsBuilding ? "STRUCTURE" : s.Def.IsInfantry ? "INFANTRY" : s.Def.IsAir ? "AIRCRAFT" : "VEHICLE";
+        var owner = s.CombatOwner < 0 ? "NEUTRAL" : w.Player(s.CombatOwner).Name.ToUpperInvariant();
+        var role = s.GarrisonOwner>=0 ? "GARRISON" : s.IsBuilding ? "STRUCTURE" : s.Def.IsInfantry ? "INFANTRY" : s.Def.IsAir ? "AIRCRAFT" : "VEHICLE";
         Ui.Text(_dossier, s.Def.Name.ToUpperInvariant(), 16, 6, 230, 34, 28, CommandTheme.Text, true);
         Ui.Text(_dossier, mine ? (count > 1 && !s.IsBuilding ? $"{count} UNITS SELECTED" : role) : $"{owner}  /  {role}", 17, 40, 251, 19, 12, mine ? CommandTheme.Muted : CommandTheme.Blue, true);
         if (mine && count > 1 && !s.IsBuilding) Ui.Text(_dossier, count.ToString("00"), 250, 10, 40, 25, 22, CommandTheme.Gold, true);
@@ -396,7 +448,8 @@ if (mine && s.Building is { Trickle: { } tr } sb && !s.UnderConstruction)
             }
             if (s.IsHarvester) bits.Add($"CARRYING {s.Carried}");
             if (s.Unit is { Ammo: > 0 } au) bits.Add($"AMMO {s.Ammo}/{au.Ammo}");
-            if (s.Passengers.Count > 0) bits.Add($"{s.Passengers.Count} INSIDE");
+            var inside = Garrison.FriendlyCount(w, s, Root.LocalPlayer);
+            if (inside > 0) bits.Add($"{inside} INSIDE");
             if (s.Kills > 0) bits.Add($"{s.Kills} KILLS");
             extra.Text = string.Join("   ", bits);
         });
@@ -417,24 +470,24 @@ if (mine && s.Building is { Trickle: { } tr } sb && !s.UnderConstruction)
         }
         if (s.IsBuilding)
         {
-            if (s.UnderConstruction) Mini("sell", "CANCEL", () => w.Submit(new SellCommand(me, s.Id)), "Cancel construction for a full refund.");
-            else if (s.Def.Cost > 0) Mini("sell", "SELL", () => w.Submit(new SellCommand(me, s.Id)), $"Sell this building for ${s.Def.Cost / 2}.");
-            Mini("rally", "RALLY", () => Say("Right-click the ground to set the rally point"), "With this building selected, right-click the ground to set where new units gather.");
+            if (s.UnderConstruction) Mini("sell", "CANCEL", () => Root.Submit(new SellCommand(me, s.Id)), "Cancel construction for a full refund.");
+            else if (s.Def.Cost > 0) Mini("sell", "SELL", () => Root.Submit(new SellCommand(me, s.Id)), $"Sell this building for ${s.Def.Cost / 2}.");
+            Mini("rally", "RALLY", () => Say(GameSettings.Tablet ? "Tap ground to set the rally point" : "Right-click the ground to set the rally point"), "With this building selected, right-click the ground to set where new units gather.");
         }
         else
         {
-            Mini("stop", "STOP", () => w.Submit(new StopCommand(me, Sel())), "Halt and drop current orders. Hotkey S.");
+            Mini("stop", "STOP", () => Root.Submit(new StopCommand(me, Sel())), "Halt and drop current orders. Hotkey S.");
             if (s.HasWeapons) Mini("attack", "A-MOVE", () => Root.Selection.ArmAttackMove(), "Attack-move: advance and fight anything on the way. Hotkey A, then click.");
             if (s.Unit is { IsAir: true } && !s.Def.Tags.Contains("drone"))
-                Mini("repair", "TO BASE", () => w.Submit(new ReturnToBaseCommand(me, Sel())), "Fly to the nearest airfield. Aircraft holding over an airfield are repaired, and jets rearm. Right-clicking an airfield does the same.");
-            if (s.Passengers.Count > 0 || (s.Def.GarrisonSlots > 0 && !s.Def.IsInfantry)) Mini("rally", "UNLOAD", () => w.Submit(new UngarrisonCommand(me, s.Id)), "Passengers out.");
+                Mini("repair", "TO BASE", () => Root.Submit(new ReturnToBaseCommand(me, Sel())), "Fly to the nearest airfield. Aircraft holding over an airfield are repaired, and jets rearm. Right-clicking an airfield does the same.");
+            if (s.Passengers.Count > 0 || (s.Def.GarrisonSlots > 0 && !s.Def.IsInfantry)) Mini("rally", "UNLOAD", () => Root.Submit(new UngarrisonCommand(me, s.Id)), "Passengers out.");
         }
     }
 
     private void BuildCards(Entity? e, List<Card> cards)
     {
         if (e is null) return;
-        var heading = e.IsBuilding ? (e.Building!.Produces.Count > 0 ? "PRODUCTION" : e.Building.Upgrades.Count > 0 ? "RESEARCH" : "STRUCTURE") : e.IsBuilder ? "CONSTRUCTION" : "ORDERS";
+        var heading = e.GarrisonOwner == Root.LocalPlayer ? "GARRISON" : e.IsBuilding ? (e.Building!.Produces.Count > 0 ? "PRODUCTION" : e.Building.Upgrades.Count > 0 ? "RESEARCH" : "STRUCTURE") : e.IsBuilder ? "CONSTRUCTION" : "ORDERS";
         Ui.Text(_cards, heading, 2, -10, 320, 24, 20, CommandTheme.Text, true);
         if (cards.Count == 0)
         {
@@ -474,6 +527,14 @@ if (mine && s.Building is { Trickle: { } tr } sb && !s.UnderConstruction)
         }
     }
 
+    private void AddEvacuation(Entity e, List<Card> cards)
+    {
+        int Count() => Garrison.FriendlyCount(Root.World, e, Root.LocalPlayer);
+        cards.Add(new Card("evacuate", "Evacuate", () => $"{Count()} INSIDE", () => Count() > 0,
+            () => false, e.Building!.TunnelHub ? "Bring everyone in the tunnel network out here." : "Order everyone outside.",
+            () => Root.Submit(new UngarrisonCommand(Root.LocalPlayer, e.Id)), null, "rally"));
+    }
+
     private void BuildingCards(Entity e, List<Card> cards)
     {
         var w = Root.World;
@@ -485,18 +546,16 @@ if (mine && s.Building is { Trickle: { } tr } sb && !s.UnderConstruction)
         {
             var u = w.Rules.Unit(uid);
             cards.Add(new Card("unit:" + uid, u.Name, () => $"$ {(int)(u.Cost * player.DiscountMult):N0}", () => player.Cash >= u.Cost * player.DiscountMult,
-                () => !w.HasPrereqs(me, u.Prereqs, out _), Describe(u), () => w.Submit(new ProduceCommand(me, e.Id, uid)), u.Model, null));
+                () => !w.HasPrereqs(me, u.Prereqs, out _), Describe(u), () => Root.Submit(new ProduceCommand(me, e.Id, uid)), u.Model, null));
         }
         foreach (var upid in b.Upgrades)
         {
             var up = w.Rules.Upgrade(upid);
             var info = $"{up.Name}   ${up.Cost}   {up.Time:0}s\n{up.Description}" + (up.Prereqs.Count > 0 ? "\nRequires: " + string.Join(", ", up.Prereqs.Select(NameOf)) : "");
             cards.Add(new Card("up:" + upid, up.Name, () => player.Has(upid) ? "RESEARCHED" : $"$ {up.Cost:N0}", () => !player.Has(upid) && player.Cash >= up.Cost,
-                () => !player.Has(upid) && !w.HasPrereqs(me, up.Prereqs, out _), info, () => w.Submit(new ProduceCommand(me, e.Id, upid)), null, "research"));
+                () => !player.Has(upid) && !w.HasPrereqs(me, up.Prereqs, out _), info, () => Root.Submit(new ProduceCommand(me, e.Id, upid)), null, "research"));
         }
-        if (e.Def.GarrisonSlots > 0)
-            cards.Add(new Card("evacuate", "Evacuate", () => $"{(b.TunnelHub ? player.TunnelPool.Count : e.Passengers.Count)} INSIDE", () => (b.TunnelHub ? player.TunnelPool.Count : e.Passengers.Count) > 0,
-                () => false, b.TunnelHub ? "Everyone in the tunnel network comes out here." : "Everyone out.", () => w.Submit(new UngarrisonCommand(me, e.Id)), null, "rally"));
+        if (e.Def.GarrisonSlots > 0) AddEvacuation(e, cards);
         if (b.Superweapon is { } sw)
             cards.Add(new Card("sw", sw.Name, () => e.SuperweaponCharge >= sw.ChargeTime ? "READY — FIRE" : "CHARGING  " + Ui.Clock(sw.ChargeTime - e.SuperweaponCharge),
                 () => e.SuperweaponCharge >= sw.ChargeTime, () => false, $"{sw.Name}: click, then pick a target anywhere on the map.",
@@ -520,7 +579,7 @@ if (mine && s.Building is { Trickle: { } tr } sb && !s.UnderConstruction)
             }
         if (e.IsHarvester)
             cards.Add(new Card("harvest", "Harvest", () => "NEAREST PILE", () => true, () => false, "Go to the nearest supply pile. Right-click a pile to choose one.",
-                () => w.Submit(new HarvestCommand(me, Sel(), 0)), null, "supply"));
+                () => Root.Submit(new HarvestCommand(me, Sel(), 0)), null, "supply"));
         for (var i = 0; i < e.Def.Abilities.Count; i++)
         {
             var ab = e.Def.Abilities[i];
@@ -530,7 +589,7 @@ if (mine && s.Building is { Trickle: { } tr } sb && !s.UnderConstruction)
                 () => e.AbilityCooldowns.Length > idx && e.AbilityCooldowns[idx] <= 0f, () => false, ab.Description,
                 () =>
                 {
-                    if (ab.Target == "none") w.Submit(new AbilityCommand(me, Sel(), ab.Id, Vec2.Zero, 0));
+                    if (ab.Target == "none") Root.Submit(new AbilityCommand(me, Sel(), ab.Id, Vec2.Zero, 0));
                     else Root.Selection.Arm(new SelectionController.Pending("ability", ab.Id, 0, ab.Name, ab.Target is "unit" or "building"));
                 }, null, icon));
         }
@@ -553,6 +612,18 @@ if (mine && s.Building is { Trickle: { } tr } sb && !s.UnderConstruction)
         {
             Ui.Text(_queue, "FIELD ORDERS", 16, 8, 275, 24, 19, CommandTheme.Text, true);
             Ui.Rule(_queue, 16, 41, 291, CommandTheme.Line.Darkened(.25f));
+            if (GameSettings.Tablet)
+            {
+                var gestures = new[] { ("TAP", e?.IsBuilder==true ? "site to resume building" : "select or issue order"), ("HOLD", "order on friendly target"),
+                    ("DOUBLE TAP", "select matching units"), ("DRAG", "box select"),
+                    ("TWO FINGERS", "pan the map"), ("PINCH", "zoom in or out") };
+                for (int i = 0; i < gestures.Length; i++)
+                {
+                    Ui.Text(_queue, gestures[i].Item1, 16, 50 + i * 32, 111, 25, 16, CommandTheme.Gold, true);
+                    Ui.Text(_queue, gestures[i].Item2, 129, 50 + i * 32, 188, 25, 15, CommandTheme.Muted);
+                }
+                return;
+            }
             Ui.Text(_queue, "RIGHT-CLICK", 16, 52, 110, 18, 12, CommandTheme.Gold, true);
             Ui.Text(_queue, "move · attack · enter · capture", 112, 51, 205, 20, 13, CommandTheme.Muted);
             Ui.Text(_queue, "A  /  G + CLICK", 16, 76, 110, 18, 12, CommandTheme.Gold, true);
@@ -595,7 +666,7 @@ if (mine && s.Building is { Trickle: { } tr } sb && !s.UnderConstruction)
         {
             var index = i;
             var it = items[i];
-            var b = Ui.Button(_queue, "", 16 + i * 59, 142, 53, 53, () => w.Submit(new CancelProduceCommand(Root.LocalPlayer, building.Id, index)));
+            var b = Ui.Button(_queue, "", 16 + i * 59, 142, 53, 53, () => Root.Submit(new CancelProduceCommand(Root.LocalPlayer, building.Id, index)));
             if (it.IsUpgrade) Ui.Icon(b, "research", 11, 10, 31, CommandTheme.Gold);
             else Ui.Picture(b, _portraits.Get(w.Rules.Unit(it.Id).Model, Root.LocalColour), 2, 2, 49, 46);
             Ui.Text(b, (i + 1).ToString(), 4, 2, 18, 15, 11, CommandTheme.Gold, true);
@@ -633,8 +704,8 @@ if (mine && s.Building is { Trickle: { } tr } sb && !s.UnderConstruction)
             var b = Ui.Button(_powers, "", 16, y, 228, 44, () =>
             {
                 Root.Audio.PlayUi("click");
-                if (!owned) w.Submit(new BuyPowerCommand(Root.LocalPlayer, pid));
-                else if (def.Target == "none") w.Submit(new UsePowerCommand(Root.LocalPlayer, pid, Vec2.Zero));
+                if (!owned) Root.Submit(new BuyPowerCommand(Root.LocalPlayer, pid));
+                else if (def.Target == "none") Root.Submit(new UsePowerCommand(Root.LocalPlayer, pid, Vec2.Zero));
                 else Root.Selection.Arm(new SelectionController.Pending("power", pid, 0, def.Name, false));
             });
             var glyph = Ui.Icon(b, icon, 9, 7, 29, CommandTheme.Muted);

@@ -37,7 +37,7 @@ public static class TerrainArt
             }
         var image = Image.CreateFromData(grid.Width, grid.Height, false, Image.Format.Rgba8, pixels);
         var palette = Colours(map.Id);
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shaders/terrain.gdshader") };
+        var material = new ShaderMaterial { Shader = GD.Load<Shader>(map.Id=="broken_crossing" ? "res://assets/shaders/crossing.gdshader" : "res://assets/shaders/terrain.gdshader") };
         material.SetShaderParameter("terrain_mask", ImageTexture.CreateFromImage(image));
         material.SetShaderParameter("map_size", new Vector2(map.Width, map.Height));
         material.SetShaderParameter("meadow", new Color(palette.Meadow));
@@ -47,10 +47,15 @@ public static class TerrainArt
         material.SetShaderParameter("water_deep", new Color(palette.Water));
         material.SetShaderParameter("aridity", palette.Aridity);
         material.SetShaderParameter("terrain_seed", (float)(Seed(map.Id) % 1000));
+        if (map.Id!="broken_crossing")
+        {
+            material.SetShaderParameter("frost",map.Id=="twilight_frost");
+            material.SetShaderParameter("lanes",Lanes(grid));
+        }
         return material;
     }
 
-    public static void AddDetails(Node3D parent, MapDef map)
+    public static void AddDetails(Node3D parent, MapDef map, bool low)
     {
         var palette = Colours(map.Id);
         var random = new Random(Seed(map.Id));
@@ -76,12 +81,16 @@ public static class TerrainArt
         if (rockVertices > 0)
         {
             rocks.GenerateNormals();
-            parent.AddChild(new MeshInstance3D { Name = "RockFormations", Mesh = rocks.Commit(), MaterialOverride = new StandardMaterial3D {
-                VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = .95f,
-            }});
+            var shale=new ShaderMaterial { Shader=GD.Load<Shader>("res://assets/shaders/outcrop.gdshader") };
+            shale.SetShaderParameter("frost",map.Id=="twilight_frost");
+            parent.AddChild(new MeshInstance3D { Name="RockFormations", Mesh=rocks.Commit(), MaterialOverride=shale });
         }
-        RoadMarkings(parent, map);
-        GroundCover(parent, map, palette, random);
+        if (map.Id=="broken_crossing")
+        {
+            _ = new Scenery(parent,map,low);
+            return;
+        }
+        _ = new Scenery(parent,map,low,random);
     }
 
     private static int Rock(SurfaceTool tool, Vector3 center, float w, float d, float h, Color stone, Random rng)
@@ -90,13 +99,21 @@ public static class TerrainArt
         var outline = new[] { new Vector2(-.35f,-.5f), new Vector2(.35f,-.5f), new Vector2(.5f,-.34f), new Vector2(.5f,.34f),
             new Vector2(.35f,.5f), new Vector2(-.35f,.5f), new Vector2(-.5f,.34f), new Vector2(-.5f,-.34f) };
         var rings = new Vector3[4, 8];
-        var scale = new[] { 1f, .96f, .76f, .60f };
+        var scale = new[] { 1f, .93f, .69f, .39f };
+        float dx=rng.NextSingle()*.44f-.22f, dz=rng.NextSingle()*.44f-.22f;
         var height = new[] { -.035f, h*.31f, h*.83f, h };
         for (var k = 0; k < 8; k++)
         {
-            var jitter = .90f + (float)rng.NextDouble() * .10f;
+            var jitter = .71f + rng.NextSingle() * .29f;
             for (var r = 0; r < 4; r++)
-                rings[r, k] = center + new Vector3(outline[k].X*w*scale[r]*jitter, height[r] * (.94f + .06f*MathF.Sin(k*2.1f)), outline[k].Y*d*scale[r]*jitter);
+            {
+                float offset=1-scale[r];
+                var bend=rng.NextSingle()*.21f-.105f;
+                rings[r,k]=center+new Vector3(
+                    (outline[k].X*scale[r]*jitter+offset*(dx+bend))*w,
+                    height[r]*(.77f+.26f*rng.NextSingle()),
+                    (outline[k].Y*scale[r]*jitter+offset*(dz-bend))*d);
+            }
         }
         for (var r = 0; r < 3; r++)
             for (var i = 0; i < 8; i++)
@@ -107,74 +124,36 @@ public static class TerrainArt
                 Triangle(tool, rings[r,i], rings[r+1,i], rings[r+1,j], colour);
                 Triangle(tool, rings[r,i], rings[r+1,j], rings[r,j], colour);
             }
-        for (var i = 0; i < 8; i++) Triangle(tool, center + Vector3.Up*h*.985f, rings[3,(i+1)%8], rings[3,i], Shade(stone,1.10f));
+        for (var i = 0; i < 8; i++) Triangle(tool, center + new Vector3(dx*w*.61f,h*.974f,dz*d*.61f), rings[3,(i+1)%8], rings[3,i], Shade(stone,1.10f));
         return 56*3;
     }
 
-    private static void RoadMarkings(Node3D parent, MapDef map)
+    // Encode the cross-section at the cell centre, after resolving overlapping
+    // road rectangles. Wide junctions are unmarked. The shader adds subcell distance.
+    private static ImageTexture Lanes(MapGrid grid)
     {
-        using var lines = new SurfaceTool();
-        lines.Begin(Mesh.PrimitiveType.Triangles);
-        var grid = MapGrid.FromDef(map);
-        var count = 0;
-        foreach (var road in map.Road)
+        var data=new byte[grid.Width*grid.Height*3];
+        for(int x=0;x<grid.Width;x++)
+        for(int y=0;y<grid.Height;y++)
         {
-            var horizontal = road.W >= road.H;
-            var length = horizontal ? road.W : road.H;
-            if (length < 6) continue;
-            for (float pos = 1; pos < length - .8f; pos += 2.5f)
+            if(grid.Get(x,y)!=CellType.Road) continue;
+            int Run(int dx,int dy)
             {
-                var x = road.X + (horizontal ? pos : road.W*.5f);
-                var y = road.Y + (horizontal ? road.H*.5f : pos);
-                if (grid.Get((int)x,(int)y) != CellType.Road) continue;
-                var dx = horizontal ? .60f : .045f;
-                var dz = horizontal ? .045f : .60f;
-                // A stripe never bridges water or an impassable cell at a crossing.
-                if (grid.Get((int)(x+dx),(int)(y+dz)) != CellType.Road || grid.Get((int)(x-dx),(int)(y-dz)) != CellType.Road) continue;
-                var a = new Vector3(x-dx,.012f,-y-dz); var b = new Vector3(x+dx,.012f,-y-dz);
-                var c = new Vector3(x+dx,.012f,-y+dz); var d = new Vector3(x-dx,.012f,-y+dz);
-                var colour = new Color("b0a67c");
-                Triangle(lines,a,d,c,colour); Triangle(lines,a,c,b,colour); count++;
+                int i=0;
+                while(i<8 && grid.Get(x+(i+1)*dx,y+(i+1)*dy)==CellType.Road) i++;
+                return i;
             }
+            int left=Run(-1,0),right=Run(1,0),up=Run(0,1),down=Run(0,-1);
+            bool horizontal=left+right>up+down;
+            int width=1+Math.Min(left+right,up+down);
+            if(width>7 || width<2 || left+right==up+down) continue;
+            int index=((grid.Height-1-y)*grid.Width+x)*3;
+            data[index]=(byte)(16+(horizontal?up-down:left-right));
+            data[index+1]=(byte)width;
+            data[index+2]=(byte)(horizontal?255:0);
         }
-        if (count == 0) return;
-        lines.GenerateNormals();
-        parent.AddChild(new MeshInstance3D { Name = "WornRoadMarkings", Mesh = lines.Commit(), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            MaterialOverride = new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 1f } });
-    }
-
-    private static void GroundCover(Node3D parent, MapDef map, Palette palette, Random rng)
-    {
-        using var blades = new SurfaceTool(); blades.Begin(Mesh.PrimitiveType.Triangles);
-        for (var i = 0; i < 3; i++)
-        {
-            var angle = i*Mathf.Pi/3;
-            var a = new Vector3(MathF.Cos(angle)*.12f,0,MathF.Sin(angle)*.12f);
-            Triangle(blades,-a,a,new Vector3(.035f,.23f,0),Colors.White);
-        }
-        blades.GenerateNormals();
-        var clump = blades.Commit();
-        var grid = MapGrid.FromDef(map);
-        var transforms = new List<Transform3D>();
-        var colours = new List<Color>();
-        for (var i = 0; i < map.Width*map.Height/7; i++)
-        {
-            var x = (float)rng.NextDouble()*map.Width; var y = (float)rng.NextDouble()*map.Height;
-            if (grid.Get((int)x,(int)y) != CellType.Ground) continue;
-            // Keep starting pads, supply deposits and the approaches to neutral buildings visually clear.
-            if (map.Spawns.Any(s => MathF.Abs(s.X-x) < 8 && MathF.Abs(s.Y-y) < 8)
-                || map.Supplies.Any(s => MathF.Abs(s.X-x) < 4 && MathF.Abs(s.Y-y) < 4)
-                || map.Neutrals.Any(s => MathF.Abs(s.X-x) < 4 && MathF.Abs(s.Y-y) < 4)) continue;
-            var size = .45f + (float)rng.NextDouble()*.65f;
-            var basis = new Basis(Vector3.Up,(float)rng.NextDouble()*Mathf.Tau).Scaled(Vector3.One*size);
-            transforms.Add(new Transform3D(basis,new Vector3(x,.006f,-y)));
-            colours.Add(Shade(new Color(palette.Light),.84f + (float)rng.NextDouble()*.12f));
-        }
-        if (transforms.Count == 0) return;
-        var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = clump, InstanceCount = transforms.Count };
-        for (var i = 0; i < transforms.Count; i++) { mm.SetInstanceTransform(i,transforms[i]); mm.SetInstanceColor(i,colours[i]); }
-        parent.AddChild(new MultiMeshInstance3D { Name = "LowGroundCover", Multimesh = mm, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            MaterialOverride = new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 1, CullMode = BaseMaterial3D.CullModeEnum.Disabled } });
+        using var image=Image.CreateFromData(grid.Width,grid.Height,false,Image.Format.Rgb8,data);
+        return ImageTexture.CreateFromImage(image);
     }
 
     private static void Triangle(SurfaceTool mesh, Vector3 a, Vector3 b, Vector3 c, Color colour)
@@ -183,6 +162,6 @@ public static class TerrainArt
         mesh.SetSmoothGroup(uint.MaxValue); mesh.SetColor(colour);
         mesh.AddVertex(a); mesh.AddVertex(c); mesh.AddVertex(b);
     }
-    private static Color Shade(Color colour, float value) => new(colour.R*value,colour.G*value,colour.B*value,1);
+    private static Color Shade(Color colour, float value) => new Color(colour.R*value,colour.G*value,colour.B*value,1).SrgbToLinear();
     private static int Seed(string id) { uint hash = 2166136261; foreach (var c in id) hash = (hash^c)*16777619; return (int)(hash & 0x7fffffff); }
 }

@@ -149,6 +149,13 @@ def tracked_hull(length, width, track_y, top=.77, heavy=False):
         for i in range(5):
             x=(i-2)*(length*.88/5)
             box('ModularSkirt',(length*.82/5,.065,.20),(x,side*(track_y+.166),.48),'team' if i==2 else 'edge',.012)
+            box('SkirtLock',(.10,.025,.054),(x,side*(track_y+.205),.535),'metal',0)
+            box('FenderRib',(.038,.281,.03),(x,side*track_y,.637 if heavy else .592),'metal',0)
+        box('HeadlightCage',(.15,.214,.123),(length*.449,side*width*.306,top+.04),'dark',.014)
+        box('Lens',(.025,.166,.061),(length*.449+.077,side*width*.306,top+.043),'mark',0)
+        box('ToolBox',(length*.284,.247,.167),(-length*.304,side*track_y,.711 if heavy else .677),'armour',.016)
+        for x in (-length*.39,-length*.22):
+            box('Strap',(.042,.257,.175),(x,side*track_y,.711 if heavy else .677),'metal',0)
         box('FrontLamp',(.025,.11,.05),(length/2-.035,side*width*.36,.52),'mark',0)
         box('TopRecognition',(.58,.13,.025),(-.15,side*(width/2-.1),top+.012),'team',.004)
     vents((-length*.33,0,top+.012),(length*.20,width*.53),count=5)
@@ -167,6 +174,9 @@ def truck_cab(x, width=1.02, roof=1.47, length=.74):
     box('Windshield',(.025,width*.78,.25),(x+length*.46,0,roof-.24),'glass',.006)
     box('WindowPillar',(.04,.035,.30),(x+length*.475,0,roof-.22),'metal',0)
     for s in (-1,1):
+        box('Visor',(.138,width*.42,.048),(x+length*.41,s*width*.218,roof-.051),'metal',0)
+        beam('MirrorStay',(x+length*.28,s*width*.447,roof-.081),(x+length*.22,s*width*.622,roof-.043),.024)
+        box('Mirror',(.06,.068,.166),(x+length*.22,s*width*.622,roof-.122),'dark',.005)
         box('SideWindow',(length*.44,.018,.26),(x-.025,s*(width*.455),roof-.245),'glass',.008)
         box('DoorMark',(length*.49,.023,.16),(x-.02,s*(width*.482),.85),'team',.006)
         box('DoorHandle',(.11,.03,.027),(x-.17,s*(width*.497),1.01),'metal',0)
@@ -178,10 +188,16 @@ def truck_cab(x, width=1.02, roof=1.47, length=.74):
 
 def tank(name,length,width,ty,tl,tw,gunlen,twin=False):
     begin(); tracked_hull(length,width,ty,heavy=twin)
+    for i in range(4):
+        box('DriverTile',(.265,width*.174,.041),(length*.39,(i-1.5)*width*.18,.787),'edge',.009)
     hull=bake_join('Hull'); snap=om.new_parts()
     cyl('TurretBearing',tw*.45,.10,(-.15,0,.84),'dark',16)
     octagon('CastTurret',tl,tw,.86,1.20,center=(-.15,0),inset=.16)
     for s in (-1,1):
+        for i in range(3):
+            box('ReactiveTile',(.162,.087,.182),(.235-.186*i,s*tw*.498,1.101),'armour',.011,(s*15,0,0))
+            box('Fastener',(.042,.022,.047),(.235-.186*i,s*(tw*.498+.045),1.086),'metal',0)
+        beam('Rack',(-tl*.526,s*tw*.46,1.19),(-tl*.286,s*tw*.46,1.19),.039)
         prism('ForwardCheek',[(tl*.31,s*.16),(tl*.29,s*tw*.48),(-.32,s*tw*.49),(-.39,s*.23)],.91,1.22,'edge',.07)
         box('TurretColour',(tl*.44,.11,.03),(-.23,s*tw*.35,1.225),'team',.004)
         box('AmmoBin',(tl*.27,.17,.20),(-tl*.41,s*tw*.40,1.065),'armour',.011)
@@ -193,6 +209,8 @@ def tank(name,length,width,ty,tl,tw,gunlen,twin=False):
         cyl('FumeExtractor',.084,.16,(start+gunlen*.54,y,1.08),'armour',10,(0,90,0))
         cyl('Muzzle',.074,.12,(endx-.07,y,1.08),'metal',10,(0,90,0))
         cyl('Bore',.048,.008,(endx-.006,y,1.08),'dark',10,(0,90,0))
+    cyl('AerialBase',.046,.081,(-tl*.469,-tw*.328,1.247),'metal',8)
+    beam('Whip',(-tl*.469,-tw*.328,1.28),(-tl*.533,-tw*.328,1.532),.017,'dark')
     cyl('CommanderHatch',.17,.055,(-.37,.15,1.245),'dark',12)
     cyl('HatchPlate',.139,.031,(-.37,.15,1.286),'edge',10)
     box('Periscope',(.13,.14,.10),(-.26,-.16,1.264),'metal',.006)
@@ -264,6 +282,9 @@ def infantry(name,role):
     box('Belt',(.338,.479,.05),(.0,0,.694),'dark',.004)
     box('BackEquipment',(.055,.315,.22),(-.148,0,.87),'metal',.014)
     for s in (-1,1):
+        cyl('Headset',.061,.038,(0,s*.114,1.234),'dark',8,(90,0,0))
+        box('Collar',(.164,.079,.108),(-.072,s*.147,1.087),'edge',.012)
+        box('Pouch',(.079,.089,.131),(-.15,s*.171,.728),'edge',.007)
         box('UpperArm',(.21,.135,.18),(.074,s*.277,.99),'armour',.018,rot=(0,20,0))
         box('Forearm',(.245,.122,.125),(.285,s*.277,.943),'armour',.011)
         box('Glove',(.105,.109,.10),(.425,s*.274,.942),'dark',.009)
@@ -295,6 +316,8 @@ def infantry(name,role):
             cyl('OpenLauncher',.055,.013,(.673,.31,1.045),'dark',10,(0,90,0))
             box('OpticMount',(.11,.062,.12),(.32,.25,1.139),'dark',.006)
             box('ShoulderHarness',(.18,.05,.083),(.12,-.312,1.03),'mark',.007)
+    import infantry_rig
+    infantry_rig.tag()
     bake_join(name); end(name,3000)
 
 
@@ -320,6 +343,10 @@ def typhoon():
             cyl('TubeCollar',.086,.07,(.29,y,z),'metal',10,(0,90,0))
             cyl('RocketCell',.062,.077,(.298,y,z),'dark',10,(0,90,0))
     for s in (-1,1): box('PodStripe',(.92,.023,.13),(-.5,s*.529,1.45),'team',.004)
+    for x in (-1.008,-.5,.008):
+        box('LockingRib',(.054,1.082,.708),(x,0,1.40),'metal',.01)
+    for y in (-.381,.381):
+        box('LiftRail',(1.243,.042,.047),(-.5,y,1.791),'metal',.005)
     box('PodRoof',(1.31,.91,.03),(-.51,0,1.745),'edge',.005)
     # Bake a fixed elevation into mesh coordinates, leaving the Turret rest rotation identity.
     pivot=Vector((-.5,0,1.40)); from mathutils import Matrix
@@ -370,6 +397,9 @@ def ghost_van():
     box('Windscreen',(.026,.84,.28),(1.075,0,1.14),'glass',.012)
     box('Divider',(.028,.035,.29),(1.094,0,1.14),'metal',0)
     for s in (-1,1):
+        box('RoofRack',(.946,.043,.084),(.395,s*.476,1.395),'metal',.01)
+        box('RainBrow',(.529,.064,.037),(.761,s*.509,1.31),'metal',0)
+        box('Lamp',(.074,.186,.069),(1.103,s*.347,.753),'mark',.012)
         box('CabWindow',(.36,.024,.24),(.81,s*.506,1.145),'glass',.008)
         box('LowStripe',(1.98,.025,.108),(-.02,s*.551,.85),'team',.005)
         box('EquipmentPanel',(.67,.018,.31),(-.47,s*.541,1.13),'metal',.006)
@@ -416,6 +446,9 @@ def talon():
         for j in range(6): fs.append((ring*6+j,ring*6+(j+1)%6,(ring+1)*6+(j+1)%6,(ring+1)*6+j))
     raw('ArmouredFuselage',vs,fs,'edge')
     for s in (-1,1):
+        beam('Spine',(-1.268,s*.199,1.012),(-.304,s*.231,1.101),.058)
+        for x in (-.9,-.81,-.72,-.63):
+            box('BleedVent',(.047,.172,.035),(x,s*.23,1.091),'dark',0,(s*-14,0,0))
         prism('SweptWing',[(.32,s*.22),(-.64,s*2.0),(-1.14,s*1.74),(-.71,s*.28)],.704,.778,'armour',.0)
         prism('WingRecognition',[(-.43,s*.88),(-.68,s*1.72),(-.95,s*1.59),(-.76,s*.83)],.780,.787,'team',.0)
         prism('LeadingEdge',[(-.33,s*1.48),(-.61,s*1.97),(-.675,s*1.95),(-.415,s*1.44)],.780,.791,'edge',.0)

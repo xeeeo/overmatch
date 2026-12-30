@@ -20,6 +20,8 @@ public sealed class AiController
     private Vec2 _muster;
     private Vec2 _enemyDir = new(1, 0);
     private int _defenceIndex;
+    private int _sweepIndex;
+    private float _nextSweep;
     /// <summary>Units given a job by a command submitted this think (commands apply next tick, so the entity does not show it yet).</summary>
     private readonly HashSet<int> _assigned = new();
     /// <summary>True while the AI is holding back unit production to afford something essential (an expansion).</summary>
@@ -402,6 +404,24 @@ public sealed class AiController
     {
         var now = _w.Time;
         var home = Mine.Where(e => IsArmyUnit(e) && !e.ReturningToBase && !_wave.Contains(e.Id)).ToList();
+
+        // A surviving worker can rebuild after the last structure falls. Search known
+        // supply sites with idle units. Never read an unseen worker's current location.
+        if (!_p.Harass && now >= _p.FirstWaveAt && !_w.Finished && _w.Piles.Count > 0 &&
+            NearestEnemyBuilding(hq.Pos) is null)
+        {
+            _wave.Clear();
+            if (now < _nextSweep) return;
+            _nextSweep = now + 12;
+            foreach (var unit in home)
+            {
+                if (unit.Move != null || unit.TargetId != 0) continue;
+                var pile = _w.Piles[_sweepIndex++ % _w.Piles.Count];
+                _w.Submit(new AttackMoveCommand(Player, new[] { unit.Id }, pile.Pos));
+                Status = "searching supply sites";
+            }
+            return;
+        }
 
         if (_wave.Count > 0)
         {

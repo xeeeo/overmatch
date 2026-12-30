@@ -8,7 +8,7 @@ namespace Overmatch.Game.ArtReview;
 /// <summary>Frozen map presentation fixture. Map definitions and simulation are read-only.</summary>
 public partial class TerrainReview : Node3D
 {
-    private static readonly string[] Maps = { "plain", "twin_rivers", "crossroads", "highlands", "oil_rush", "open_steppe" };
+    private static readonly string[] Maps = { "plain", "twin_rivers", "crossroads", "highlands", "oil_rush", "open_steppe", "twilight_frost", "broken_crossing" };
     private string _id = "twin_rivers";
     private string? _capture;
     private bool _overview;
@@ -41,7 +41,7 @@ public partial class TerrainReview : Node3D
         layer.AddChild(header);
         _title = Label("",new Vector2(34,19),34,CommandTheme.Text); layer.AddChild(_title);
         _subtitle = Label("",new Vector2(35,65),17,CommandTheme.Gold); layer.AddChild(_subtitle);
-        var footer = Label("F1–F6  MAP    O  OVERVIEW    ARROWS / WASD  PAN    WHEEL  ZOOM    Q / E  ROTATE",new Vector2(35,1050),17,CommandTheme.Text);
+        var footer = Label("F1–F8  MAP    O  OVERVIEW    ARROWS / WASD  PAN    WHEEL  ZOOM    Q / E  ROTATE",new Vector2(35,1050),17,CommandTheme.Text);
         layer.AddChild(footer);
         GetViewport().SizeChanged += () => footer.Position = new Vector2(35,GetViewport().GetVisibleRect().Size.Y-39);
         footer.Position = new Vector2(35,GetViewport().GetVisibleRect().Size.Y-39);
@@ -59,14 +59,15 @@ public partial class TerrainReview : Node3D
         {
             "twin_rivers" => new Vec2(33,26), "crossroads" => new Vec2(42,39),
             "highlands" => new Vec2(31,37), "oil_rush" => new Vec2(42,43),
-            "open_steppe" => new Vec2(45,42), _ => new Vec2(28,28),
+            "open_steppe" => new Vec2(45,42), "twilight_frost" => new Vec2(96,96),
+            "broken_crossing" => new Vec2(64,48), _ => new Vec2(28,28),
         };
         var vehicles = new[] { "coalition_bulwark", "coalition_warden", "coalition_rifleman" };
         for (var i = 0; i < vehicles.Length; i++)
         {
             for (var radius = 1; radius < 14; radius++)
             {
-                var p = focus + new Vec2(-4-i*2, -radius-2);
+                var p = focus + new Vec2(-4-i*2.8f, -radius-2);
                 if (!world.Grid.IsPassable(p,Locomotor.Tracked)) continue;
                 world.Spawn(vehicles[i],0,p,.45f); break;
             }
@@ -74,17 +75,12 @@ public partial class TerrainReview : Node3D
         foreach (var entity in world.Entities)
         {
             var colour = entity.Owner >= 0 ? MatchSettings.Palette[entity.Owner] : new Color("a29c85");
-            var entityView = EntityView.Create(entity,colour); entityView.SetTeamColour(colour); _stage.AddChild(entityView);
+            var entityView = EntityView.Create(entity,colour,_id=="broken_crossing"); entityView.SetTeamColour(colour); _stage.AddChild(entityView);
         }
         foreach (var pile in world.Piles) _stage.AddChild(SupplyPileView.Create(pile));
         if (!_fog) world.Vision.RevealAll(0);
         else world.Vision.Recompute(world.Entities);
-        _stage.AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-55,35,0), LightEnergy = 1.3f, ShadowEnabled = true, DirectionalShadowMaxDistance = 150 });
-        _stage.AddChild(new WorldEnvironment { Environment = new Godot.Environment {
-            BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color(.55f,.65f,.75f),
-            AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color(.7f,.75f,.8f), AmbientLightEnergy = .6f,
-            FogEnabled = true, FogLightColor = new Color(.6f,.68f,.75f), FogDensity = .002f,
-        }});
+        BattlefieldLight.Build(_stage,_id,false);
         _camera = new Camera3D { Fov = 45, Far = 600, Current = true };
         _stage.AddChild(_camera);
         _target = _overview ? new Vector3(map.Width/2f,0,-map.Height/2f) : MapView.ToWorld(focus);
@@ -127,7 +123,7 @@ public partial class TerrainReview : Node3D
     {
         if (@event is InputEventKey { Pressed: true, Echo: false } key)
         {
-            if (key.Keycode >= Key.F1 && key.Keycode <= Key.F6) { _id = Maps[(int)key.Keycode-(int)Key.F1]; Build(); }
+            if (key.Keycode >= Key.F1 && key.Keycode <= Key.F8) { _id = Maps[(int)key.Keycode-(int)Key.F1]; Build(); }
             if (key.Keycode == Key.O) { _overview = !_overview; Build(); }
         }
         if (@event is InputEventMouseButton { Pressed: true } mouse)

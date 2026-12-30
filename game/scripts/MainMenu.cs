@@ -29,6 +29,12 @@ public partial class MainMenu : CanvasLayer
     private bool _setup;
     private int _intel;
     private double _intelTimer;
+    private bool _opponentChosen;
+    private void SelectMap(int index)
+    {
+        _mapIndex = index;
+        if (!_opponentChosen) _factions[1] = _maps[index].Id == "broken_crossing" ? 1 : 3;
+    }
     private int _mapIndex;
     private int _cash = 1;
     private const int MaxSlots = 8;
@@ -39,7 +45,7 @@ public partial class MainMenu : CanvasLayer
     public override void _Ready()
     {
         _maps = DataLoader.LoadRules().Maps.Values.OrderBy(m => m.Spawns.Count).ThenBy(m => m.Name).ToList();
-        _mapIndex = Math.Max(0, _maps.FindIndex(m => m.Id == InitialMap));
+        SelectMap(Math.Max(0, _maps.FindIndex(m => m.Id == InitialMap)));
         if (_maps[_mapIndex].Spawns.Count > 4) for (var i = 1; i < MaxSlots; i++) _controllers[i] = 1;
         _backdrop = new Backdrop();
         AddChild(_backdrop);
@@ -69,7 +75,7 @@ public partial class MainMenu : CanvasLayer
         if (setup) BuildSetup(); else BuildTitle();
         var y = _canvas.Size.Y - 52;
         Ui.Text(_page, "OVERMATCH  /  COMMAND SYSTEMS", 65, 18, 720, 27, 16, CommandTheme.Muted, true);
-        Ui.Text(_page, "PRE-ALPHA  /  OPEN SOURCE  /  GPL-3.0", 1030, 18, 505, 27, 16, CommandTheme.Gold, true, HorizontalAlignment.Right);
+        Ui.Text(_page, "v"+ProjectSettings.GetSetting("application/config/version").AsString()+"  /  OPEN SOURCE  /  GPL-3.0", 1030, 18, 505, 27, 16, CommandTheme.Gold, true, HorizontalAlignment.Right);
         Ui.Text(_page, "A FAN PROJECT, NOT AFFILIATED WITH ELECTRONIC ARTS", 65, y, 700, 27, 15, CommandTheme.Muted, true);
         Ui.Text(_page, "GITHUB.COM/XEEEO/OVERMATCH", 893, y, 643, 27, 15, CommandTheme.Muted, true, HorizontalAlignment.Right);
     }
@@ -97,19 +103,25 @@ public partial class MainMenu : CanvasLayer
 
         var skirmish = Ui.Button(_page, "", 72, 481, 598, 76, () => Show(true), true);
         Ui.Text(skirmish, "01    SKIRMISH", 31, 8, 470, 33, 25, CommandTheme.Gold, true);
-        Ui.Text(skirmish, "Fight up to seven computer commanders on seven battlefields", 31, 42, 480, 24, 16, CommandTheme.Muted);
+        Ui.Text(skirmish, $"Fight up to seven computer commanders on {_maps.Count} battlefields", 31, 42, 480, 24, 16, CommandTheme.Muted);
         Ui.Text(skirmish, "›", 545, 8, 32, 45, 34, CommandTheme.Gold, true);
 
-        var settings = Ui.Button(_page, "", 72, 573, 598, 76, OpenSettings);
-        Ui.Text(settings, "02    SETTINGS", 31, 8, 480, 33, 25, CommandTheme.Text, true);
+        var lan = Ui.Button(_page, "", 72, 573, 598, 76, App.OpenLan);
+        lan.Name = "LanSkirmish";
+        Ui.Text(lan, "02    LAN SKIRMISH", 31, 8, 480, 33, 25, CommandTheme.Text, true);
+        Ui.Text(lan, GameSettings.Tablet ? "Join a desktop commander on your local network" : "Host or join a two-player match on your local network", 31, 42, 500, 24, 16, CommandTheme.Muted);
+        Ui.Text(lan, "›", 545, 8, 32, 45, 34, CommandTheme.Muted, true);
+        var settings = Ui.Button(_page, "", 72, 665, 598, 76, OpenSettings);
+        Ui.Text(settings, "03    SETTINGS", 31, 8, 480, 33, 25, CommandTheme.Text, true);
         Ui.Text(settings, "Display, interface size, sound and keys", 31, 42, 482, 24, 16, CommandTheme.Muted);
         Ui.Text(settings, "›", 545, 8, 32, 45, 34, CommandTheme.Muted, true);
 
-        var quit = Ui.Button(_page, "", 72, 665, 598, 76, () => GetTree().Quit());
-        Ui.Text(quit, "03    STAND DOWN", 31, 8, 480, 33, 25, CommandTheme.Text, true);
+        var quit = Ui.Button(_page, "", 72, 757, 598, 76, () => GetTree().Quit());
+        Ui.Text(quit, "04    STAND DOWN", 31, 8, 480, 33, 25, CommandTheme.Text, true);
         Ui.Text(quit, "Quit to desktop", 31, 42, 482, 24, 16, CommandTheme.Muted);
         Ui.Text(quit, "›", 545, 8, 32, 45, 34, CommandTheme.Muted, true);
 
+        quit.Visible = !GameSettings.Tablet;
         var f = Intel[_intel];
         Ui.Text(_page, "FACTION INTELLIGENCE", 940, 111, 492, 30, 19, CommandTheme.Muted, true);
         Ui.Text(_page, $"0{_intel + 1} / 0{Intel.Length}", 1383, 114, 80, 25, 17, CommandTheme.Gold, true, HorizontalAlignment.Right);
@@ -146,7 +158,7 @@ public partial class MainMenu : CanvasLayer
         var active = Enumerable.Range(0, MaxSlots).Where(i => i < map.Spawns.Count && _controllers[i] != 2).ToList();
         _page.AddChild(new MapSchematic { Position = new Vector2(90, 312), Size = new Vector2(446, 232), Map = map, ActiveSlots = active });
         var picker = Ui.Picker(_page, _maps.Select(m => m.Name).ToArray(), _mapIndex, 90, 556, 446, 44, 20);
-        picker.ItemSelected += n => { _mapIndex = (int)n; Show(true); };
+        picker.ItemSelected += n => { SelectMap((int)n); Show(true); };
         Ui.Text(_page, $"{map.Spawns.Count} POSITIONS   /   {map.Width} × {map.Height}   /   {map.Supplies.Count} SUPPLY PILES   /   {map.Neutrals.Count(n => n.Id == "oil_derrick")} DERRICKS", 92, 612, 440, 27, 14, CommandTheme.Muted, true);
         Ui.Text(_page, map.Description, 92, 644, 440, 70, 17, CommandTheme.Muted, false, HorizontalAlignment.Left, wrap: true);
 
@@ -188,7 +200,7 @@ public partial class MainMenu : CanvasLayer
 
         var faction = Ui.Picker(_page, new[] { "Coalition", "Directorate", "Network", "Random" }, _factions[index], 929, y, 236, ph, pf);
         faction.Disabled = !active;
-        faction.ItemSelected += n => _factions[index] = (int)n;
+        faction.ItemSelected += n => { if (index == 1) _opponentChosen = true; _factions[index] = (int)n; };
 
         var difficulty = Ui.Picker(_page, new[] { "Easy", "Medium", "Hard", "Brutal" }, _difficulty[index], 1190, y, 318, ph, pf);
         difficulty.Disabled = _controllers[index] != 1;

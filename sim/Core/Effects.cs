@@ -49,6 +49,16 @@ public static class Effects
 {
     public const int AuraInterval = 5;
 
+    // Target overlays and the simulation use the same integer rounding for every salvo.
+    public static int ImpactTick(EffectSpec fx, int fired, int index)
+    {
+        var start = fired + (int)(fx.Delay * World.TicksPerSecond);
+        var span = (int)(fx.Interval * World.TicksPerSecond);
+        return start + (fx.Impacts > 1 ? span * index / (fx.Impacts - 1) : 0);
+    }
+
+    public static float SpawnRadius(EffectSpec fx) => fx.Count == 1 ? 0f : 1.2f + fx.Count * 0.25f;
+
     public static void AddStatus(Entity e, string type, float duration, float magnitude = 1f, int source = 0)
     {
         foreach (var s in e.Statuses)
@@ -263,7 +273,7 @@ public static class Effects
                 var def = world.Rules.Unit(fx.Unit);
                 for (var i = 0; i < fx.Count; i++)
                 {
-                    var off = fx.Count == 1 ? Vec2.Zero : Vec2.FromAngle(i * (MathF.PI * 2f / fx.Count)) * (1.2f + fx.Count * 0.25f);
+                    var off = fx.Count == 1 ? Vec2.Zero : Vec2.FromAngle(i * (MathF.PI * 2f / fx.Count)) * SpawnRadius(fx);
                     var pos = world.ClampToMap(at + off);
                     if (!def.IsAir) { var (cx, cy) = MapGrid.CellOf(pos); var free = world.Grid.NearestPassable(cx, cy, def.LocomotorClass); if (free is not null) pos = MapGrid.Centre(free.Value.x, free.Value.y); }
                     var u = world.Spawn(def.Id, owner, pos, (at - pos).Angle);
@@ -275,11 +285,9 @@ public static class Effects
             case "strike":
             {
                 var s = new Strike { Owner = owner, Kind = kind, Damage = fx.Damage, DamageType = fx.DamageType, Radius = fx.Radius, Falloff = fx.Falloff, Hazard = fx.Hazard, Status = fx.Status };
-                var start = world.Tick + (int)(fx.Delay * World.TicksPerSecond);
-                var span = (int)(fx.Interval * World.TicksPerSecond);
                 for (var i = 0; i < fx.Impacts; i++)
                 {
-                    var t = start + (fx.Impacts > 1 ? span * i / (fx.Impacts - 1) : 0);
+                    var t = ImpactTick(fx, world.Tick, i);
                     var off = fx.Scatter > 0f ? Vec2.FromAngle(world.Rng.NextSingle() * MathF.PI * 2f) * (world.Rng.NextSingle() * fx.Scatter) : Vec2.Zero;
                     s.Impacts.Add((t, at + off));
                 }

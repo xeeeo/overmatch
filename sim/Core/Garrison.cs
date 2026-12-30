@@ -5,11 +5,18 @@ public static class Garrison
 {
     public const float CaptureTime = 12f;
 
+    public static int FriendlyCount(World world, Entity container, int player)
+    {
+        if (container.CombatOwner != player || container.Def.GarrisonSlots <= 0) return 0;
+        return container.Building is { TunnelHub: true }
+            ? world.Player(player).TunnelPool.Count : container.Passengers.Count;
+    }
+
     public static bool CanEnter(Entity unit, Entity container)
     {
         if (!unit.Alive || !container.Alive || unit.IsBuilding || !unit.Def.IsInfantry) return false;
         if (container.Def.GarrisonSlots <= 0) return false;
-        if (container.Owner >= 0 && container.Owner != unit.Owner) return false;
+        if (container.HostileTo(unit.Owner)) return false;
         if (container.Building is { TunnelHub: true }) return true;
         return container.Passengers.Count < container.Def.GarrisonSlots;
     }
@@ -52,7 +59,11 @@ public static class Garrison
         u.Pos = c.Pos;
         u.PrevPos = c.Pos;
         if (c.Building is { TunnelHub: true }) world.Player(u.Owner).TunnelPool.Add(u.Id);
-        else c.Passengers.Add(u.Id);
+        else
+        {
+            c.Passengers.Add(u.Id);
+            if (c.Owner<0) c.GarrisonOwner=u.Owner;
+        }
         world.Emit(new GarrisonEvent(c.Id, u.Id, true));
     }
 
@@ -61,7 +72,7 @@ public static class Garrison
     {
         List<int> ids;
         if (c.Building is { TunnelHub: true }) { ids = new List<int>(world.Player(player).TunnelPool); world.Player(player).TunnelPool.Clear(); }
-        else { ids = new List<int>(c.Passengers); c.Passengers.Clear(); }
+        else { ids = new List<int>(c.Passengers); c.Passengers.Clear(); c.GarrisonOwner=-1; }
         var n = 0;
         foreach (var id in ids)
         {

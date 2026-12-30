@@ -1,0 +1,151 @@
+{
+  "schema": 1,
+  "scenario": "broken_crossing",
+  "mode": "showcase",
+  "seed": 2030,
+  "factions": [
+    "coalition",
+    "directorate"
+  ],
+  "weather": "after_rain",
+  "lighting": "dusk",
+  "quality": "high",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "duration_sim_seconds": 90,
+  "shots": [
+    {
+      "id": "convoy",
+      "second": 3,
+      "focus": [
+        41,
+        48
+      ],
+      "camera": "inspection",
+      "hud": false
+    },
+    {
+      "id": "approach",
+      "second": 5,
+      "focus": [
+        43,
+        48
+      ],
+      "camera": "rts",
+      "hud": true
+    },
+    {
+      "id": "flight",
+      "second": 7,
+      "focus": [
+        53,
+        53
+      ],
+      "camera": "rts",
+      "hud": false
+    },
+    {
+      "id": "village",
+      "second": 11,
+      "focus": [
+        50,
+        48
+      ],
+      "camera": "inspection",
+      "hud": false
+    },
+    {
+      "id": "contact",
+      "second": 15,
+      "focus": [
+        59,
+        48
+      ],
+      "camera": "inspection",
+      "hud": false
+    },
+    {
+      "id": "exchange",
+      "second": 17,
+      "focus": [
+        61,
+        48
+      ],
+      "camera": "inspection",
+      "hud": false
+    },
+    {
+      "id": "ambush",
+      "second": 23,
+      "focus": [
+        64,
+        48
+      ],
+      "camera": "rts",
+      "hud": true
+    },
+    {
+      "id": "bank",
+      "second": 29,
+      "focus": [
+        64,
+        48
+      ],
+      "camera": "inspection",
+      "hud": false
+    },
+    {
+      "id": "siege",
+      "second": 35,
+      "focus": [
+        64,
+        49
+      ],
+      "camera": "inspection",
+      "hud": false
+    },
+    {
+      "id": "impact",
+      "second": 43,
+      "focus": [
+        70,
+        48
+      ],
+      "camera": "inspection",
+      "hud": false
+    },
+    {
+      "id": "spot",
+      "second": 49,
+      "focus": [
+        83,
+        55
+      ],
+      "camera": "rts",
+      "hud": true
+    },
+    {
+      "id": "strike",
+      "second": 66,
+      "focus": [
+        81,
+        57
+      ],
+      "camera": "inspection",
+      "hud": false
+    },
+    {
+      "id": "aftermath",
+      "second": 85,
+      "focus": [
+        64,
+        48
+      ],
+      "camera": "rts",
+      "hud": true
+    }
+  ],
+  "load": "column"
+}

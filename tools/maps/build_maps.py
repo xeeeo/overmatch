@@ -106,8 +106,23 @@ def build(map_id, name, size, mode, spawns, supplies, blocked=(), water=(), roug
     print(f"[maps] {map_id}: {size[0]}x{size[1]}, {len(m['spawns'])} spawns, {len(m['supplies'])} piles, {len(m['neutrals'])} neutrals")
 
 
+def broken_crossing():
+    water=bridge([rect(60,0,8,48)],[rect(60,44,8,8),rect(60,14,8,6),rect(60,76,8,6)])
+    build("broken_crossing","Operation Broken Crossing (2)",(128,96),"point",
+        spawns=[dict(x=14,y=48)],water=water,
+        supplies=[dict(x=x,y=y,amount=v) for x,y,v in [(12,33,30000),(14,64,30000),(44,24,20000),(42,72,20000)]],
+        road=[rect(24,44,80,8),rect(32,14,64,6),rect(32,20,6,24),rect(32,52,6,24)],
+        blocked=[rect(22,24,5,6),rect(48,63,5,4)],rough=[rect(39,54,8,6)],
+        neutrals=[dict(id=i,x=x,y=y) for i,x,y in [
+            ("civilian_house",40,38),("civilian_house",46,39),("civilian_block",52,36),
+            ("civilian_block",50,54),("civilian_house",55,58),("oil_derrick",45,10)]],
+        description="River village at dusk. Contest the central span or flank via two smaller crossings.")
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
+
+    broken_crossing()
 
     # 1. Twin Rivers — 2 players, two rivers with fords, a contested town in the middle.
     build("twin_rivers", "Twin Rivers (2)", (96, 80), "point",
