@@ -29,6 +29,12 @@ public partial class MainMenu : CanvasLayer
     private bool _setup;
     private int _intel;
     private double _intelTimer;
+    private bool _opponentChosen;
+    private void SelectMap(int index)
+    {
+        _mapIndex = index;
+        if (!_opponentChosen) _factions[1] = _maps[index].Id == "broken_crossing" ? 1 : 3;
+    }
     private int _mapIndex;
     private int _cash = 1;
     private const int MaxSlots = 8;
@@ -39,7 +45,7 @@ public partial class MainMenu : CanvasLayer
     public override void _Ready()
     {
         _maps = DataLoader.LoadRules().Maps.Values.OrderBy(m => m.Spawns.Count).ThenBy(m => m.Name).ToList();
-        _mapIndex = Math.Max(0, _maps.FindIndex(m => m.Id == InitialMap));
+        SelectMap(Math.Max(0, _maps.FindIndex(m => m.Id == InitialMap)));
         if (_maps[_mapIndex].Spawns.Count > 4) for (var i = 1; i < MaxSlots; i++) _controllers[i] = 1;
         _backdrop = new Backdrop();
         AddChild(_backdrop);
@@ -146,7 +152,7 @@ public partial class MainMenu : CanvasLayer
         var active = Enumerable.Range(0, MaxSlots).Where(i => i < map.Spawns.Count && _controllers[i] != 2).ToList();
         _page.AddChild(new MapSchematic { Position = new Vector2(90, 312), Size = new Vector2(446, 232), Map = map, ActiveSlots = active });
         var picker = Ui.Picker(_page, _maps.Select(m => m.Name).ToArray(), _mapIndex, 90, 556, 446, 44, 20);
-        picker.ItemSelected += n => { _mapIndex = (int)n; Show(true); };
+        picker.ItemSelected += n => { SelectMap((int)n); Show(true); };
         Ui.Text(_page, $"{map.Spawns.Count} POSITIONS   /   {map.Width} × {map.Height}   /   {map.Supplies.Count} SUPPLY PILES   /   {map.Neutrals.Count(n => n.Id == "oil_derrick")} DERRICKS", 92, 612, 440, 27, 14, CommandTheme.Muted, true);
         Ui.Text(_page, map.Description, 92, 644, 440, 70, 17, CommandTheme.Muted, false, HorizontalAlignment.Left, wrap: true);
 
@@ -188,7 +194,7 @@ public partial class MainMenu : CanvasLayer
 
         var faction = Ui.Picker(_page, new[] { "Coalition", "Directorate", "Network", "Random" }, _factions[index], 929, y, 236, ph, pf);
         faction.Disabled = !active;
-        faction.ItemSelected += n => _factions[index] = (int)n;
+        faction.ItemSelected += n => { if (index == 1) _opponentChosen = true; _factions[index] = (int)n; };
 
         var difficulty = Ui.Picker(_page, new[] { "Easy", "Medium", "Hard", "Brutal" }, _difficulty[index], 1190, y, 318, ph, pf);
         difficulty.Disabled = _controllers[index] != 1;

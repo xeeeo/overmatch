@@ -19,3 +19,7 @@ Metal Forward+ smoke reached 6 minutes, picking and UI checks passed. Baseline s
 ## M1 • desktop capture
 
 After 887135f, added a Debug-only linked driver. python3 tools/obc/run.py "$OUT/twin" --speed 8 uses the staged Twin Rivers manifest. Two 2030 runs (twin1, twin2), six 1080p post-draw shots and six digests each. Invalid ../bad ID rejected before play. Frame intervals measure consecutive FramePostDraw callbacks, including CPU work and presentation waits, with no measurement of GPU duration. Only benchmark mode excludes readbacks. Checkpoints hash ordered public entity, projectile, player, visibility and world data. System.Random private state, pending strikes, AI internals and navigation caches aren't exposed. Compare within the same architecture and build. Next install and verify all three routes.
+
+## M2 • skirmish
+
+After d31311f, installed the starter with greybox.py --install and compared bytes to the preview. tools/maps/check_maps.py regenerated twice including the six legacy generated layouts. Dry Plain is hand-authored and untouched. 125 tests passed including both directions on all decks. Inspected menu.png for the preview, description, two active slots and editable defaults. 11/27 tournament matches finished inside 20 minutes, 16 timed out. The 2030 timeline recorded gathering, production, attacks and Directorate victory at 16.9 min. No global balance changes. Next build the live fixture and retain six before images.
