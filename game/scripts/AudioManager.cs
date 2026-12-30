@@ -20,11 +20,13 @@ public partial class AudioManager : Node
     private ulong _lastVoice;
     private readonly Random _rng = new();
     private int _next3d;
+    private bool _headless;
 
     public bool MusicOn { get; private set; } = true;
 
     public override void _Ready()
     {
+        _headless=DisplayServer.GetName()=="headless";
         GameSettings.EnsureBuses();
         for (var i = 0; i < 20; i++)
         {
@@ -50,6 +52,8 @@ public partial class AudioManager : Node
 
     private AudioStream? Load(string name)
     {
+        // The headless driver cannot drain playback before a scripted quit.
+        if (_headless) return null;
         if (_cache.TryGetValue(name, out var s)) return s;
         var path = $"res://assets/audio/{name}.wav";
         s = ResourceLoader.Exists(path) ? ResourceLoader.Load<AudioStream>(path) : null;

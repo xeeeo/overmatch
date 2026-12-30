@@ -435,3 +435,9 @@ The following test compared a34efbd and the updated renderer using identical tim
 Mean of the two run rates improved by 26.1%. Separate fixed 30 FPS captures of ticks 49, 94, 199 and 256 compared at full resolution gave RGB SSIM 0.999998, 0.999998, 0.999998 and 0.999993. Close crops retain the water highlights, parapet, tank edges, vegetation and fire. The convoy reveals the map, so these photographs cannot certify fog boundaries in a live game.
 
 Final desktop LAN host and headless guest reached tick 801, peaking at 192 sampled units, no holds. Host averaged 43.14 FPS with worst interval 36.29 ms and no frame over 50 ms. A 40-second run cannot establish the rare drawable waits are fixed. Reproduction and test commands are in [LAN.md](LAN.md#mac-frame-time-tests). The local interactive review is mac-frame-time/Review.html in the review folder.
+
+### 30 December · Headless playback cleanup
+
+A verbose run identified a retained WAV playback and ambient loop in the headless seat. AudioManager now skips stream loading only on the headless display driver. Rendered sound and user preferences are unchanged. Reran both combinations of a headless seat and a graphical seat. All four processes finished at tick 801 with no resource warnings. The final mobile preview on the Mac reached 60.03 FPS, worst frame 31.77 ms, following 1054 ms of graphics preparation. The earlier shutdown warning is resolved in these reproductions.
+
+The editor assembly built without warnings, all 169 simulation tests passed and both host and guest passed the visibility/targeting and deliberate guest stall regressions.
