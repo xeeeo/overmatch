@@ -49,4 +49,8 @@ func verify():
         print("DEPLOY passed for ",factions[i])
         app.ShowMenu()
         await process_frame
+    # Allow the mixer to retire the last match's welcome and ambient streams.
+    app.queue_free()
+    await process_frame
+    await create_timer(0.18).timeout
     quit(0)
