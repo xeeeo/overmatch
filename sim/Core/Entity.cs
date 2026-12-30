@@ -155,6 +155,7 @@ public sealed class MoveOrder
     /// <summary>Distance at which the unit counts as arrived.</summary>
     public float ArriveRadius { get; init; } = 0.15f;
 
+    internal BridgeTraffic? Retreat;
     internal FlowField? Field;
     internal bool FieldIsCoarse;
     internal bool Snapped;

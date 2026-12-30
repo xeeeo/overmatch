@@ -169,4 +169,55 @@ public class TrafficTests(ITestOutputHelper output)
         Assert.Equal(initial,armour.Select(t=>t.Pos));
         Assert.True(people.All(u=>u.Pos.X>69),string.Join(" ",people.Select(u=>u.Pos)));
     }
+
+    [Theory]
+    [InlineData(48,"coalition_bulwark")]
+    [InlineData(17,"coalition_bulwark")]
+    [InlineData(48,"directorate_colossus")]
+    [InlineData(17,"directorate_colossus")]
+    [InlineData(48,"directorate_vanguard")]
+    [InlineData(17,"directorate_vanguard")]
+    public void UnopposedAssaultClearsDeck(int y,string type)
+    {
+        var w=Crossing();
+        var tanks=Enumerable.Range(0,12).Select(i=>w.Spawn(type,0,
+            new Vec2(51-3.3f*(i/3),y+3.1f*(i%3-1)))).ToArray();
+        w.Submit(new AttackMoveCommand(0,tanks.Select(t=>t.Id).ToArray(),new Vec2(82,y)));
+        int tick=0;
+        while(tick<800 && tanks.Any(t=>t.Pos.X<=69)) { tick++; w.Step(); }
+        output.WriteLine($"y={y} {type} ticks={tick}");
+        Assert.All(tanks,t=>Assert.True(t.Pos.X>69,$"{t.Id} {t.Pos} {t.Move?.Kind}"));
+    }
+
+    [Theory]
+    [InlineData(64,48)]
+    [InlineData(64,17)]
+    [InlineData(39,48)]
+    public void ReverseAroundParkedArmour(int x,int y)
+    {
+        var w=Crossing();
+        var parked=new Vec2(x,y==17?y-1.5f:y);
+        var tank=w.Spawn("directorate_colossus",0,parked);
+        var mover=w.Spawn("coalition_warden",0,new Vec2(x+5,y));
+        w.Submit(new MoveCommand(0,[mover.Id],new Vec2(x-15,y)));
+        TestRules.Run(w,250);
+        Assert.Equal(parked,tank.Pos);
+        Assert.True(mover.Pos.X<x-14,mover.Pos.ToString());
+    }
+
+    [Fact]
+    public void PassFiringAllyOffBridge()
+    {
+        var w=Crossing();
+        var parked=new Vec2(40,48);
+        var tank=w.Spawn("coalition_bulwark",0,parked);
+        var enemy=w.Spawn("directorate_colossus",1,new Vec2(48,48));
+        var mover=w.Spawn("coalition_bulwark",0,new Vec2(44,48));
+        TestRules.Run(w,5);
+        Assert.Equal(enemy.Id,tank.TargetId);
+        w.Submit(new MoveCommand(0,[mover.Id],new Vec2(31,48)));
+        TestRules.Run(w,95);
+        Assert.Equal(parked,tank.Pos);
+        Assert.True(mover.Pos.X<32,mover.Pos.ToString());
+    }
 }

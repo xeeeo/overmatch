@@ -113,27 +113,31 @@ public static class Movement
         }
 
         float step=MathF.Min(unit.Speed*world.Player(e.Owner).SpeedMult(unit)*dt,dist);
-        bool shoulder=false;
+        bool shoulder=false, reverse=false;
         if (loco!=Locomotor.Air)
             foreach(var bridge in world.Bridges)
                 if (bridge.Guide(world,e,order,ref desired,ref step))
                 {
                     shoulder=loco==Locomotor.Infantry;
+                    reverse=order.Retreat==bridge;
                     break;
                 }
 
         if (step==0) return;
-        if (!shoulder && loco!=Locomotor.Air && dist>e.Radius && order.Kind!=MoveKind.Work)
+        if (!shoulder && !reverse && loco!=Locomotor.Air && dist>e.Radius && order.Kind!=MoveKind.Work)
             desired=AvoidParked(e,world,desired);
-        var desiredAngle = desired.Angle;
+        // A tighter steering cone keeps the rear clear of the next hull
+        // during the turn into a reserved return lane.
+        if (reverse) step*=.8f;
+        var desiredAngle = reverse ? (desired * -1).Angle : desired.Angle;
         var maxTurn = Angles.DegToRad(unit.TurnRate) * dt;
         e.Facing = Angles.TurnToward(e.Facing, desiredAngle, maxTurn);
         if (!e.Def.HasTurret) e.TurretFacing = e.Facing;
 
         var headingError = MathF.Abs(Angles.Wrap(desiredAngle - e.Facing));
-        if (headingError <= DriveCone || loco == Locomotor.Air)
+        if (headingError <= (reverse ? .12f : DriveCone) || loco == Locomotor.Air)
         {
-            var next = e.Pos + Vec2.FromAngle(e.Facing) * step;
+            var next = e.Pos + Vec2.FromAngle(e.Facing) * (reverse ? -step : step);
             // Aircraft ignore terrain entirely; they are only kept over the map. This also rescues one that starts outside it.
             if (loco == Locomotor.Air) e.Pos = world.ClampToMap(next);
             else if (grid.IsPassable(next, loco)) e.Pos = next;
@@ -159,7 +163,7 @@ public static class Movement
         Vec2 choice=forward;
         foreach(var b in world.Spatial.Query(e.Pos,nearest,world.TrafficNeighbours))
         {
-            if (b==e || b.Owner!=e.Owner || !b.IsVehicle || b.IsInside || b.IsMoving || (e.IsVehicle && b.TargetId!=0)) continue;
+            if (b==e || b.Owner!=e.Owner || !b.IsVehicle || b.IsInside || b.IsMoving || (e.IsVehicle && b.TargetId!=0 && e.Move.Kind!=MoveKind.Move)) continue;
             var offset=b.PrevPos-e.Pos;
             float along=Vec2.Dot(offset,goal);
             float across=Vec2.Dot(offset,left);

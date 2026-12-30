@@ -451,3 +451,11 @@ Track the remaining display wait, full-screen frame budget, device retest and ga
 ### 30 December · Convoy braking
 
 Replayed a 12-Bulwark attack against six Vanguards for 280 ticks. The original queue sometimes requested a positive step too small to change the position. The three-second stuck timer then discarded legitimate attack orders. Within five map units of the bridge centre, 328 tank-ticks had neither an order nor a combat target. The minimum centre distance was 2.009 for 2.20 of combined radius. Braking to a complete stop in the last 0.02 of the buffer reduced idle tank-ticks to zero and increased minimum distance to 2.594. First fire was still tick 89 and total blue shots stayed at ten. All 19 traffic checks passed. In a separate tick-150 withdrawal both lead tanks still failed to return.
+
+### 30 December · Withdrawal through friendly armour
+
+An explicit move back across a nearby span now reverses a hull at 80% speed while it is guided on the bridge. It resumes ordinary steering beyond the approach. This is a host-side movement rule. Combat, target selection, sight range, collision mass and the LAN protocol are unchanged.
+
+Attackers leave a central passage when there is space. Narrow approaches use one file and fan out at the far end. Tanks already in the return lane go first, then the more damaged hull at a merge, with ID as a stable tie-break. When the entire column withdraws it can back out in both files. Ordinary movement also steers around stationary firing allies off the bridge.
+
+In the seeded 12-vs-6 battle, a tick-150 move back to (45,48) originally returned neither lead tank. Both now reach their assigned formation positions alive by tick 400 with at least 2.23 between centres on the main span. The reverse-direction case and both directions of both side spans also passed. The 42 traffic and engagement checks include a single tank, four tanks, a full withdrawal, parking, infantry, opposing flows and priority with both spawn orders. The side-span trade-off and heavy convoy travel times are on [the review list](OPEN.md). A full-width obstruction still needs to be moved.

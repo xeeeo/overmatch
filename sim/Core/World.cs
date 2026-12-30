@@ -587,6 +587,9 @@ public sealed partial class World
             var u = units[i];
             ClearJobs(u);
             u.Move = new MoveOrder { Target = ClampToMap(targets[i]), Kind = kind };
+            if (kind==MoveKind.Move && u.IsVehicle)
+                foreach (var bridge in Bridges)
+                    if (bridge.IsWithdrawal(u,u.Move.Target)) { u.Move.Retreat=bridge; break; }
             u.SuspendedMove = null;
             if (kind == MoveKind.Move)
             {
