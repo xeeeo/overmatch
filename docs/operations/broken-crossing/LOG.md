@@ -320,3 +320,38 @@ Installed and ran 9a9a91e on the sixth-generation 12.9-inch iPad Pro. The 2732 �
 | Quality | 64.55 | 55.96 | 53.41 | 24.99 | 26.96 |
 
 Each profile was measured once in that order. The 5.5, 8 and 12 second windows exclude framebuffer readback. The active simulation advanced at about 20 Hz. These are local frame intervals. The tests did not measure battery use, sustained thermal throttling or LAN latency. A Mac preview overlapped a separate graphics test, so it was excluded and repeated in isolation. The three isolated mobile-renderer runs on Mac averaged 59.95–59.96 FPS at a 60 FPS cap. All 151 simulation tests passed. The host and tablet-mode guest passed the visibility and targeting checks. The local comparison is in ipad-lan/graphics/Comparison.html with both raw device CSVs and the Forward+ reference.
+
+## 2026-12-30 · Balanced LAN endurance and motion review
+
+Ran build e3739af on a rendered M5 Mac host and M2 iPad Pro guest for 40 simulation minutes. The test used repeated attack moves at the middle bridge, scripted replacement waves and normal visibility. Reproduction is in [LAN.md](LAN.md#balanced-endurance-run). Both seats finished on tick 48,001 after 2,406 seconds. The Mac received 473 guest orders. No disconnect or rejoin occurred. Mean simulation rate was 19.95 Hz.
+
+| Match minutes | Mean live units | iPad FPS | Mac FPS | Host waits | Held ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0–5 | 23.0 | 65.04 | 33.68 | 1 | 29.51 |
+| 5–10 | 60.9 | 50.96 | 25.17 | 2 | 98.58 |
+| 10–15 | 110.0 | 53.79 | 23.02 | 2 | 130.75 |
+| 15–20 | 168.2 | 53.20 | 23.31 | 0 | 0 |
+| 20–25 | 166.8 | 53.54 | 23.87 | 0 | 0 |
+| 25–30 | 117.2 | 55.80 | 24.33 | 1 | 178.49 |
+| 30–35 | 59.9 | 56.69 | 23.86 | 1 | 41.22 |
+| 35–40 | 21.9 | 58.08 | 24.68 | 3 | 5,363.01 |
+
+The iPad ran at 2732 × 2048, scale 0.90 and 2× MSAA. All 481 sampled thermal states were nominal. The ten-minute peak averaged 53.37 FPS, with a sampled maximum of 192 live units. The Mac rendered Forward+ at 3420 × 2146, averaging 25.22 FPS overall. The Mac moved to mains power near minute ten. Developer log collection moved from USB to Wi-Fi. One missed copy recovered in full on the next transfer. A short Blender run overlapped a wait around 7.5 minutes.
+
+At 38:25 the iPad frame intervals included 1.90 and 3.59 seconds. The host continued drawing and held simulation at the presentation limit. The iPad returned to 60 FPS in the next window. Battery was reported low near this time. The cause remains undetermined. The 10 holds totalled 5.84 seconds. None occurred in the heaviest phase. Local measurements and graphs are in ipad-lan/soak/balanced/Review.html.
+
+### Infantry, tracks and ordnance
+
+Added single-mesh skinned models for all 12 moving infantry types. The Blender generators weight the original parts, including tools and each member of the five-person mob. Foot placement follows distance travelled. Vehicles pitch on acceleration and recoil. A bounded batch draws tyre and tread marks with lighter marks on roads. Weapon effects use short moving cores, muzzle gas, transient illumination, rocket exhaust and ballistic sparks. Simulation and LAN rules remain unchanged.
+
+Run the desktop motion study after building the editor assembly and importing the assets. Use a fresh movie path. The study changes camera distance at 8.5 seconds.
+
+```sh
+dotnet build game/Overmatch.csproj
+godot-mono --headless --path game --import
+godot-mono --path game --fixed-fps 30 --write-movie /tmp/overmatch-motion.avi -- --motion-study
+```
+
+The original and updated render each reached 240 ticks, 66 shots and eight survivors. The local side-by-side movie is ipad-lan/motion/Compare.mp4. The model audit passed 85 assets. All 151 simulation tests passed, as did the paired headless checks for fog, garrisons, targeting and recovery after a forced stall.
+
+Two short Mac-only LAN trials used a headless host and the mobile renderer at 1366 × 1024 capped at 60 FPS. The baseline and updated guests averaged 58.46 and 58.19 FPS respectively. Both reached 60 FPS at peak and both encountered a roughly 1.04-second hitch earlier. Updated first-window worst frame was 184 ms. The headless host reported resources remaining during shutdown in both versions. The physical endurance run predates the motion changes. Thermal and performance results still need repeating on the new device build.

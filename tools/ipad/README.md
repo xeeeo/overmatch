@@ -1,6 +1,6 @@
 # Overmatch on iPad Pro
 
-This branch builds an iPad-only Release app. A locally signed build was installed and launched on an iPad Pro. Hardware gesture coverage, audio, sustained GPU performance and thermal behaviour still need testing. The Mac preview exercises the same C# game, rendering method and controls. The simulator slice in the local Godot 4.7.2 Mono export template was x86_64 only according to lipo, despite its directory name. Xcode could link the device target. The installed ARM64-only simulator runtime needs a compatible engine template.
+This branch builds an iPad-only Release app. A locally signed build was installed and launched on an iPad Pro. A [40-minute Balanced LAN test](../../docs/operations/broken-crossing/LOG.md#2026-12-30--balanced-lan-endurance-and-motion-review) measured frame intervals and thermal state before the infantry and weapon updates. See the [endurance instructions](../../docs/operations/broken-crossing/LAN.md#balanced-endurance-run) to repeat it. Hardware gesture coverage and audio still need testing. The Mac preview exercises the same C# game, rendering method and controls. The simulator slice in the local Godot 4.7.2 Mono export template was x86_64 only according to lipo, despite its directory name. Xcode could link the device target. The installed ARM64-only simulator runtime needs a compatible engine template.
 
 ## Rebuild on macOS
 
