@@ -486,3 +486,9 @@ The Debug game built with zero warnings. All 193 Release simulation tests passed
 The candidate at 4e6d8ab passed 193 Release simulation tests and exported both desktop targets and the iPad device project from clean archives. After correcting the packaging script to verify each Mac architecture separately, the extracted universal app passed strict deep signature verification and the Windows ZIP passed the x64 PE, PCK, runtime and assembly checks. Both desktop exports excluded the development driver. The Mac title, setup and settings screens rendered on Apple silicon. The accelerated Broken Crossing smoke match reached six simulated minutes with 12 AI buildings and 29 AI units. The iPad build passed the unsigned arm64 NativeAOT and metadata checks. These checks do not demonstrate Windows execution or a live iPad match.
 
 Rebuild from the release tag with the [desktop packaging instructions](../../../CONTRIBUTING.md#exporting-builds) and [device build procedure](../../../tools/ipad/README.md). Keep packaging output and signing assets outside the source tree.
+
+### 30 December · Release verification and gallery refresh
+
+Published v0.1.0-alpha.1 from 8115803 on the feature branch. GitHub reported the same SHA-256 digests as the local desktop ZIPs, comparison video and checksum file. The installed Mac app launched from the user Applications folder. The paired physical iPad Pro reported version 0.1.0, build 101 after installation. A launch succeeded and the app process was still running on a subsequent check. An independent launch without USB and a new cross-device match are still outstanding.
+
+Refreshed the [faction and winter screenshots](../../screenshots/README.md) from a separate checkout of the tagged game. Compared multiple skirmish times, camera positions and terrain views. The README now shows the Coalition, Directorate and Network alongside Twilight Frost. The renderer and published downloads are unchanged.

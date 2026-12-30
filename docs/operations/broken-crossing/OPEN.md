@@ -24,9 +24,9 @@ Updated 30 December 2026. The order below reflects the remaining risks to an ord
 
 ## Prerelease checks
 
-- **SHIP-01** The v0.1.0-alpha.1 candidate has updated play instructions, capture provenance and artwork. Verify that the GitHub tag, package source links and checksums resolve to the reviewed revision. Keep main untouched.
-- **SHIP-02** The universal Mac candidate launched and completed a six-minute simulation on Apple silicon. The Windows x64 package passed static checks. The remaining execution tests are an Intel Mac, Windows and Mac-to-Windows LAN. The Mac has an ad hoc signature and no notarization. Windows is unsigned.
-- **SHIP-03** The physical iPad target built for arm64. Verify the signed update on the paired iPad, cold launch without USB and a cross-device match. Record the profile’s expiry privately. Device signing material stays out of GitHub assets.
+- **SHIP-01** Published [v0.1.0-alpha.1](https://github.com/xeeeo/overmatch/releases/tag/v0.1.0-alpha.1) from 8115803. Verified the tag, both desktop packages, the comparison clip and the checksum file against GitHub. Main stayed untouched.
+- **SHIP-02** The packaged Mac app completed a six-minute simulation on Apple silicon and launched from the Applications folder. The Windows x64 package passed static checks. The remaining execution tests are an Intel Mac, Windows and Mac-to-Windows LAN. The Mac has an ad hoc signature and no notarization. Windows is unsigned.
+- **SHIP-03** Installed the development-signed arm64 build 101 on a physical iPad Pro and confirmed the app stayed running after launch. Still to check on this revision are a cold launch without USB and a Mac-to-iPad skirmish. Device signing material stays out of GitHub assets.
 
 ## Checks to keep
 

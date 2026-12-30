@@ -26,20 +26,15 @@ An open-source real-time strategy game set in the 2030s. Build a base, secure su
 
 ### Factions and terrain
 
-The earlier gallery shows the base economy and other maps. The full roster now has detailed models for **42 units, 30 faction buildings and four neutral props**: composite armour and aircraft for the Coalition, heavy industrial machinery for the Directorate, patched steel and field equipment for the Network. Layered terrain, animated water, marked roads and rock formations sit beneath the live command HUD.
+| Coalition · Twin Rivers | Directorate · Highlands |
+| --- | --- |
+| [![Coalition Motor Pool assembling a Bulwark beside the road on Twin Rivers](docs/screenshots/coalition-command.png)](docs/screenshots/coalition-command.png) | [![Network infantry attacking a burning Directorate Vehicle Plant on Highlands](docs/screenshots/directorate-base.png)](docs/screenshots/directorate-base.png) |
+| A Bulwark MBT is in production at the Motor Pool. | Network infantry close in on a critically damaged Vehicle Plant. |
+| **Network · Oil Rush** | **Twilight Frost · Eight commanders** |
+| [![Network Arms Dealer and the surrounding desert base on Oil Rush](docs/screenshots/network-base.png)](docs/screenshots/network-base.png) | [![Snow-covered pines, oil derricks and the island town on Twilight Frost](docs/screenshots/twilight-frost.png)](docs/screenshots/twilight-frost.png) |
+| The Arms Dealer researches Junk Repair as infantry gather nearby. | A view across the frozen river with fog of war and the HUD hidden. |
 
-| Directorate | Network |
-|---|---|
-| [![Directorate base on Highlands with its Vehicle Plant selected](docs/screenshots/directorate-base.png)](docs/screenshots/directorate-base.png) | [![Network base in a skirmish](docs/screenshots/network-base.png)](docs/screenshots/network-base.png) |
-| Directorate industry on Highlands, with vehicle production and upgrades. | Improvised buildings and converted vehicles. |
-
-[![Twilight Frost's snowy island town, river crossings and rock formations](docs/screenshots/twilight-frost.png)](docs/screenshots/twilight-frost.png)
-
-*Twilight Frost: a frozen river battlefield for eight commanders. This terrain overview uses the in-game camera with the HUD and fog of war hidden to show the landscape.*
-
-Click any screenshot for its full resolution. [Capture details](docs/screenshots/README.md).
-
-See the [full roster and battlefield art gallery](artifacts/art-pass/README.md) for individual models and terrain comparisons.
+Click an image for the full 1920 × 1200 capture. [Screenshot details](docs/screenshots/README.md) · [Earlier roster and terrain studies](artifacts/art-pass/README.md)
 
 ## Status
 
@@ -47,7 +42,7 @@ See the [full roster and battlefield art gallery](artifacts/art-pass/README.md) 
 
 - **Vehicle movement and visibility.** Armour leaves room for withdrawals. Explored structures remain on the map under fog. Occupancy badges, evacuation controls and strike warnings help you read a battle.
 
-- **Three complete faction trees and eight maps.** [Broken Crossing](docs/operations/broken-crossing/) adds a two-player river town at dusk. Twilight Frost is a 192 × 192 battlefield for up to eight commanders: you and seven AI opponents. Choose from four AI difficulty tiers.
+- **Three faction trees, 42 units, 30 faction buildings and eight maps.** [Broken Crossing](docs/operations/broken-crossing/) adds a two-player river town at dusk. Twilight Frost is a 192 × 192 battlefield for up to eight commanders: you and seven AI opponents. Choose from four AI difficulty tiers.
 - **Build-anywhere bases and a working economy.** Harvest supplies, capture oil derricks, produce units, research upgrades and repair your forces. Builders repair buildings; barracks heal infantry, factories repair vehicles and airfields repair aircraft.
 - **Faction tactics and escalation.** Garrisons, transports, tunnels, stealth and detection, veterancy, salvage, generals' promotions and powers, superweapons and battlefield hazards.
 - **A complete skirmish loop.** Movement, combat, fog of war, victory and defeat, with a live command HUD, minimap, control groups and guard orders.
