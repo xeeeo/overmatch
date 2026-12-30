@@ -10,7 +10,7 @@ public static class Movement
     /// <summary>Inside this range a unit steers straight for a visible goal, and uses its own exact field otherwise.</summary>
     private const float NearRange = 12f;
     private const int CoarseCell = 8;
-    private const int LargeMapCells = 20_000;
+    internal const int LargeMapCells = 20_000;
     private const int StuckLimitTicks = World.TicksPerSecond * 3;
 
     /// <summary>Build independent exact fields concurrently for a burst of formation orders.</summary>

@@ -80,15 +80,17 @@ public class ArmyTests
 
 public class FormationBatchTests
 {
-    [Fact]
-    public void ParallelFieldsPreserveSerialMovementAcrossOrdersAndGridChange()
+    [Theory]
+    [InlineData(4)]
+    [InlineData(72)]
+    public void IncrementalFieldsPreserveSerialMovementAcrossOrdersAndGridChange(int count)
     {
         var rules=RealDataTests.LoadShipped();
         World Run(int workers)
         {
             var w=new World(rules,rules.Map("broken_crossing"),new[]{"coalition","directorate"},2030);
             w.Fields.BuildWorkers=workers;
-            for(int i=0;i<72;i++)
+            for(int i=0;i<count;i++)
                 w.Spawn("coalition_bulwark",0,new Vec2(15+2*(i%12),39+3*(i/12)));
             return w;
         }
@@ -110,6 +112,6 @@ public class FormationBatchTests
                 Assert.Equal(serial.Get(id)!.Facing,parallel.Get(id)!.Facing);
             }
         }
-        Assert.True(serial.Fields.Builds>=8);
+        Assert.True(serial.Fields.Builds>=count);
     }
 }

@@ -160,7 +160,7 @@ public sealed class FlowField
     // Half-unit buckets schedule work only. Distances are never quantised.
     // Each step costs 0.8 to 2.5*sqrt(2), so all predecessors of a bucket have
     // settled before it starts and no live entry can be nine buckets ahead.
-    internal static FlowField BuildBatchField(MapGrid grid, int x, int y, Locomotor loco, Graph graph)
+    internal static FlowField StartSearch(MapGrid grid, int x, int y, Locomotor loco, Graph graph)
     {
         var field = new FlowField(grid, x, y, loco, graph);
         Array.Fill(field._dist, float.PositiveInfinity);
@@ -289,18 +289,23 @@ public sealed class FlowFieldCache
 
     private readonly Dictionary<Locomotor, FlowField.Graph> _graphs = new();
 
+    private FlowField.Graph GraphFor(Locomotor loco)
+    {
+        if (!_graphs.TryGetValue(loco, out var graph) || graph.Version != _grid.Version)
+            _graphs[loco] = graph = new FlowField.Graph(_grid, loco);
+        return graph;
+    }
+
     internal void Prepare()
     {
         if (_requests.Count < 8 || BuildWorkers < 2) return;
         var targets = _requests.Keys.ToArray();
-        foreach (var (_, _, loco) in targets)
-            if (!_graphs.TryGetValue(loco, out var graph) || graph.Version != _grid.Version)
-                _graphs[loco] = new FlowField.Graph(_grid, loco);
+        foreach (var (_, _, loco) in targets) GraphFor(loco);
         var result = new FlowField[targets.Length];
         Parallel.For(0, targets.Length, new ParallelOptions { MaxDegreeOfParallelism = BuildWorkers }, i =>
         {
             var (x, y, loco) = targets[i];
-            result[i] = FlowField.BuildBatchField(_grid, x, y, loco, _graphs[loco]);
+            result[i] = FlowField.StartSearch(_grid, x, y, loco, _graphs[loco]);
             result[i].Sample(_requests[targets[i]]);
         });
         for (int i = 0; i < targets.Length; i++) _prepared.Add(targets[i], result[i]);
@@ -329,11 +334,15 @@ public sealed class FlowFieldCache
             _lru.Remove(node);
             _map.Remove(key);
         }
-        var field = _prepared.Remove(key, out var ready) && ready.GridVersion == _grid.Version
-            ? ready
-            : BuildWorkers > 1 && _graphs.TryGetValue(loco, out var graph) && graph.Version == _grid.Version
-                ? FlowField.BuildBatchField(_grid, tx, ty, loco, graph)
-                : FlowField.Build(_grid, tx, ty, loco);
+        // Small groups do not warrant parallel dispatch, but a burst of just
+        // four whole-map searches can still miss a frame. Expand on demand.
+        FlowField field;
+        if (_prepared.Remove(key, out var ready) && ready.GridVersion == _grid.Version)
+            field = ready;
+        else if (BuildWorkers > 1 && _grid.Width * _grid.Height <= Movement.LargeMapCells)
+            field = FlowField.StartSearch(_grid, tx, ty, loco, GraphFor(loco));
+        else
+            field = FlowField.Build(_grid, tx, ty, loco);
         Builds++;
         var n = _lru.AddFirst(field);
         _map[key] = n;

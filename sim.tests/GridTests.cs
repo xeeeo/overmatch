@@ -107,7 +107,7 @@ public class BatchFieldTests
             foreach (var (x, y) in new[] { (0, 0), (12, 38), (52, 10), (29, 30), (5, 6) })
             {
                 var serial = FlowField.Build(grid, x, y, loco);
-                var batch = FlowField.BuildBatchField(grid, x, y, loco, graph);
+                var batch = FlowField.StartSearch(grid, x, y, loco, graph);
                 var old = grid.Get(26, 20);
                 grid.Set(26, 20, CellType.Cliff);
                 for (int k = 0; k < 100; k++)
