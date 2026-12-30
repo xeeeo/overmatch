@@ -21,9 +21,10 @@ void fragment() {
     vec2 mask=texture(fog_tex,UV).rg;
     float exact=mask.r;
     float soft=mask.g;
-    float cover=mix(exact,soft,.78);
+    // Keep the eight-cell mist transition, but anchor the darker veil to actual sight.
+    float cover=mix(exact,soft,.65);
     float edge=smoothstep(.28,1.,cover);
     float vapor=smoothstep(.18,.87,cover);
     ALBEDO=mix(vec3(.009,.017,.025),vec3(.067,.096,.131),cloud*cloud);
-    ALPHA=clamp(.10*exact+.55*edge+.17*vapor+(cloud-.5)*.22*vapor,0.,.88);
+    ALPHA=clamp(.45*exact+.31*edge+.16*vapor+(cloud-.5)*.18*vapor,0.,.90);
 }

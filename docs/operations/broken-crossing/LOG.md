@@ -266,3 +266,7 @@ A selected builder now prioritises a tapped, clicked or right-clicked friendly f
 ### Opt-in frame measurements
 
 The running Mac and tablet confirmed the same clock in paired captures at 14:48, 16:42 and 19:29. The existing game can report tick confirmations but cannot recover past iPad frame timings. Added local per-device timing, sight-limited counts and tick-rate samples behind the development launcher's --metrics switch. In a separate headless trial the guest measured a 4513 ms worst frame for a 4500 ms injected stall. Both peers resumed, passed construction interruption checks and finished the departure test.
+
+### Bridge visibility regression
+
+Increased the weight of exact visibility in the river fog shader without changing sight ranges, stealth or combat balance. In a separate scripted skirmish a Bulwark spotted an enemy Vanguard and attacked an occupied house via the viewport. Withdrawal removed the enemy tank, health bar and live occupancy marker, while retaining the non-targetable building. Hidden demolition was not exposed until the scout returned. The regression passed headlessly and with a rendered Metal host and tablet-mode guest. Captures are in the local review folder under ipad-lan/watch/render1.

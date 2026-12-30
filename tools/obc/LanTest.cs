@@ -161,6 +161,42 @@ internal static class LanTest
             Check(w.Player(me).Faction.Id==(alternate?(guest?"coalition":"network"):(guest?"directorate":"coalition")),"correct faction");
             Check(!w.Entities.Any(e=>e.Owner==1-me),"opponent concealed");
             Vector2 At(Vec2 pos,float height=0)=>game.Camera.Camera.UnprojectPosition(MapView.ToWorld(pos,height));
+            if (OS.GetCmdlineUserArgs().Contains("--lan-visibility"))
+            {
+                var done=Path.Combine(dir,"sight-verified");
+                if (!guest)
+                {
+                    var authority=game.TestAuthority;
+                    var house=authority.Entities.Single(e=>e.CellX==46 && e.Def.Id=="civilian_house");
+                    var rifle=authority.Spawn("directorate_conscript",1,new Vec2(45,40));
+                    Garrison.Enter(authority,rifle,house);
+                    var scout=authority.Spawn("coalition_bulwark",0,new Vec2(46,46));
+                    var red=authority.Spawn("directorate_vanguard",1,new Vec2(53,48));
+                    game.Camera.Position=MapView.ToWorld(new Vec2(46,45));
+                    await Wait(()=>game.Views.ContainsKey(house.Id) && w.Get(red.Id)!=null,"scout reveals village");
+                    game.Selection.SelectOnly(scout.Id);
+                    FieldOrder(At(house.Pos),MouseButton.Right);
+                    await Wait(()=>scout.ExplicitTarget && scout.TargetId==house.Id,"attack occupied house via viewport");
+                    await Shot("village");
+                    scout.Pos=new Vec2(20,48);
+                    authority.Submit(new StopCommand(0,[scout.Id]));
+                    await Wait(()=>w.Get(house.Id)==null && w.Get(red.Id)==null,"withdraw to base");
+                    await Frames();
+                    Check(game.Views[house.Id].Visible && !game.Views.ContainsKey(red.Id),"remember structure only");
+                    Check(Picking.PickAt(game,At(house.Pos),e=>e.Id==house.Id)==null,"memory cannot be picked");
+                    await Shot("fog");
+                    Combat.Kill(authority,house,null);
+                    await Frames();
+                    Check(game.Views.ContainsKey(house.Id),"unseen loss stays hidden");
+                    scout.Pos=new Vec2(46,46);
+                    await Wait(()=>!game.Views.ContainsKey(house.Id) && w.Get(red.Id)!=null,"rescout clears destroyed house");
+                    game.Selection.SelectOnly(0);
+                    File.WriteAllText(done,"ok");
+                }
+                else await Wait(()=>File.Exists(done),"host sight trial");
+                game.Camera.Position=MapView.ToWorld(w.Entities.Single(e=>e.Owner==me && e.IsBuilding).Pos);
+                await Frames();
+            }
             var hq=w.Entities.Single(e=>e.Owner==me && e.IsBuilding);
             var builder=w.Entities.Single(e=>e.Owner==me && e.IsBuilder);
             FieldOrder(At(hq.Pos,1));

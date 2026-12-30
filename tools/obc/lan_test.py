@@ -16,6 +16,8 @@ try:
                "--position","30,50" if role=="host" else "120,120","--","--lan-test="+str(out)]
         if "--headless" in sys.argv:
             cmd[1:1] = ["--headless"]
+        if "--visibility" in sys.argv:
+            cmd.append("--lan-visibility")
         if "--stall" in sys.argv:
             cmd.append("--lan-stall")
         if "--alternate" in sys.argv:

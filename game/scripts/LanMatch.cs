@@ -16,6 +16,7 @@ public partial class GameRoot
     private int _confirmed;
     private float _stalled;
 #if TOOLS
+    internal World TestAuthority => _authority!;
     internal bool HoldingForGuest => _frames.Full(World.Tick);
 #endif
 

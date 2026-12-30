@@ -12,6 +12,12 @@ Use matching builds on two devices connected to the same trusted local network. 
 
 The first two spawn points are active, with $10,000 per player, normal speed and no AI. Select your HQ and queue a builder to check production. Select a builder and place a structure. Destroy every opposing structure and builder to win. **Esc** opens the menu while play continues. **Surrender** followed by **Confirm Surrender** awards the other player victory.
 
+## Field controls
+
+- Select a builder and tap or click the unfinished friendly foundation to resume construction. Desktop right-click also works. Clear the builder selection before picking the foundation for cancellation.
+- An occupied civilian building displays its garrison's colour while in sight. Attack it directly or use attack-move. To withdraw your infantry, inspect the building and choose **Evacuate**.
+- Crossing onto your team's bank gives no automatic sight. A Bulwark has a nine-cell sight radius. The darker fog marks explored terrain outside current sight.
+
 ## If the guest cannot join
 
 - Check the host selected the shared network adapter. A VPN adapter or guest Wi-Fi with client isolation can prevent a connection. The address 127.0.0.1 only works on the host computer.
@@ -23,7 +29,7 @@ For a local rehearsal on one Mac, run `open -n ./Overmatch.app` twice from the e
 
 ## How the match works
 
-The host runs one simulation at 20 ticks per second. It checks orders against the sender's seat and sends the guest a compressed view each tick over TLS. The invitation includes a random code and a certificate fingerprint prefix. Each display follows its own fog and stealth rules. Enemy contacts disappear when sight is lost, including previously seen buildings. The host process has access to the full simulation. Play with someone you trust.
+The host runs one simulation at 20 ticks per second. It checks orders against the sender's seat and sends the guest a compressed view each tick over TLS. The invitation includes a random code and a certificate fingerprint prefix. Each display follows its own fog and stealth rules. Mobile contacts disappear when sight is lost. Scouted non-stealth structures remain as last seen under explored fog until the location is observed again. Remembered structures cannot be targeted. The host process has access to the full simulation. Play with someone you trust.
 
 ## Run from source
 
@@ -48,6 +54,12 @@ python3 tools/obc/lan_test.py "$out/tablet" --tablet --headless
 
 All automated runs default to loopback. The headless tablet run checks game input and lobby signals without saving screenshots. Add `--interface` on a trusted LAN to bind the first available private adapter. Both processes still run on one machine. The first scenario tests host departure. The second checks the two result screens after guest surrender.
 
-## Protocol 2
+## Protocol 3
 
-Use matching builds from this revision or later. The host may advance at most 12 ticks ahead of the last frame confirmed by the guest. This limits the backlog during a slow first draw. To exercise recovery, append `--stall` to the headless tablet test. The test pauses the guest's main thread for 4.5 seconds and checks the host waits and resumes.
+Use matching builds. The garrison indicator requires protocol 3 on both devices. The host may advance at most 12 ticks ahead of the last frame confirmed by the guest. This limits the backlog during a slow first draw. To exercise recovery, append `--stall` to the headless tablet test. The test pauses the guest's main thread for 4.5 seconds and checks the host waits and resumes.
+
+The following test checks the bridge approach, a direct attack on a garrison, withdrawal, last sighting, re-scouting and a paused build.
+
+```sh
+python3 tools/obc/lan_test.py "$(mktemp -d)/bridge" --tablet --visibility --headless
+```
