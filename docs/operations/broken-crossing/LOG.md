@@ -84,3 +84,7 @@ v2 replaced spherical foliage with shared leaf and grass geometry, branch struct
 ## Formation spikes
 
 The earlier army profile identified 60, 48 and 11 whole-grid searches on ticks 481, 721 and 961. Prepare independent field misses in bounded parallel batches before movement. All workers finish before target lookup or mutation. Grid reads only, same Dijkstra method, serial entity traversal and LRU insertion. Leave small groups and the large-map cell budget alone. A 72-tank differential test passed at every tick through four orders and a grid edit. Use Fields.BuildWorkers=1 for serial diagnosis. Next verify real-time behaviour against the original army and command streams.
+
+## Stalled matches
+
+Network harvesters are also builders and can keep a side alive. A non-harassing AI ran out of building targets, leaving two idle workers. Added a fallback after first-wave time when no target structure remains. Idle forces attack-move to known supply sites, respecting sight for acquisition. This can affect late AI behaviour on any map with supply piles. No reveal, forced victory, stat or faction edits. The isolated hidden-worker test passed. The same 27 Medium matches at 45 minutes went from 22 to 23 finishes. Directorate vs Network seed 1 now ends at 28.2 minutes. The other four timeouts are still open.
