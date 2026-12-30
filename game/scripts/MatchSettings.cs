@@ -15,6 +15,7 @@ public sealed class PlayerSlot
 public sealed class MatchSettings
 {
     internal Lan.LanLink? Link;
+    internal bool? TrialLow;
     public string MapId = "plain";
     public int StartingCash = 10000;
     public List<PlayerSlot> Players = new();

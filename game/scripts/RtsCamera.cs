@@ -111,7 +111,6 @@ public partial class RtsCamera : Node3D
         }
     }
 
-#if TOOLS
     internal void Pose(Vector3 point, bool close)
     {
         _shake = 0;
@@ -121,7 +120,6 @@ public partial class RtsCamera : Node3D
         _distance = _targetDistance = close ? 15 : 32;
         ApplyCameraTransform();
     }
-#endif
 
     public void TouchPanZoom(Vector2 from, Vector2 to, Vector2 other)
     {

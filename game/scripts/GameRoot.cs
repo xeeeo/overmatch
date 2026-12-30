@@ -73,7 +73,7 @@ public partial class GameRoot : Node3D
 
         var mapView = new MapView { Name = "Map" };
         AddChild(mapView);
-        _low = GameSettings.Msaa == 0;
+        _low = Settings.TrialLow ?? (GameSettings.Msaa == 0);
         mapView.Build(World, LocalPlayer,_low);
         BattlefieldLight.Build(this,Settings.MapId,_low);
 

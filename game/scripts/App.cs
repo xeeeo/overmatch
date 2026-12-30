@@ -75,6 +75,12 @@ public partial class App : Node
         if (!GameSettings.Tablet) win.MinSize = new Vector2I(1024, 640);
         win.SizeChanged += () => UiScaler.Apply(win);
         GameSettings.ApplyAll(win, window: !scripted && !OS.GetCmdlineArgs().Contains("--resolution"));
+        var trial = OS.GetEnvironment("OVERMATCH_GRAPHICS_TRIAL");
+        if (trial is "matrix" or "legacy" or "native" or "smooth" or "rich" or "full")
+        {
+            GraphicsTrial(trial);
+            return;
+        }
         if (_smokePath is not null || _autoDifficulty is not null)
         {
             var s = MatchSettings.Default(_ais, _autoDifficulty ?? "medium");
