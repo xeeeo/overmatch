@@ -39,7 +39,42 @@ If **Contacting** times out, check both devices have reachable local addresses, 
 1. In the generated project select the Overmatch target. In Signing & Capabilities choose your development team. Choose a unique development bundle ID if the default is unavailable. No team, certificate or provisioning profile is included.
 2. In Edit Scheme set Run to **Release** to match the exported libraries. Select the attached iPad as the run destination. Complete any device trust and Developer Mode prompts on the device, then run from Xcode. An unsigned app cannot be installed directly.
 3. Try Skirmish → Operation Broken Crossing → Deploy. Tap the dozer, choose Power Plant, drag onto valid ground and release. Check the cash change and builder route. Cancel a second placement. Pinch and pan while units are selected, then test the minimap and return to the menu. Check both landscape directions, the home indicator and safe margins.
-4. The initial preset uses Mobile rendering, 75% 3D resolution, full-size automatic interface and MSAA off. Enable the FPS counter under Settings. Record model, iPadOS, battery mode, resolution, and cold versus ten-minute behaviour before selecting a default for shipping. Check background/resume, memory, heat and audio. Small production controls, card help and touch ergonomics need an on-device review.
+4. Open Settings → Display and enable the FPS counter. Test a crowded bridge, background and resume, heat, battery drain and a longer LAN session. Keep the tablet on the same power source for each comparison.
+
+## Graphics on iPad
+
+The M-series tablet default is Balanced. Unrecognised tablets start on Performance. Use Settings → Display → Tablet preset. Resolution and anti-aliasing change immediately. A new match picks up scenery, lighting and smoke budgets. Changing anti-aliasing by itself no longer removes scenery on iPad. Saved custom settings are respected. The interface stays at display resolution.
+
+| Preset | 3D scale | MSAA | Scene |
+| --- | ---: | ---: | --- |
+| Performance | 75% | Off | Sparse foliage and reduced effects |
+| Balanced | 90% | 2× | Bridge lights, gardens, denser trees and bounded smoke cost |
+| Quality | 100% | 2× | Full scenery, ground cover and fire lighting |
+
+### Reproduce the graphics comparison
+
+Leave the installed development build unlocked and connected. Finish the current game first. This launch restarts Overmatch. No LAN peer is required. The app runs an offline Broken Crossing skirmish and returns to the menu. The diagnostic launch leaves saved settings alone.
+
+```sh
+device=TH-iPadPro
+DEVICECTL_CHILD_OVERMATCH_GRAPHICS_TRIAL=stress xcrun devicectl device process launch \
+  --device "$device" --terminate-existing net.xeeeo.overmatch
+```
+
+After the main menu returns, retrieve the captures and check that the final CSV line reads `done`.
+
+```sh
+out="$(mktemp -d)/graphics"
+xcrun devicectl device copy from --device "$device" --domain-type appDataContainer \
+  --domain-identifier net.xeeeo.overmatch --source Documents/graphics --destination "$out"
+cat "$out/frames.csv"
+```
+
+The stress run compares Performance (`legacy`), Balanced (`rich`) and Quality (`full`). Each starts with 24 tanks and a helicopter at the bridge, then adds two groups of 32 infantry. The CSV counts all world objects, including buildings. It reports main-thread frame intervals. A graphics trial is a short render and gameplay check. It cannot predict long-session thermal behaviour or network lag.
+
+Set the launch variable to `matrix` to omit infantry and also sample native resolution without MSAA and 90% with 2× MSAA on sparse scenery. The individual names `legacy`, `native`, `smooth`, `rich` and `full` run one profile. The output folder is reused. Only use the images matching the latest CSV rows.
+
+For a Mac preview set `OVERMATCH_GRAPHICS_TRIAL=stress` before running the editor executable with `--path game --rendering-method mobile --resolution 1366x1024 -- --tablet`. The editor closes when the test ends. Use the Overmatch Godot application data folder under `graphics` for the results.
 
 ## Desktop preview and input check
 

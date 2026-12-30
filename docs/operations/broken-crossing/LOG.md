@@ -308,3 +308,15 @@ The mobile renderer lacks the Forward+ screen-space ambient occlusion pass. Adde
 Separated tablet scenery quality from the anti-aliasing setting. Added Performance (75%, no MSAA), Balanced (90%, 2× MSAA) and Quality (100%, 2× MSAA). Keep existing custom resolution and MSAA choices. The Balanced pass preserves the bridge spots, gardens and tree locations, reducing the number of small leaves per tuft and limiting simultaneous fire lights and volume samples. Filtered high-frequency paint, leaf, water, armour and roof details according to projected pixel size. The tablet controls test passed 18 checks including all three preset switches.
 
 The original on-device comparison on the 12.9-inch iPad Pro at 2732 × 2048 averaged 119.41 FPS at the old settings, 76.35 FPS at 90% with high scenery and 70.52 FPS at 100% with high scenery. These are short tests before the new foliage and lighting budgets. An isolated 150 ms frame was observed on the first 2× MSAA low-detail combat run. Added an offline stress mode that sends 64 infantry across the bridge after the initial armoured clash. Keep captures separate from timing and repeat before drawing conclusions about sustained performance.
+
+### Physical iPad Pro graphics decision
+
+Installed and ran 9a9a91e on the sixth-generation 12.9-inch iPad Pro. The 2732 × 2048 captures show cleaner railings, barrels and selection outlines, warmer bridge light on armour, denser vegetation and clearer track contact. Compared with the previous 75% build, Balanced renders 44% more 3D pixels before anti-aliasing. Quality looks sharper at native resolution but lost more speed during combat. Kept Balanced as the default on the tested class of device.
+
+| Preset | Armour FPS | 64 reinforcements FPS | Late crossing FPS | Late p95 ms | Worst frame across combat ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Performance | 118.87 | 119.19 | 119.43 | 8.68 | 41.58 |
+| Balanced | 82.41 | 77.94 | 72.92 | 19.55 | 38.16 |
+| Quality | 64.55 | 55.96 | 53.41 | 24.99 | 26.96 |
+
+Each profile was measured once in that order. The 5.5, 8 and 12 second windows exclude framebuffer readback. The active simulation advanced at about 20 Hz. These are local frame intervals. The tests did not measure battery use, sustained thermal throttling or LAN latency. A Mac preview overlapped a separate graphics test, so it was excluded and repeated in isolation. The three isolated mobile-renderer runs on Mac averaged 59.95–59.96 FPS at a 60 FPS cap. All 151 simulation tests passed. The host and tablet-mode guest passed the visibility and targeting checks. The local comparison is in ipad-lan/graphics/Comparison.html with both raw device CSVs and the Forward+ reference.
