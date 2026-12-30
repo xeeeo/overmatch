@@ -242,6 +242,13 @@ public class LanTests
         Assert.Equal(1,contact.CombatOwner);
         Assert.Null(replica.Get(occupant.Id));
         Assert.Empty(contact.Passengers);
+        var own = World.CreateReplica(rules,w.MapDef,["coalition","coalition"]);
+        void Refresh() => own.Present(LanProtocol.Decode(LanProtocol.Encode(new("frame",View:w.ViewFor(1)))).View!);
+        Refresh();
+        Refresh();
+        Assert.Equal(new[] { occupant.Id }, own.Get(home.Id)!.Passengers);
+        Assert.Equal(1, Garrison.FriendlyCount(own,own.Get(home.Id)!,1));
+        Assert.Equal(0, Garrison.FriendlyCount(w,home,0));
         if (direct) w.Submit(attack);
         TestRules.RunUntil(w,()=>home.Hp<home.MaxHp,120);
         Assert.True(home.Hp<home.MaxHp);
@@ -249,6 +256,9 @@ public class LanTests
         w.Submit(exit);
         w.Step();
         Assert.Equal(-1,home.CombatOwner);
+        Refresh();
+        Assert.Empty(own.Get(home.Id)!.Passengers);
+        Assert.False(own.Get(occupant.Id)!.IsInside);
         Assert.False(LanProtocol.Legal(w,0,attack));
         Assert.NotEqual(home.Id,tank.TargetId);
         Assert.False(occupant.IsInside);

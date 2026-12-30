@@ -163,6 +163,38 @@ internal static class LanTest
             Vector2 At(Vec2 pos,float height=0)=>game.Camera.Camera.UnprojectPosition(MapView.ToWorld(pos,height));
             if (OS.GetCmdlineUserArgs().Contains("--lan-visibility"))
             {
+                var evac=Path.Combine(dir,"evacuated");
+                if (!guest)
+                {
+                    var authority=game.TestAuthority;
+                    var home=authority.Entities.Single(e=>e.CellX==46 && e.Def.Id=="civilian_house");
+                    var troops=Enumerable.Range(0,2).Select(i=>authority.Spawn("directorate_conscript",1,home.Pos)).ToArray();
+                    foreach (var unit in troops) Garrison.Enter(authority,unit,home);
+                    await Wait(()=>File.Exists(evac),"guest evacuated house");
+                    Check(troops.All(u=>!u.IsInside) && home.Passengers.Count==0,"evacuation confirmed on authority");
+                    foreach (var unit in troops) Combat.Kill(authority,unit,null,silent:true);
+                }
+                else
+                {
+                    Entity? Home()=>w.Entities.FirstOrDefault(e=>e.GarrisonOwner==me);
+                    await Wait(()=>Home()?.Passengers.Count==2,"two occupants on guest");
+                    var home=Home()!;
+                    game.Camera.Position=MapView.ToWorld(home.Pos);
+                    game.Selection.SelectOnly(w.Entities.Single(e=>e.IsBuilder && e.Owner==me).Id);
+                    await Frames();
+                    FieldOrder(At(home.Pos,1));
+                    await Wait(()=>game.Selection.InspectId==home.Id,"inspect friendly house");
+                    await Frames();
+                    var button=game.Hud.FindChildren("*","Label",true,false).OfType<Label>()
+                        .Single(l=>l.Text=="Evacuate").GetParent<Button>();
+                    Check(!button.Disabled && button.GetChildren().OfType<Label>().Any(l=>l.Text=="2 INSIDE"),"evacuation card and count");
+                    await Shot("occupied");
+                    Activate(button);
+                    await Wait(()=>home.GarrisonOwner<0 && home.Passengers.Count==0 &&
+                        w.Entities.Count(e=>e.Owner==me && e.Def.Id=="directorate_conscript" && !e.IsInside)==2,"troops outside");
+                    game.Selection.SelectOnly(0);
+                    File.WriteAllText(evac,"ok");
+                }
                 var done=Path.Combine(dir,"sight-verified");
                 if (!guest)
                 {

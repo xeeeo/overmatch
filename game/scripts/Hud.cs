@@ -333,6 +333,8 @@ if (d is BuildingDef { Trickle: { } inc } ib)
         var cards = new List<Card>();
         if (e is not null) { if (e.IsBuilding) BuildingCards(e, cards); else UnitCards(e, cards); }
 
+        else if (inspected?.GarrisonOwner == Root.LocalPlayer) AddEvacuation(inspected, cards);
+
         var sig = $"{subject?.Id}|{subject?.GarrisonOwner}|{Root.Selection.Selected.Count}|{e?.UnderConstruction}|{string.Join(",", cards.Select(c => c.Key))}";
         if (sig != _selectionSig)
         {
@@ -344,7 +346,7 @@ if (d is BuildingDef { Trickle: { } inc } ib)
             Ui.Clear(_dossier);
             Ui.Clear(_cards);
             BuildDossier(subject, e is not null);
-            BuildCards(e, cards);
+            BuildCards(cards.Count != 0 ? subject : e, cards);
         }
 
         var items = e?.Queue?.Items;
@@ -412,17 +414,13 @@ if (mine && s.Building is { Trickle: { } tr } sb && !s.UnderConstruction)
             }
             if (s.IsHarvester) bits.Add($"CARRYING {s.Carried}");
             if (s.Unit is { Ammo: > 0 } au) bits.Add($"AMMO {s.Ammo}/{au.Ammo}");
-            if (s.Passengers.Count > 0) bits.Add($"{s.Passengers.Count} INSIDE");
+            var inside = Garrison.FriendlyCount(w, s, Root.LocalPlayer);
+            if (inside > 0) bits.Add($"{inside} INSIDE");
             if (s.Kills > 0) bits.Add($"{s.Kills} KILLS");
             extra.Text = string.Join("   ", bits);
         });
 
-        if (!mine)
-        {
-            if (s.GarrisonOwner==Root.LocalPlayer)
-                Ui.Button(_dossier,"EVACUATE",16,213,148,38,()=>Root.Submit(new UngarrisonCommand(Root.LocalPlayer,s.Id)),false,15);
-            return;
-        }
+        if (!mine) return;
         var me = Root.LocalPlayer;
         int[] Sel() => Root.Selection.Selected.ToArray();
         var x = 16f;
@@ -455,7 +453,7 @@ if (mine && s.Building is { Trickle: { } tr } sb && !s.UnderConstruction)
     private void BuildCards(Entity? e, List<Card> cards)
     {
         if (e is null) return;
-        var heading = e.IsBuilding ? (e.Building!.Produces.Count > 0 ? "PRODUCTION" : e.Building.Upgrades.Count > 0 ? "RESEARCH" : "STRUCTURE") : e.IsBuilder ? "CONSTRUCTION" : "ORDERS";
+        var heading = e.GarrisonOwner == Root.LocalPlayer ? "GARRISON" : e.IsBuilding ? (e.Building!.Produces.Count > 0 ? "PRODUCTION" : e.Building.Upgrades.Count > 0 ? "RESEARCH" : "STRUCTURE") : e.IsBuilder ? "CONSTRUCTION" : "ORDERS";
         Ui.Text(_cards, heading, 2, -10, 320, 24, 20, CommandTheme.Text, true);
         if (cards.Count == 0)
         {
@@ -495,6 +493,14 @@ if (mine && s.Building is { Trickle: { } tr } sb && !s.UnderConstruction)
         }
     }
 
+    private void AddEvacuation(Entity e, List<Card> cards)
+    {
+        int Count() => Garrison.FriendlyCount(Root.World, e, Root.LocalPlayer);
+        cards.Add(new Card("evacuate", "Evacuate", () => $"{Count()} INSIDE", () => Count() > 0,
+            () => false, e.Building!.TunnelHub ? "Bring everyone in the tunnel network out here." : "Order everyone outside.",
+            () => Root.Submit(new UngarrisonCommand(Root.LocalPlayer, e.Id)), null, "rally"));
+    }
+
     private void BuildingCards(Entity e, List<Card> cards)
     {
         var w = Root.World;
@@ -515,9 +521,7 @@ if (mine && s.Building is { Trickle: { } tr } sb && !s.UnderConstruction)
             cards.Add(new Card("up:" + upid, up.Name, () => player.Has(upid) ? "RESEARCHED" : $"$ {up.Cost:N0}", () => !player.Has(upid) && player.Cash >= up.Cost,
                 () => !player.Has(upid) && !w.HasPrereqs(me, up.Prereqs, out _), info, () => Root.Submit(new ProduceCommand(me, e.Id, upid)), null, "research"));
         }
-        if (e.Def.GarrisonSlots > 0)
-            cards.Add(new Card("evacuate", "Evacuate", () => $"{(b.TunnelHub ? player.TunnelPool.Count : e.Passengers.Count)} INSIDE", () => (b.TunnelHub ? player.TunnelPool.Count : e.Passengers.Count) > 0,
-                () => false, b.TunnelHub ? "Everyone in the tunnel network comes out here." : "Everyone out.", () => Root.Submit(new UngarrisonCommand(me, e.Id)), null, "rally"));
+        if (e.Def.GarrisonSlots > 0) AddEvacuation(e, cards);
         if (b.Superweapon is { } sw)
             cards.Add(new Card("sw", sw.Name, () => e.SuperweaponCharge >= sw.ChargeTime ? "READY — FIRE" : "CHARGING  " + Ui.Clock(sw.ChargeTime - e.SuperweaponCharge),
                 () => e.SuperweaponCharge >= sw.ChargeTime, () => false, $"{sw.Name}: click, then pick a target anywhere on the map.",

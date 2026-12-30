@@ -408,6 +408,7 @@ public partial class GameRoot : Node3D
             catch (Exception e) { App.Run?.Fail(e); return; }
 #endif
             World.Step();
+            Selection.DropLost();
             _accumulator -= World.Dt / Speed;
             steps++;
             HandleEvents();

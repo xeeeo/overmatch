@@ -61,7 +61,8 @@ public partial class UnitOverlay : Control
                     if (u.CaptureTargetId == e.Id && u.CaptureProgress > capture) capture = u.CaptureProgress;
             // Income buildings the player owns always show a countdown to the next payout.
             var income = building && e.Owner == Root.LocalPlayer && e.Building is { Trickle: not null } && !e.UnderConstruction;
-            var occupied=e.GarrisonOwner>=0 && Root.World.CanSee(Root.LocalPlayer,e);
+            var inside = Overmatch.Sim.Garrison.FriendlyCount(Root.World, e, Root.LocalPlayer);
+            var occupied = inside > 0 || (e.GarrisonOwner >= 0 && Root.World.CanSee(Root.LocalPlayer, e));
             if (!occupied && !view.Selected && frac >= 0.999f && !e.UnderConstruction && capture <= 0f && e.Level == 0 && !income && !e.BeingRepaired && Root.Selection.InspectId != e.Id) continue;
             var lift = building ? e.Radius * 0.9f + 1.5f : 2.1f + (e.Unit?.FlightHeight ?? 0f);
             var world = view.Position + new Vector3(0, lift - (e.Unit?.FlightHeight ?? 0f), 0);
@@ -75,9 +76,14 @@ public partial class UnitOverlay : Control
             DrawRect(new Rect2(rect.Position + new Vector2(1, 1), new Vector2((w - 2) * frac, h - 2)), colour);
             if (occupied)
             {
-                var flag=Root.PlayerColour(e.GarrisonOwner).Lightened(.15f);
-                DrawRect(new Rect2(s.X-30,s.Y-24,60,18),new Color(.02f,.04f,.05f,.92f));
-                DrawString(Font,new Vector2(s.X-29,s.Y-10),"GARRISON",HorizontalAlignment.Center,58,13,flag);
+                var flag = Root.PlayerColour(e.CombatOwner).Lightened(.25f);
+                var text = inside == 0 ? "GARRISON" : e.Building is { TunnelHub: true }
+                    ? $"{inside} IN TUNNELS" : $"{inside}/{e.Def.GarrisonSlots} INSIDE";
+                var badge = new Rect2(s.X - 44, s.Y - 30, 88, 23);
+                DrawRect(badge, new Color(.02f, .04f, .05f, .94f));
+                DrawRect(new Rect2(badge.Position, new Vector2(4, 23)), flag);
+                DrawString(Font, badge.Position + new Vector2(4, 17), text, HorizontalAlignment.Center, 84, 15,
+                    inside > 0 ? Colors.White : flag);
             }
             if (e.BeingRepaired && frac < 0.999f)
             {

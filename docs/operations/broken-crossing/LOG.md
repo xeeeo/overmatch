@@ -282,3 +282,9 @@ Four Mac and iPad Pro screenshot pairs showed the same displayed match second. A
 The physical match used protocol 2. The Mac logged six waits in three groups near 06:34, 12:40 and 19:27. The iPad subsequently confirmed tick 30,400 (25:20). The Mac host exited with status 0 and no logged link closure. Outbound Mac TCP traffic averaged 83.8 kB/s between 17:53:07 and 18:06:42 local time, peaking at 111.9 kB/s over a sampled interval of about nine seconds. No iPad frame timings were available to determine what caused the waits. Paired screens and samples are in the local review folder under ipad-lan/watch/Match-review.html.
 
 Revision 4b5afe1 produced the matching protocol 3 desktop packages in ipad-lan/v3-ready and signed iPad app in ipad-lan/device5. Both Apple signatures verified. All 151 simulation tests, 59 lifecycle checks and 44 host and 38 tablet guest visibility checks passed. The staged revision still needs a physical retest with --metrics on both devices. It was not installed over the ongoing match.
+
+### Friendly garrisons on desktop and touch
+
+A neutral house has no owner-only LAN record. Reconstruct its friendly roster from the local soldiers’ container IDs on every received frame. A badge now reports the count and capacity, including for owned bunkers and transports. Tunnels show the shared pool. Inspect the occupied house and use the Evacuate command card or V. On touch, tap to inspect or hold with infantry selected to send more in. Opponents see the garrison flag without a passenger count.
+
+All 151 Release tests passed. The paired visibility trial passed 46 host and 42 tablet guest checks. The guest tapped a house with another unit selected, found two occupants and used the evacuation card. Both simulations confirmed both soldiers outside.

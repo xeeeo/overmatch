@@ -209,6 +209,12 @@ public sealed partial class World
             else e.Queue = null;
             _entities.Add(e);
         }
+        // A neutral building has no OwnView. Rebuild just our roster from the
+        // soldiers we received, after every container has cleared its old list.
+        foreach (var unit in _entities)
+            if (unit.Owner == frame.Seat && unit.IsInside &&
+                Get(unit.InsideId) is { Owner: < 0 } house && house.GarrisonOwner == frame.Seat)
+                house.Passengers.Add(unit.Id);
         foreach (var (id,e) in _byId)
         {
             if (e.Alive) continue;

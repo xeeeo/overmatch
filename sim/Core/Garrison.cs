@@ -5,6 +5,13 @@ public static class Garrison
 {
     public const float CaptureTime = 12f;
 
+    public static int FriendlyCount(World world, Entity container, int player)
+    {
+        if (container.CombatOwner != player || container.Def.GarrisonSlots <= 0) return 0;
+        return container.Building is { TunnelHub: true }
+            ? world.Player(player).TunnelPool.Count : container.Passengers.Count;
+    }
+
     public static bool CanEnter(Entity unit, Entity container)
     {
         if (!unit.Alive || !container.Alive || unit.IsBuilding || !unit.Def.IsInfantry) return false;

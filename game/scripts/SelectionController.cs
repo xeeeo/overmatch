@@ -119,7 +119,11 @@ public partial class SelectionController : Control
                 return true;
             }
             case Key.V:
-                foreach (var id in _selected.Where(id => Root.World.Get(id) is { Passengers.Count: > 0 })) Root.Submit(new UngarrisonCommand(Player, id));
+                if (_selected.Count == 0 && Root.World.Get(InspectId)?.GarrisonOwner == Player)
+                    Root.Submit(new UngarrisonCommand(Player, InspectId));
+                foreach (var id in _selected)
+                    if (Root.World.Get(id) is { } c && Garrison.FriendlyCount(Root.World, c, Player) > 0)
+                        Root.Submit(new UngarrisonCommand(Player, id));
                 return true;
             case Key.Q:
                 SelectArmy();
@@ -332,6 +336,8 @@ public partial class SelectionController : Control
         {
             var mine = Pick(to, e => e.Owner == Player);
             if (twice && mine is { IsBuilding: false }) SelectSameTypeOnScreen(mine);
+            else if (!held && mine == null && Pick(to, e => e.GarrisonOwner == Player) != null)
+                ClickSelect(to, false); // Hold to send more selected infantry inside.
             else if (_selected.Count > 0 && (held || mine == null)) { IssueContextOrder(to); return; }
             else ClickSelect(to, false);
         }
@@ -385,7 +391,7 @@ public partial class SelectionController : Control
 
     private Entity? Pick(Vector2 screen, Func<Entity, bool> filter) => Picking.PickAt(Root, screen, filter);
 
-    /// <summary>A neutral or enemy object the player clicked to read about. No commands apply to it.</summary>
+    /// <summary>An inspected contact. A friendly civilian garrison can be evacuated here.</summary>
     public int InspectId { get; private set; }
 
     /// <summary>What a right-click would do at this point, for the hover hint.</summary>
