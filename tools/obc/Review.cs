@@ -81,7 +81,7 @@ internal sealed class Review(string check,string output)
             {
                 recording?.Stop();
                 File.WriteAllText(Path.Combine(output,"control.log"),log.AppendLine($"manual through {game.World.Tick}").ToString());
-                app.GetTree().Quit();
+                LeaveMatch();
             }
         }
         catch (Exception ex)
@@ -90,6 +90,16 @@ internal sealed class Review(string check,string output)
             GD.PushError(ex.ToString());
             app.GetTree().Quit(1);
         }
+    }
+
+    // End recording before releasing the scene. Allow the mixer to retire live voices.
+    void LeaveMatch()
+    {
+        var tree=game.GetTree();
+        game.App.Review=null;
+        game.App.Run=null;
+        game.QueueFree();
+        tree.CreateTimer(.18).Timeout+=()=>tree.Quit();
     }
 
     void Click(int x,int y)
@@ -110,6 +120,7 @@ internal sealed class Review(string check,string output)
     public bool Finished(Manifest config)
     {
         recording?.Stop();
+        if (check=="film") { LeaveMatch(); return true; }
         if (check!="cycles") return false;
         var app=game.App;
         app.Run=null;
@@ -135,6 +146,8 @@ internal sealed class Recorder
     readonly StringBuilder list=new("ffconcat version 1.0\n");
     int number;
     double previous;
+    double longest;
+    Task writer=Task.CompletedTask;
 
     public Recorder(GameRoot game,string output)
     {
@@ -150,12 +163,21 @@ internal sealed class Recorder
     void Capture()
     {
         var now=clock.Elapsed.TotalSeconds;
-        if (now<number/30.0) return;
+        // Keep only one detached image in flight. After a stall preserve real time
+        // instead of recording a burst of near-identical frames to catch up.
+        if (!writer.IsCompleted || (number>0 && now-previous<1.0/31)) return;
         try
         {
-            using var image=root.GetViewport().GetTexture().GetImage();
+            writer.GetAwaiter().GetResult();
+            var image=root.GetViewport().GetTexture().GetImage();
             string file=$"{number:D5}.jpg";
-            if (image.SaveJpg(Path.Combine(dir,file),.94f)!=Error.Ok) throw new IOException("Recording frame");
+            writer=Task.Run(() =>
+            {
+                using (image)
+                    if (image.SaveJpg(Path.Combine(dir,file),.94f)!=Error.Ok)
+                        throw new IOException("Recording frame");
+            });
+            if (number>0) longest=Math.Max(longest,now-previous);
             if (number>0) list.AppendLine(FormattableString.Invariant($"duration {now-previous:F6}"));
             list.AppendLine($"file {file}");
             previous=now;
@@ -168,8 +190,10 @@ internal sealed class Recorder
     {
         RenderingServer.FramePostDraw-=Capture;
         audio.SetRecordingActive(false);
-        var wav=audio.GetRecording();
+        using var wav=audio.GetRecording();
         AudioServer.RemoveBusEffect(0,AudioServer.GetBusEffectCount(0)-1);
+        writer.GetAwaiter().GetResult();
+        GD.Print(FormattableString.Invariant($"Recorded {number} frames, peak gap {longest:F4}s"));
         if (wav==null || wav.SaveToWav(Path.Combine(dir,"game.wav"))!=Error.Ok) throw new IOException("Recording game audio");
         File.WriteAllText(Path.Combine(dir,"frames.ffconcat"),list.ToString());
     }
