@@ -216,3 +216,11 @@ Connected the title screen, private invitation, battlefield schematic, faction s
 ### Alternate battlefield and outcomes
 
 Added confirmed surrender for a two-player match and made the authority decide the winner. The guest received a defeat and the host received a victory in the paired alternate test. Used Dry Plain with Network and Coalition on this Mac's private IPv4 interface. The driver needed to release an obsolete map selector after the lobby rebuilt, and keep a movement click above the guest's console. Both sides then built through completion, reached the result overlay at the same winner and returned to the main menu with 40 pass markers each. This exercised two game processes on one computer. A second physical machine has not been tested.
+
+### LAN release checks and handoff
+
+Verified opening headquarters production, cash, occupancy, seat ownership and concealed opponents across all 72 map and faction combinations. Added reveal and loss of stealth contacts plus an attack-move fight through annihilation with both replicas receiving combat events, loss counts and the same winner. All 147 Release tests and 59 Godot fixture checks passed. The final paired Broken Crossing run passed 36 host and 34 guest checks.
+
+Exported macOS universal and Windows x64 from ab3d4ad. Both passed the export layout checks. The Mac app passed deep signature verification. Two headless Mac QA exports with a scripted startup scene joined and advanced both clocks past two seconds. Their ARM64 game and simulation assemblies matched the normal Mac export byte for byte. A forced headless exit of the title screen retained two audio streams in verbose diagnostics. Normal paired shutdown was clean.
+
+See [LAN setup and test commands](LAN.md). Physical two-computer play, Windows execution and large-army network performance remain unverified. The iPad build remains separate.

@@ -10,6 +10,8 @@ Generals gave us build-anywhere bases, supply-pile economies, three brutally asy
 
 The world has moved on since 2003. Overmatch's battlefield is today's: cheap FPV drones and loitering munitions, electronic warfare and GPS denial, cyber attacks on infrastructure, hypersonic strikes, private military companies, and the endless tension between cheap mass and exquisite tech.
 
+This experimental branch includes [two-player LAN skirmishes and setup instructions](docs/operations/broken-crossing/LAN.md).
+
 ## Factions
 
 | | Archetype | Identity |

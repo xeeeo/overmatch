@@ -156,5 +156,6 @@ The audit reads the checked-out GLBs. The Blender script accepts optional unit n
 
 ## Follow-on experiments
 
+- [Playable two-player LAN skirmish and test commands](LAN.md)
 - [Private multiplayer design, loopback commands and two-player debrief](../../design/04-multiplayer.md)
 - [Unsigned iPad project, tablet controls and desktop gesture check](../../../tools/ipad/README.md)

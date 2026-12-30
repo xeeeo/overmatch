@@ -1,14 +1,16 @@
 # Network play proposal and first experiment
 
+For the current desktop implementation see [Play a LAN skirmish](../operations/broken-crossing/LAN.md). This document records the original standalone NetLab experiment. Its wire format and limitations apply to that prototype.
+
 ## Decision
 
 Start with private two-player skirmishes on Broken Crossing. A player hosts a single authoritative World. The host can later be a headless process using the same adapter. Both players send intents and receive a view for their seat. Keep simulation, map loading, balance, AI, target acquisition, formation and visibility in the existing engine-independent library.
 
 The [simulation contract](02-systems.md) allows floating-point differences across architectures. Requiring identical peer simulation would put the iPad and Intel clients at risk of divergence. A single simulation lets ARM and x64 render the same results. It also keeps hidden state off guest devices. The person hosting still has access to the complete world. Treat private hosts as trusted. A competitive mode would require an independently trusted authority.
 
-## What runs today
+## What the first experiment runs
 
-[NetLab](../../tools/netlab/) is an isolated .NET experiment. One command launches an ephemeral IPv4 loopback listener, two separate TCP connections and two scripted pilots in the same process. It closes the listener after both joins. There is no listener in Godot, LAN lobby, external service, account or public endpoint. This tests the command and visibility boundary. It does not implement human network play.
+[NetLab](../../tools/netlab/) is an isolated .NET experiment. One command launches an ephemeral IPv4 loopback listener, two separate TCP connections and two scripted pilots in the same process. It closes the listener after both joins. NetLab runs independently of the Godot lobby. This tests the command and visibility boundary. It does not implement human network play.
 
 The fixture stages two headquarters and three opposing tanks per side at the central span. Each pilot selects its own three tanks from its received view, sends an attack-move to the opposite end of the span and observes the fight. Each pilot fails if it sees the other army at spawn, never gains contact, never sees damage or misses its accepted order. The server replays admitted commands against a fresh fixture at the recorded ticks and compares the existing scenario ledger digest. This is a same-build final-state check with the existing ledger's coverage limits.
 

@@ -1,0 +1,48 @@
+# Overmatch • Two-player LAN skirmish
+
+Use matching desktop builds on two computers connected to the same trusted local network. Extract the whole archive. Open Overmatch.app on macOS or Overmatch.exe on Windows. Keep the Windows executable, PCK and data folder together. These are local review builds. The Mac app has an ad hoc signature and no notarization. The Windows executable is unsigned.
+
+## Start a match
+
+1. Both players open **LAN Skirmish** on the main menu.
+2. The host picks the private IPv4 address of the shared Wi-Fi or Ethernet adapter under **Listen On**, then chooses **Create Lobby**. Use **Copy** and share the full invitation privately with the other player. It expires after ten minutes or one successful join.
+3. The guest pastes it into **Host Invitation** and chooses **Join Lobby**.
+4. The host picks one of eight battlefields. Each player picks Coalition, Directorate or Network for their own seat. Both may choose the same faction.
+5. Both select **Ready**, then the host chooses **Deploy**. A map or faction change clears both ready flags.
+
+The first two spawn points are active, with $10,000 per player, normal speed and no AI. Select your HQ and queue a builder to check production. Select a builder and place a structure. Destroy every opposing structure and builder to win. **Esc** opens the menu while play continues. **Surrender** followed by **Confirm Surrender** awards the other player victory.
+
+## If the guest cannot join
+
+- Check the host selected the shared network adapter. A VPN adapter or guest Wi-Fi with client isolation can prevent a connection. The address 127.0.0.1 only works on the host computer.
+- If prompted, allow Overmatch on the trusted private network. The host uses a temporary TCP port. Leave router port forwarding off.
+- Use the same build on both computers. Joining checks protocol version and game data. Leave the lobby and create another for a fresh invitation.
+- Losing the connection ends the session. Start a new lobby to play again. Reconnection and host migration are unsupported.
+
+For a local rehearsal on one Mac, run `open -n ./Overmatch.app` twice from the extracted directory and choose 127.0.0.1 as host.
+
+## How the match works
+
+The host runs one simulation at 20 ticks per second. It checks orders against the sender's seat and sends the guest a compressed view each tick over TLS. The invitation includes a random code and a certificate fingerprint prefix. Each display follows its own fog and stealth rules. Enemy contacts disappear when sight is lost, including previously seen buildings. The host process has access to the full simulation. Play with someone you trust.
+
+## Run from source
+
+From the repository root with .NET 10 SDK, Godot 4.7.2 .NET and the project's .NET 8 targeting requirements installed, run the following. Substitute your Godot executable for godot-mono as needed.
+
+```sh
+dotnet build game/Overmatch.csproj
+godot-mono --headless --path game --import
+godot-mono --path game
+```
+
+For regression tests, run these commands in a graphical desktop session with Python 3. The driver starts two game processes and saves logs and screenshots in a new directory per run.
+
+```sh
+dotnet test sim.tests -c Release
+out=$(mktemp -d)
+echo "$out"
+python3 tools/obc/lan_test.py "$out/crossing"
+python3 tools/obc/lan_test.py "$out/plain" --alternate
+```
+
+Both automated runs default to loopback. Add `--interface` on a trusted LAN to bind the first available private adapter. Both processes still run on one machine. The first scenario tests host departure. The second checks the two result screens after guest surrender.
