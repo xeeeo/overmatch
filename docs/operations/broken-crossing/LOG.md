@@ -240,3 +240,11 @@ Added the paired launch helper and tablet test mode. The initial two-window capt
 Both players joined over Wi-Fi and marked ready on Broken Crossing. A deployment reached the physical iPad, then closed with an invalid-data message around one second. That message also covered a full receive queue, which could happen while the iPad draws the battlefield for the first time.
 
 Protocol 2 waits when the host is 12 ticks ahead of the last frame the guest applied. The guest acknowledges on the main thread. The host discards elapsed wall time while waiting and resumes with the next simulation tick. Separately identified queue overflow in the connection UI. A 4.5-second injected presentation stall held the host at tick 14 and resumed the game through production, movement, construction and host departure (35 host and 32 guest checks). All 148 Release tests passed. The Dry Plain tablet test now centres the camera if its construction point falls behind the HUD.
+
+### Verified Mac to iPad play
+
+Signed and installed d29099a with the existing local Xcode profile. Used the paired launch helper to start a Mac host and prefill the invitation over USB. Gameplay ran over the Wi-Fi LAN on Broken Crossing, Coalition against Directorate. The host received guest presentation acknowledgements through tick 1202. Physical iPad captures at 00:07, 00:22 and 01:05 show a selected builder, reactor construction, vehicle production, completed reactors and barracks research. The new run passed the prior disconnect point. The first failure's precise cause was not instrumented in that build.
+
+The Mac game's TCP counters over 15 one-second intervals increased by 495,789 bytes sent and 10,933 received (about 33.1 and 0.73 kB/s). The retransmit counter increased by 39,096 bytes. This is one opening economy sample, not a throughput limit or a packet-loss estimate. Large battles, thermal behaviour, Windows execution and a full physical match to victory remain to be checked. This device supported screenshots but declined the developer screen recording command.
+
+The same protocol passed the desktop host departure run, Dry Plain tablet guest through guest surrender, the injected stall run, 148 Release tests and 59 lifecycle checks. Mac universal and Windows x64 exports passed layout and ZIP checks. The Mac app passed deep signature verification.
