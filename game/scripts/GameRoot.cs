@@ -15,7 +15,7 @@ public partial class GameRoot : Node3D
     public PlacementController Placement { get; private set; } = null!;
     public Hud Hud { get; private set; } = null!;
     public Dictionary<int, EntityView> Views { get; } = new();
-    public int LocalPlayer => 0;
+    public int LocalPlayer => Settings.Link is { Host:false } ? 1 : 0;
     public Color LocalColour { get; private set; } = new(0.3f, 0.5f, 0.9f);
     /// <summary>Sim ticks per real-time tick; 1 is normal speed.</summary>
     public int Speed { get; set; } = 1;
@@ -63,13 +63,21 @@ public partial class GameRoot : Node3D
         }
         LocalColour = Settings.Players[LocalPlayer].Colour;
 
+        if (Settings.Link is { Host:true }) SetUpStartPositions(map);
+        if (Settings.Link is { } connection)
+        {
+            if (connection.Host) _authority=World;
+            World=World.CreateReplica(rules,map,Settings.Players.Select(p=>p.Faction));
+            for (int i=0;i<Settings.Players.Count;i++) World.Player(i).Name=Settings.Players[i].Name;
+        }
+
         var mapView = new MapView { Name = "Map" };
         AddChild(mapView);
         _low = GameSettings.Msaa == 0;
         mapView.Build(World, LocalPlayer,_low);
         BattlefieldLight.Build(this,Settings.MapId,_low);
 
-        var spawn = map.Spawns.Count > 0 ? new Vec2(map.Spawns[0].X, map.Spawns[0].Y) : new Vec2(map.Width / 2f, map.Height / 2f);
+        var spawn = map.Spawns.Count > LocalPlayer ? new Vec2(map.Spawns[LocalPlayer].X, map.Spawns[LocalPlayer].Y) : new Vec2(map.Width / 2f, map.Height / 2f);
         Camera = new RtsCamera
         {
             Position = MapView.ToWorld(spawn),
@@ -88,7 +96,7 @@ public partial class GameRoot : Node3D
             _pilesRoot.AddChild(v);
             _pileViews.Add(v);
         }
-        _vfx = new Vfx { Name = "Vfx", Camera = Camera, Low = _low };
+        _vfx = new Vfx { Viewer = LocalPlayer, Name = "Vfx", Camera = Camera, Low = _low };
         AddChild(_vfx);
         Audio = new AudioManager { Name = "Audio", Root = this };
         AddChild(Audio);
@@ -96,8 +104,13 @@ public partial class GameRoot : Node3D
         AddChild(Placement);
 
         BuildMarker();
-        SetUpStartPositions(map);
+        if (!IsLan) SetUpStartPositions(map);
         BuildUi();
+        if (Settings.Link is {} link)
+        {
+            Hud.Say("Waiting for the other commander");
+            if (!link.Host) link.Send(new("loaded"));
+        }
 #if TOOLS
         if (GameSettings.Tablet && OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--touch-test=")) is { } test)
             TabletTest.Run(this, test["--touch-test=".Length..]);
@@ -350,25 +363,9 @@ public partial class GameRoot : Node3D
         // Leave the already-synchronised view and world on the requested tick.
         if (App.Run?.WaitingForDraw == true) return;
 #endif
-        if (!Paused) _accumulator += (float)delta;
-        var steps = 0;
-        var maxSteps = 5 * Speed;
-        while (!Paused && _accumulator >= World.Dt / Speed && steps < maxSteps)
-        {
-#if TOOLS
-            try { App.Run?.Before(); }
-            catch (Exception e) { App.Run?.Fail(e); return; }
-#endif
-            World.Step();
-            _accumulator -= World.Dt / Speed;
-            steps++;
-            HandleEvents();
-#if TOOLS
-            try { if (App.Run?.After() == true) break; }
-            catch (Exception e) { App.Run?.Fail(e); return; }
-#endif
-        }
-        var alpha = Mathf.Clamp(_accumulator * Speed / World.Dt, 0f, 1f);
+        if (IsLan) NetworkFrame((float)delta);
+        else AdvanceOffline(delta);
+        var alpha = Mathf.Clamp((IsLan ? _interpolation : _accumulator * Speed) / World.Dt, 0f, 1f);
         SmokeStep();
 
         foreach (var e in World.Entities)
@@ -398,6 +395,28 @@ public partial class GameRoot : Node3D
             _marker.Scale = Vector3.One * (0.6f + _markerTtl);
         }
         if (_attackAlertCooldown > 0) _attackAlertCooldown -= (float)delta;
+    }
+
+    private void AdvanceOffline(double delta)
+    {
+        if (!Paused) _accumulator += (float)delta;
+        var steps = 0;
+        var maxSteps = 5 * Speed;
+        while (!Paused && _accumulator >= World.Dt / Speed && steps < maxSteps)
+        {
+#if TOOLS
+            try { App.Run?.Before(); }
+            catch (Exception e) { App.Run?.Fail(e); return; }
+#endif
+            World.Step();
+            _accumulator -= World.Dt / Speed;
+            steps++;
+            HandleEvents();
+#if TOOLS
+            try { if (App.Run?.After() == true) break; }
+            catch (Exception e) { App.Run?.Fail(e); return; }
+#endif
+        }
     }
 
     private void HandleEvents()

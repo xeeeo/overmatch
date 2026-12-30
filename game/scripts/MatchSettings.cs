@@ -14,6 +14,7 @@ public sealed class PlayerSlot
 /// <summary>What the skirmish setup screen produces and GameRoot consumes.</summary>
 public sealed class MatchSettings
 {
+    internal Lan.LanLink? Link;
     public string MapId = "plain";
     public int StartingCash = 10000;
     public List<PlayerSlot> Players = new();

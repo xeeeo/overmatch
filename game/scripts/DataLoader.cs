@@ -14,6 +14,16 @@ public static class DataLoader
         return GameRules.Load(files);
     }
 
+    internal static string ContentId()
+    {
+        var files = new List<DataFile>();
+        Walk("res://data", "", files);
+        using var hash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+        foreach (var file in files.OrderBy(f => f.Path, StringComparer.Ordinal))
+            hash.AppendData(System.Text.Encoding.UTF8.GetBytes(file.Path + "\0" + file.Json.Replace("\r\n","\n") + "\0"));
+        return Convert.ToHexString(hash.GetHashAndReset());
+    }
+
     private static void Walk(string absDir, string relDir, List<DataFile> files)
     {
         using var dir = DirAccess.Open(absDir);

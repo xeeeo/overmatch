@@ -7,6 +7,7 @@ public partial class App : Node
 {
     private MainMenu? _menu;
     private GameRoot? _game;
+    private LanLobby? _lobby;
     private string? _smokePath;
     private int _speed = 1;
     private string? _autoDifficulty;
@@ -84,7 +85,13 @@ public partial class App : Node
             StartMatch(s);
         }
         else
+        {
             ShowMenu();
+#if TOOLS
+            if (args.FirstOrDefault(a=>a.StartsWith("--lan-test=")) is {} test)
+                LanTest.Run(this,test["--lan-test=".Length..],args.Contains("--guest"));
+#endif
+        }
     }
 
     /// <summary>`--menu-shot=/path.png` photographs the title screen and the skirmish setup, then quits.</summary>
@@ -103,8 +110,18 @@ public partial class App : Node
         if (_frames == 111) { GD.Print("[Menu] screenshots saved"); GetTree().Quit(); }
     }
 
+    public void OpenLan()
+    {
+        _menu?.QueueFree();
+        _menu = null;
+        _lobby = new LanLobby { App=this, Name="LanLobby" };
+        AddChild(_lobby);
+    }
+
     public void ShowMenu()
     {
+        _lobby?.QueueFree();
+        _lobby = null;
         _game?.QueueFree();
         _game = null;
         UiScaler.InGame = false;
@@ -117,6 +134,8 @@ public partial class App : Node
     {
         _menu?.QueueFree();
         _menu = null;
+        _lobby?.QueueFree();
+        _lobby = null;
         UiScaler.InGame = true;
         UiScaler.Apply(GetWindow());
         _game = new GameRoot { Settings = settings, App = this, Speed = _speed, SmokePath = _smokePath };

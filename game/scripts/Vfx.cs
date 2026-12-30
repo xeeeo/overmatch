@@ -17,6 +17,7 @@ public partial class Vfx : Node3D
         AlbedoColor = new Color(1f, 0.85f, 0.4f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
     };
 
+    public int Viewer { get; set; }
     public RtsCamera? Camera { get; set; }
 
     private void Kick(Vector3 at, float power)
@@ -44,11 +45,11 @@ public partial class Vfx : Node3D
         foreach (var ev in world.Events)
         {
             if (ev switch {
-                WeaponFiredEvent fire => world.Get(fire.SourceId) is not {} source || !world.CanSee(0,source),
-                DiedEvent death => !world.Vision.IsVisible(0,death.Pos),
-                HitEvent hit => !world.Vision.IsVisible(0,hit.Pos),
-                StrikeImpactEvent strike => !world.Vision.IsVisible(0,strike.Pos),
-                AbilityUsedEvent ability => !world.Vision.IsVisible(0,ability.Target),
+                WeaponFiredEvent fire => world.Get(fire.SourceId) is not {} source || !world.CanSee(Viewer,source),
+                DiedEvent death => !world.Vision.IsVisible(Viewer,death.Pos),
+                HitEvent hit => !world.Vision.IsVisible(Viewer,hit.Pos),
+                StrikeImpactEvent strike => !world.Vision.IsVisible(Viewer,strike.Pos),
+                AbilityUsedEvent ability => !world.Vision.IsVisible(Viewer,ability.Target),
                 _ => false
             }) continue;
             switch (ev)
@@ -56,7 +57,7 @@ public partial class Vfx : Node3D
                 case WeaponFiredEvent f:
                     if (world.Get(f.SourceId) is { } src)
                         PuffAt(MapView.ToWorld(src.Pos + Vec2.FromAngle(src.TurretFacing)*Math.Min(1.5f,src.Radius*1.36f), 1.25f), new Color(1f, 0.8f, 0.4f), 0.35f, 0.9f, 0.08f);
-                    if (f.ProjectileId == 0 && world.Vision.IsVisible(0,f.To)) Beam(MapView.ToWorld(f.From, 1.25f), MapView.ToWorld(f.To, 0.9f));
+                    if (f.ProjectileId == 0 && world.Vision.IsVisible(Viewer,f.To)) Beam(MapView.ToWorld(f.From, 1.25f), MapView.ToWorld(f.To, 0.9f));
                     break;
                 case HitEvent h:
                     if (world.Rules.Weapon(h.WeaponId).Splash is { Radius:>1 }) Blast(h.Pos,1.55f);
@@ -250,7 +251,7 @@ public partial class Vfx : Node3D
         var seen = new HashSet<int>();
         foreach (var p in world.Projectiles)
         {
-            if (!world.Vision.IsVisible(0,p.Pos)) continue;
+            if (!world.Vision.IsVisible(Viewer,p.Pos)) continue;
             seen.Add(p.Id);
             if (!_projectiles.TryGetValue(p.Id, out var node))
             {

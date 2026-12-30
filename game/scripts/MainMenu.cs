@@ -106,13 +106,19 @@ public partial class MainMenu : CanvasLayer
         Ui.Text(skirmish, $"Fight up to seven computer commanders on {_maps.Count} battlefields", 31, 42, 480, 24, 16, CommandTheme.Muted);
         Ui.Text(skirmish, "›", 545, 8, 32, 45, 34, CommandTheme.Gold, true);
 
-        var settings = Ui.Button(_page, "", 72, 573, 598, 76, OpenSettings);
-        Ui.Text(settings, "02    SETTINGS", 31, 8, 480, 33, 25, CommandTheme.Text, true);
+        var lan = Ui.Button(_page, "", 72, 573, 598, 76, App.OpenLan);
+        lan.Name = "LanSkirmish";
+        Ui.Text(lan, "02    LAN SKIRMISH", 31, 8, 480, 33, 25, CommandTheme.Text, true);
+        Ui.Text(lan, "Host or join a two-player match on your local network", 31, 42, 500, 24, 16, CommandTheme.Muted);
+        Ui.Text(lan, "›", 545, 8, 32, 45, 34, CommandTheme.Muted, true);
+        lan.Visible = !OS.HasFeature("ios");
+        var settings = Ui.Button(_page, "", 72, lan.Visible ? 665 : 573, 598, 76, OpenSettings);
+        Ui.Text(settings, lan.Visible ? "03    SETTINGS" : "02    SETTINGS", 31, 8, 480, 33, 25, CommandTheme.Text, true);
         Ui.Text(settings, "Display, interface size, sound and keys", 31, 42, 482, 24, 16, CommandTheme.Muted);
         Ui.Text(settings, "›", 545, 8, 32, 45, 34, CommandTheme.Muted, true);
 
-        var quit = Ui.Button(_page, "", 72, 665, 598, 76, () => GetTree().Quit());
-        Ui.Text(quit, "03    STAND DOWN", 31, 8, 480, 33, 25, CommandTheme.Text, true);
+        var quit = Ui.Button(_page, "", 72, 757, 598, 76, () => GetTree().Quit());
+        Ui.Text(quit, "04    STAND DOWN", 31, 8, 480, 33, 25, CommandTheme.Text, true);
         Ui.Text(quit, "Quit to desktop", 31, 42, 482, 24, 16, CommandTheme.Muted);
         Ui.Text(quit, "›", 545, 8, 32, 45, 34, CommandTheme.Muted, true);
 

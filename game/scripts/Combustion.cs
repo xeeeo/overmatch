@@ -82,7 +82,7 @@ public partial class Vfx
             if (c.Source==0) continue;
             if (c.Source<0 && c.Age<c.Life && _wrecks.GetValueOrDefault(-c.Source)>0)
             {
-                c.Node.Visible=world.Vision.IsVisible(0,c.Site);
+                c.Node.Visible=world.Vision.IsVisible(Viewer,c.Site);
                 c.Heat=1-Mathf.SmoothStep(.37f,.86f,c.Age/c.Life);
                 continue;
             }
@@ -109,7 +109,7 @@ public partial class Vfx
         }
 
         bool Damaged(Entity e) => e.Alive && e.HpFraction<.5f && !e.IsInside && !e.UnderConstruction &&
-            !e.IsInfantryLike() && world.CanSee(0,e);
+            !e.IsInfantryLike() && world.CanSee(Viewer,e);
     }
 
     private void AdvanceColumns(float dt)

@@ -11,7 +11,12 @@ public partial class ResultOverlay : CanvasLayer
     private ColorRect _shade = null!;
     private Control _canvas = null!;
     private bool _paused;
-    private bool _ended;
+    private bool _ended, _disconnected;
+    public void Disconnected(string message)
+    {
+        _disconnected=true;
+        ShowResult(false,message);
+    }
     private bool _won;
     private string _detail = "";
 
@@ -38,8 +43,8 @@ public partial class ResultOverlay : CanvasLayer
         var p = Ui.Panel(_canvas, 560, (height - tall) / 2, 480, tall, CommandTheme.Panel, true);
         var accent = !_ended ? CommandTheme.Gold : _won ? CommandTheme.Gold : CommandTheme.Red;
         Ui.Icon(p, Ui.FactionIcon(faction), 205, 30, 70, accent);
-        Ui.Text(p, !_ended ? "OPERATIONS PAUSED" : _won ? "VICTORY" : "DEFEAT", 40, 112, 400, 56, _ended ? 52 : 40, _ended ? accent : CommandTheme.Text, true, HorizontalAlignment.Center);
-        Ui.Text(p, _ended ? _detail : "Stand by for orders, Commander.", 30, 178, 420, 25, 18, CommandTheme.Muted, false, HorizontalAlignment.Center);
+        Ui.Text(p, _disconnected ? "LINK CLOSED" : !_ended ? Root.IsLan ? "LIVE MATCH" : "OPERATIONS PAUSED" : _won ? "VICTORY" : "DEFEAT", 40, 112, 400, 56, _ended ? 52 : 40, _ended ? accent : CommandTheme.Text, true, HorizontalAlignment.Center);
+        Ui.Text(p, _ended ? _detail : Root.IsLan ? "Play continues. Leaving ends the match for both." : "Stand by for orders, Commander.", 30, 178, 420, 25, 18, CommandTheme.Muted, false, HorizontalAlignment.Center);
         var y = 226f;
         if (_ended)
         {
@@ -53,8 +58,8 @@ public partial class ResultOverlay : CanvasLayer
             Ui.Text(p, $"$ {me.TotalEarned:N0}", 305, y + 28, 130, 28, 24, CommandTheme.Gold, true);
             y += 76;
         }
-        Ui.Button(p, _ended ? "KEEP WATCHING" : "RESUME OPERATIONS", 55, y + 12, 370, 52, Close, true, 22);
-        Ui.Button(p, "RETURN TO COMMAND", 55, y + 78, 370, 48, () => Root.App.ShowMenu(), false, 20);
+        Ui.Button(p, _ended ? Root.IsLan ? "VIEW BATTLEFIELD" : "KEEP WATCHING" : "RESUME OPERATIONS", 55, y + 12, 370, 52, Close, true, 22);
+        Ui.Button(p, Root.IsLan && !_ended ? "LEAVE MATCH" : "RETURN TO COMMAND", 55, y + 78, 370, 48, () => Root.App.ShowMenu(), false, 20);
         Ui.Button(p, "SETTINGS", 55, y + 136, 370, 40, () => AddChild(new SettingsPanel()), false, 16);
         if (!GameSettings.Tablet) Ui.Button(p, "QUIT TO DESKTOP", 55, y + 184, 370, 40, () => GetTree().Quit(), false, 16);
         Ui.Text(p, _ended ? Ui.Clock(w.Time) + "  ELAPSED" : GameSettings.Tablet ? "TAP RESUME TO CONTINUE" : "ESC TO RESUME", 40, tall - 40, 400, 22, 12, CommandTheme.Muted, true, HorizontalAlignment.Center);
@@ -72,7 +77,7 @@ public partial class ResultOverlay : CanvasLayer
     public void TogglePause()
     {
         if (_shade.Visible) { Close(); return; }
-        if (!_ended) { _paused = true; Root.Paused = true; }
+        if (!_ended && !Root.IsLan) { _paused = true; Root.Paused = true; }
         _shade.Visible = true;
         Build();
     }

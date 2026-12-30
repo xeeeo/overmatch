@@ -86,7 +86,7 @@ public partial class PlacementController : Node3D
         if (_def is null) return;
         UpdateGhost(screen);
         if (!_valid) return;
-        Root.World.Submit(new BuildCommand(Root.LocalPlayer, _builderId, _def.Id, _cellX, _cellY));
+        Root.Submit(new BuildCommand(Root.LocalPlayer, _builderId, _def.Id, _cellX, _cellY));
         if (!repeat) Cancel();
     }
 

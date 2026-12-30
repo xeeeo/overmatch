@@ -208,3 +208,7 @@ Kept the experiment out of the shipping game. See [network design and reproducti
 ## LAN transport and player views
 
 Added an isolated, invitation-based TCP link using SslStream, per-session certificates, bounded queues and a private IPv4 bind address. Added a filtered presentation snapshot and separate World replica that rejects Step and Submit. Preserved the original simulation command types with an explicit wire allowlist and slot checks. A two-peer loopback test refused mismatched content, admitted the next guest, and exchanged a command and a snapshot with a rejection event. All 144 Release tests passed. At this point the connection is independent of the game UI.
+
+### Desktop lobby and match integration
+
+Connected the title screen, private invitation, battlefield schematic, faction selectors and ready state to the LAN link. A readiness reset in the first paired test required waiting for the guest's actual acknowledged selection. The next run deployed two human slots without AI. Two separate Forward+ processes connected on loopback, selected their respective HQs, queued and cancelled builders for a full refund, selected and moved their own builders, placed a Power Plant and a Reactor, checked build progress, left the menu open while time advanced, and tested host departure. The guest reached the link-closed overlay. Both processes exited successfully with 34 host and 32 guest pass markers, including final completion markers. The host owns the only ticking World. Both clients render seat-specific projections.

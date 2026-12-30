@@ -136,7 +136,7 @@ public partial class Hud : CanvasLayer
         var map = Root.World.MapDef;
         var plate = Ui.Panel(_canvas, 20, 80, 300, 62, new Color("111a1bdd"));
         Ui.Text(plate, map.Id == "broken_crossing" ? "BROKEN CROSSING (2)" : map.Name.ToUpperInvariant(), 16, 6, 270, 27, 24, CommandTheme.Text, true);
-        Ui.Text(plate, $"SKIRMISH  /  {Root.World.PlayerCount} COMMANDERS  /  {Root.Speed}X", 16, 36, 270, 18, 12, CommandTheme.Muted, true);
+        Ui.Text(plate, Root.IsLan ? $"LAN  /  PLAYER {Root.LocalPlayer+1}  /  LIVE" : $"SKIRMISH  /  {Root.World.PlayerCount} COMMANDERS  /  {Root.Speed}X", 16, 36, 270, 18, 12, CommandTheme.Muted, true);
 
         if (GameSettings.Tablet)
         {
@@ -433,17 +433,17 @@ if (mine && s.Building is { Trickle: { } tr } sb && !s.UnderConstruction)
         }
         if (s.IsBuilding)
         {
-            if (s.UnderConstruction) Mini("sell", "CANCEL", () => w.Submit(new SellCommand(me, s.Id)), "Cancel construction for a full refund.");
-            else if (s.Def.Cost > 0) Mini("sell", "SELL", () => w.Submit(new SellCommand(me, s.Id)), $"Sell this building for ${s.Def.Cost / 2}.");
+            if (s.UnderConstruction) Mini("sell", "CANCEL", () => Root.Submit(new SellCommand(me, s.Id)), "Cancel construction for a full refund.");
+            else if (s.Def.Cost > 0) Mini("sell", "SELL", () => Root.Submit(new SellCommand(me, s.Id)), $"Sell this building for ${s.Def.Cost / 2}.");
             Mini("rally", "RALLY", () => Say(GameSettings.Tablet ? "Tap ground to set the rally point" : "Right-click the ground to set the rally point"), "With this building selected, right-click the ground to set where new units gather.");
         }
         else
         {
-            Mini("stop", "STOP", () => w.Submit(new StopCommand(me, Sel())), "Halt and drop current orders. Hotkey S.");
+            Mini("stop", "STOP", () => Root.Submit(new StopCommand(me, Sel())), "Halt and drop current orders. Hotkey S.");
             if (s.HasWeapons) Mini("attack", "A-MOVE", () => Root.Selection.ArmAttackMove(), "Attack-move: advance and fight anything on the way. Hotkey A, then click.");
             if (s.Unit is { IsAir: true } && !s.Def.Tags.Contains("drone"))
-                Mini("repair", "TO BASE", () => w.Submit(new ReturnToBaseCommand(me, Sel())), "Fly to the nearest airfield. Aircraft holding over an airfield are repaired, and jets rearm. Right-clicking an airfield does the same.");
-            if (s.Passengers.Count > 0 || (s.Def.GarrisonSlots > 0 && !s.Def.IsInfantry)) Mini("rally", "UNLOAD", () => w.Submit(new UngarrisonCommand(me, s.Id)), "Passengers out.");
+                Mini("repair", "TO BASE", () => Root.Submit(new ReturnToBaseCommand(me, Sel())), "Fly to the nearest airfield. Aircraft holding over an airfield are repaired, and jets rearm. Right-clicking an airfield does the same.");
+            if (s.Passengers.Count > 0 || (s.Def.GarrisonSlots > 0 && !s.Def.IsInfantry)) Mini("rally", "UNLOAD", () => Root.Submit(new UngarrisonCommand(me, s.Id)), "Passengers out.");
         }
     }
 
@@ -501,18 +501,18 @@ if (mine && s.Building is { Trickle: { } tr } sb && !s.UnderConstruction)
         {
             var u = w.Rules.Unit(uid);
             cards.Add(new Card("unit:" + uid, u.Name, () => $"$ {(int)(u.Cost * player.DiscountMult):N0}", () => player.Cash >= u.Cost * player.DiscountMult,
-                () => !w.HasPrereqs(me, u.Prereqs, out _), Describe(u), () => w.Submit(new ProduceCommand(me, e.Id, uid)), u.Model, null));
+                () => !w.HasPrereqs(me, u.Prereqs, out _), Describe(u), () => Root.Submit(new ProduceCommand(me, e.Id, uid)), u.Model, null));
         }
         foreach (var upid in b.Upgrades)
         {
             var up = w.Rules.Upgrade(upid);
             var info = $"{up.Name}   ${up.Cost}   {up.Time:0}s\n{up.Description}" + (up.Prereqs.Count > 0 ? "\nRequires: " + string.Join(", ", up.Prereqs.Select(NameOf)) : "");
             cards.Add(new Card("up:" + upid, up.Name, () => player.Has(upid) ? "RESEARCHED" : $"$ {up.Cost:N0}", () => !player.Has(upid) && player.Cash >= up.Cost,
-                () => !player.Has(upid) && !w.HasPrereqs(me, up.Prereqs, out _), info, () => w.Submit(new ProduceCommand(me, e.Id, upid)), null, "research"));
+                () => !player.Has(upid) && !w.HasPrereqs(me, up.Prereqs, out _), info, () => Root.Submit(new ProduceCommand(me, e.Id, upid)), null, "research"));
         }
         if (e.Def.GarrisonSlots > 0)
             cards.Add(new Card("evacuate", "Evacuate", () => $"{(b.TunnelHub ? player.TunnelPool.Count : e.Passengers.Count)} INSIDE", () => (b.TunnelHub ? player.TunnelPool.Count : e.Passengers.Count) > 0,
-                () => false, b.TunnelHub ? "Everyone in the tunnel network comes out here." : "Everyone out.", () => w.Submit(new UngarrisonCommand(me, e.Id)), null, "rally"));
+                () => false, b.TunnelHub ? "Everyone in the tunnel network comes out here." : "Everyone out.", () => Root.Submit(new UngarrisonCommand(me, e.Id)), null, "rally"));
         if (b.Superweapon is { } sw)
             cards.Add(new Card("sw", sw.Name, () => e.SuperweaponCharge >= sw.ChargeTime ? "READY — FIRE" : "CHARGING  " + Ui.Clock(sw.ChargeTime - e.SuperweaponCharge),
                 () => e.SuperweaponCharge >= sw.ChargeTime, () => false, $"{sw.Name}: click, then pick a target anywhere on the map.",
@@ -536,7 +536,7 @@ if (mine && s.Building is { Trickle: { } tr } sb && !s.UnderConstruction)
             }
         if (e.IsHarvester)
             cards.Add(new Card("harvest", "Harvest", () => "NEAREST PILE", () => true, () => false, "Go to the nearest supply pile. Right-click a pile to choose one.",
-                () => w.Submit(new HarvestCommand(me, Sel(), 0)), null, "supply"));
+                () => Root.Submit(new HarvestCommand(me, Sel(), 0)), null, "supply"));
         for (var i = 0; i < e.Def.Abilities.Count; i++)
         {
             var ab = e.Def.Abilities[i];
@@ -546,7 +546,7 @@ if (mine && s.Building is { Trickle: { } tr } sb && !s.UnderConstruction)
                 () => e.AbilityCooldowns.Length > idx && e.AbilityCooldowns[idx] <= 0f, () => false, ab.Description,
                 () =>
                 {
-                    if (ab.Target == "none") w.Submit(new AbilityCommand(me, Sel(), ab.Id, Vec2.Zero, 0));
+                    if (ab.Target == "none") Root.Submit(new AbilityCommand(me, Sel(), ab.Id, Vec2.Zero, 0));
                     else Root.Selection.Arm(new SelectionController.Pending("ability", ab.Id, 0, ab.Name, ab.Target is "unit" or "building"));
                 }, null, icon));
         }
@@ -623,7 +623,7 @@ if (mine && s.Building is { Trickle: { } tr } sb && !s.UnderConstruction)
         {
             var index = i;
             var it = items[i];
-            var b = Ui.Button(_queue, "", 16 + i * 59, 142, 53, 53, () => w.Submit(new CancelProduceCommand(Root.LocalPlayer, building.Id, index)));
+            var b = Ui.Button(_queue, "", 16 + i * 59, 142, 53, 53, () => Root.Submit(new CancelProduceCommand(Root.LocalPlayer, building.Id, index)));
             if (it.IsUpgrade) Ui.Icon(b, "research", 11, 10, 31, CommandTheme.Gold);
             else Ui.Picture(b, _portraits.Get(w.Rules.Unit(it.Id).Model, Root.LocalColour), 2, 2, 49, 46);
             Ui.Text(b, (i + 1).ToString(), 4, 2, 18, 15, 11, CommandTheme.Gold, true);
@@ -661,8 +661,8 @@ if (mine && s.Building is { Trickle: { } tr } sb && !s.UnderConstruction)
             var b = Ui.Button(_powers, "", 16, y, 228, 44, () =>
             {
                 Root.Audio.PlayUi("click");
-                if (!owned) w.Submit(new BuyPowerCommand(Root.LocalPlayer, pid));
-                else if (def.Target == "none") w.Submit(new UsePowerCommand(Root.LocalPlayer, pid, Vec2.Zero));
+                if (!owned) Root.Submit(new BuyPowerCommand(Root.LocalPlayer, pid));
+                else if (def.Target == "none") Root.Submit(new UsePowerCommand(Root.LocalPlayer, pid, Vec2.Zero));
                 else Root.Selection.Arm(new SelectionController.Pending("power", pid, 0, def.Name, false));
             });
             var glyph = Ui.Icon(b, icon, 9, 7, 29, CommandTheme.Muted);
