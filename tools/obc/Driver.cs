@@ -22,6 +22,7 @@ internal sealed class Driver(Manifest config, string output)
     int index, frame;
     bool closed;
     Shot? pending;
+    Task screenshot=Task.CompletedTask;
     public bool WaitingForDraw => pending!=null || closed;
     GameRoot root = null!;
     World World => root.World;
@@ -179,10 +180,18 @@ internal sealed class Driver(Manifest config, string output)
             if (pending is {} shot)
             {
                 if (tick!=shot.Tick) throw new InvalidOperationException($"Missed {shot.Id} at tick {shot.Tick}");
-                using var image = root.GetViewport().GetTexture().GetImage();
-                if (image.SavePng(Path.Combine(output,"shots",shot.Id+".png")) != Error.Ok) throw new IOException("PNG write failed");
+                // Copy the exact post-draw image here. Compress only the detached image
+                // off thread and keep at most one checkpoint in flight.
+                screenshot.GetAwaiter().GetResult();
+                var image = root.GetViewport().GetTexture().GetImage();
                 photos.Add(new {shot.Id, planned=shot.Tick, actual=tick, transform=root.Camera.Camera.GlobalTransform.ToString(),
                     zoom=root.Camera.Camera.Position.Length(),width=image.GetWidth(),height=image.GetHeight()});
+                var path=Path.Combine(output,"shots",shot.Id+".png");
+                screenshot=Task.Run(() =>
+                {
+                    using (image)
+                        if (image.SavePng(path)!=Error.Ok) throw new IOException($"PNG write failed: {path}");
+                });
                 pending = null;
             }
             if (tick >= config.DurationSimSeconds*World.TicksPerSecond)
@@ -202,6 +211,8 @@ internal sealed class Driver(Manifest config, string output)
         closed = true;
         if (elapsed.IsRunning) RenderingServer.FramePostDraw -= Drawn;
         elapsed.Stop();
+        try { screenshot.GetAwaiter().GetResult(); }
+        catch (Exception e) { GD.PushError(e.ToString()); error=e.Message; status="fail"; }
         void Save(string file,string data) => File.WriteAllText(Path.Combine(output,file),data);
         try
         {
