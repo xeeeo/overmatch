@@ -228,3 +228,9 @@ See [LAN setup and test commands](LAN.md). Physical two-computer play, Windows e
 ### iPad LAN guest
 
 Enabled LAN Skirmish in the tablet menu with a dedicated join screen and an explicit Paste action. A development launch can supply a one-time invitation through the process environment. The player confirms Join. Added the local network usage description to the iPad project generator and retained the existing desktop authority, packet format and touch controls. Desktop compile passed with no warnings. Xcode sees a paired iPad over USB with Developer Mode and a matching existing profile.
+
+### Wired launch and first device diagnosis
+
+Built fa8aaa5 for ARM64. The existing wildcard profile is Xcode-managed, so automatic local signing succeeded after manual selection failed. Verified the signature, installed via USB and confirmed the invitation appeared on a physical iPad Pro. The first Wi-Fi attempt timed out. Added explicit IPv4 sockets, separate connection and verification deadlines, visible connection phases and tablet interface addresses.
+
+Added the paired launch helper and tablet test mode. The initial two-window capture stalled while obscured. Forced drawing and locating the real production and refund buttons fixed occlusion and resizing assumptions. The headless paired test with tablet gestures passed both seats, including host departure. All 147 Release tests passed.

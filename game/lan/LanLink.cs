@@ -20,6 +20,8 @@ internal sealed class LanLink : IDisposable
     private readonly Task _worker;
     private volatile string? _error, _invite;
     private volatile bool _connected;
+    private volatile string _phase="Connecting to host…";
+    internal string Phase => _phase;
     internal string? Error => _error;
     internal string? Invite => _invite;
     internal bool Connected => _connected;
@@ -48,6 +50,7 @@ internal sealed class LanLink : IDisposable
     internal LanLink(bool host, string addressOrInvite, string content)
     {
         Host=host;
+        if (host) _phase="Waiting for a guest…";
         _content=content;
         _worker=Task.Run(async () =>
         {
@@ -61,9 +64,15 @@ internal sealed class LanLink : IDisposable
                 if (!_stop.IsCancellationRequested)
                     Fail(e switch
                     {
-                        OperationCanceledException => "Connection timed out.",
+                        OperationCanceledException when _connected => "Lost contact with the other player.",
+                        OperationCanceledException when Host => "Invitation expired. Create a new lobby.",
+                        OperationCanceledException => _phase+" Timed out.",
+                        SocketException { SocketErrorCode: SocketError.ConnectionRefused } =>
+                            "Lobby closed. Ask the host for a new invitation.",
+                        SocketException { SocketErrorCode: SocketError.AccessDenied } =>
+                            "Access denied. Allow Local Network for Overmatch.",
                         System.Security.Authentication.AuthenticationException => "Host verification failed. Check the invitation.",
-                        SocketException => "Cannot reach the other player. Check the address and firewall.",
+                        SocketException se => "Cannot reach the other player ("+se.SocketErrorCode+").",
                         FormatException => "Paste the complete invitation from the host.",
                         InvalidDataException => "Incompatible or invalid match data.",
                         IOException => "The other player disconnected.",
@@ -92,6 +101,7 @@ internal sealed class LanLink : IDisposable
         {
             using var peer=await listener.AcceptTcpClientAsync(expiry.Token);
             if (peer.Client.RemoteEndPoint is not IPEndPoint remote || !Local(remote.Address)) continue;
+            _phase="Guest reached the host. Checking invitation…";
             peer.NoDelay=true;
             using var stream=new SslStream(peer.GetStream());
             using var timeout=CancellationTokenSource.CreateLinkedTokenSource(expiry.Token);
@@ -109,7 +119,11 @@ internal sealed class LanLink : IDisposable
                 }
                 await Write(stream,new("accepted"),timeout.Token);
             }
-            catch (Exception) when (!expiry.IsCancellationRequested) { continue; }
+            catch (Exception) when (!expiry.IsCancellationRequested)
+            {
+                _phase="Guest handshake failed. Waiting for a retry…";
+                continue;
+            }
             listener.Stop();
             _invite=null;
             await Pump(stream,token);
@@ -123,13 +137,17 @@ internal sealed class LanLink : IDisposable
         if (parts.Length!=3 || !IPEndPoint.TryParse(parts[0],out var endpoint) ||
             !Local(endpoint.Address) || endpoint.Port<1024 || parts[1].Length!=16 || parts[2].Length!=16 ||
             !parts[1].All(Uri.IsHexDigit) || !parts[2].All(Uri.IsHexDigit)) throw new FormatException();
-        using var peer=new TcpClient { NoDelay=true };
+        using var peer=new TcpClient(AddressFamily.InterNetwork) { NoDelay=true };
+        _phase="Contacting "+endpoint.Address+"…";
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromSeconds(10));
         await peer.ConnectAsync(endpoint,timeout.Token);
+        _phase="Verifying host certificate…";
+        timeout.CancelAfter(TimeSpan.FromSeconds(10));
         using var stream=new SslStream(peer.GetStream(),false,
             (_,cert,_,_)=>cert!=null && Fingerprint(cert)==parts[1]);
         await stream.AuthenticateAsClientAsync(new SslClientAuthenticationOptions { TargetHost="overmatch.lan" },timeout.Token);
+        _phase="Checking game version and data…";
         await Write(stream,new("join",parts[2]),timeout.Token);
         await Write(stream,new("build",_content,LanProtocol.Version),timeout.Token);
         var response=await Receive(stream,4096,timeout.Token);
@@ -139,6 +157,7 @@ internal sealed class LanLink : IDisposable
 
     private async Task Pump(SslStream stream, CancellationToken token)
     {
+        _phase="Connected";
         _connected=true;
         using var linked=CancellationTokenSource.CreateLinkedTokenSource(token);
         async Task ReadLoop()

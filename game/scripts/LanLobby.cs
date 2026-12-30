@@ -22,6 +22,7 @@ public partial class LanLobby : CanvasLayer
     private string _content = "";
     private bool _joined, _leaving;
     private Label _status = null!;
+    private string _shownPhase = "";
     private LineEdit _invite = null!;
     private Button _copy = null!;
 
@@ -45,6 +46,7 @@ public partial class LanLobby : CanvasLayer
     private void Header(string title,string lead)
     {
         Ui.Clear(_page);
+        _shownPhase="";
         Ui.Text(_page,"OVERMATCH    /    LOCAL NETWORK",64,17,670,24,17,Gold,true);
         Ui.Text(_page,"PRIVATE SKIRMISH    /    2 PLAYERS",1020,17,515,24,17,Muted,true,HorizontalAlignment.Right);
         Ui.Text(_page,title,64,88,1200,78,62,Text,true);
@@ -108,7 +110,12 @@ public partial class LanLobby : CanvasLayer
         var panel=Ui.Panel(_page,194,229,1212,465,CommandTheme.Panel,true);
         Ui.Text(panel,"JOIN A MATCH",40,26,1100,49,35,Gold,true);
         Ui.Text(panel,"On the Mac or PC, create a lobby and copy the invitation. Use the same local network.",40,90,1132,42,22,Muted);
-        Ui.Text(panel,"HOST INVITATION",40,164,850,30,19,Blue,true);
+        Ui.Text(panel,"HOST INVITATION",40,164,350,30,19,Blue,true);
+        var addresses=IP.GetLocalAddresses()
+            .Where(a=>System.Net.IPAddress.TryParse(a,out var ip) && LanLink.Local(ip) && !System.Net.IPAddress.IsLoopback(ip));
+        var local=string.Join("   /   ",addresses);
+        Ui.Text(panel,local.Length>0 ? "This device    "+local : "No local IPv4 address. Check Wi-Fi.",
+            400,164,772,30,18,Muted,false,HorizontalAlignment.Right);
         var field=Entry(panel,"Invitation",40,201,936);
         field.Text=Invitation;
         field.PlaceholderText="Paste or enter the complete invitation";
@@ -232,6 +239,7 @@ public partial class LanLobby : CanvasLayer
             Entrance(error);
             return;
         }
+        if (!_joined && _shownPhase!=_link.Phase) _status.Text=_shownPhase=_link.Phase;
         if (_link.Host && !_joined)
         {
             if (!_link.Connected) { if (_copy.Disabled && _link.Invite!=null) UpdateInvite(); return; }

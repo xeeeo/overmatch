@@ -10,6 +10,8 @@ internal static class LanTest
     {
         var tree=app.GetTree();
         var vp=app.GetViewport();
+        bool headless=DisplayServer.GetName()=="headless";
+        GameSettings.EdgeScroll=false;
         bool alternate=OS.GetCmdlineUserArgs().Contains("--lan-alt");
         bool localInterface=OS.GetCmdlineUserArgs().Contains("--lan-interface");
         var role=guest?"guest":"host";
@@ -35,12 +37,23 @@ internal static class LanTest
             foreach (bool down in new[]{true,false})
                 vp.PushInput(new InputEventMouseButton { Position=at,GlobalPosition=at,ButtonIndex=button,Pressed=down },true);
         }
+        void FieldOrder(Vector2 at, MouseButton button=MouseButton.Left)
+        {
+            if (!GameSettings.Tablet) { Mouse(at,button); return; }
+            foreach (bool down in new[]{true,false})
+                vp.PushInput(new InputEventScreenTouch { Index=0,Position=at,Pressed=down },true);
+        }
         Overmatch.Game.Lan.Room Room()=>Find<LanLobby>("LanLobby")!.Current;
         void Press(string name)
         {
             var button=Find<Button>(name)!;
             Check(!button.Disabled,name+" enabled");
-            Mouse(button.GetGlobalRect().GetCenter());
+            Activate(button);
+        }
+        void Activate(Button button)
+        {
+            if (headless) button.EmitSignal(Button.SignalName.Pressed);
+            else Mouse(button.GetGlobalRect().GetCenter());
         }
         void Pick(string name,int index)
         {
@@ -57,7 +70,8 @@ internal static class LanTest
         {
             await Frames(4);
             if (DisplayServer.GetName()=="headless") return;
-            await app.ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
+            // A completely obscured second window can stop emitting FramePostDraw on macOS.
+            RenderingServer.ForceDraw(false);
             using var image=vp.GetTexture().GetImage();
             Check(image.SavePng(FileName(name+".png"))==Error.Ok,name);
         }
@@ -100,6 +114,11 @@ internal static class LanTest
             }
             else
             {
+                if (GameSettings.Tablet)
+                {
+                    Check(Find<Button>("Paste")!=null && Find<Button>("Create")==null,"tablet guest controls");
+                    await Shot("join");
+                }
                 await Wait(()=>File.Exists(invite),"invitation");
                 Find<LineEdit>("Invitation")!.Text=File.ReadAllText(invite);
                 Press("Join");
@@ -115,6 +134,7 @@ internal static class LanTest
                 await Wait(()=>Find<Button>("Ready")?.Text=="CANCEL READY","guest ready");
                 await Wait(()=>Find<Button>("Ready")?.Text=="READY","guest reset");
                 await Wait(()=>Room().Revision==7,"map confirmed");
+                if (GameSettings.Tablet) await Shot("lobby");
                 Press("Ready");
             }
             await Wait(()=>app.GetChildren().OfType<GameRoot>().Any(g=>g.World.Tick>=4),"first ticks");
@@ -127,28 +147,31 @@ internal static class LanTest
             Vector2 At(Vec2 pos,float height=0)=>game.Camera.Camera.UnprojectPosition(MapView.ToWorld(pos,height));
             var hq=w.Entities.Single(e=>e.Owner==me && e.IsBuilding);
             var builder=w.Entities.Single(e=>e.Owner==me && e.IsBuilder);
-            Mouse(At(hq.Pos,1));
+            FieldOrder(At(hq.Pos,1));
             await Frames();
             Check(game.Selection.Selected.Contains(hq.Id),"select own HQ");
-            Mouse(new(660,game.Hud.ConsoleTopScreenY+79));
+            var production=game.Hud.FindChildren("*","Label",true,false).OfType<Label>()
+                .Single(n=>n.Text=="PRODUCTION").GetParent();
+            Activate(production.GetChildren().OfType<Button>().First());
             await Wait(()=>hq.Queue?.Items.Count==1,"queue builder");
             await Shot("production");
-            Mouse(new(1294,game.Hud.ConsoleTopScreenY+180));
+            Activate(game.Hud.FindChildren("*","Button",true,false).OfType<Button>()
+                .Single(b=>b.TooltipText.EndsWith("(refund)")));
             await Wait(()=>hq.Queue?.Items.Count==0 && w.Player(me).Cash==10000,"cancel and refund");
-            Mouse(At(builder.Pos,.7f));
+            FieldOrder(At(builder.Pos,.7f));
             await Frames();
             Check(game.Selection.Selected.Contains(builder.Id),"select own builder");
             var destination=At(alternate?new Vec2(guest?73:23,guest?79:18):new Vec2(builder.Pos.X,52));
             Check(!game.Hud.IsMouseOverBar(destination),"move destination on battlefield");
-            Mouse(destination,MouseButton.Right);
+            FieldOrder(destination,MouseButton.Right);
             await Wait(()=>builder.IsMoving,"move order");
             var title=alternate?(guest?"Power Plant":"Safehouse"):(guest?"Reactor":"Power Plant");
             var card=game.Hud.FindChildren("*","Label",true,false).OfType<Label>().Single(n=>n.Text==title);
-            Mouse(card.GetGlobalRect().GetCenter());
+            Activate(card.GetParent<Button>());
             Check(game.Placement.Active,"construction card");
             var site=alternate ? new Vec2(guest?73.5f:22.5f,guest?76.5f:20.5f) : new Vec2(guest?105.5f:22.5f,51.5f);
             Check(!game.Hud.IsMouseOverBar(At(site)),"site on battlefield");
-            Mouse(At(site));
+            FieldOrder(At(site));
             await Wait(()=>w.Entities.Any(e=>e.Owner==me && e.UnderConstruction),"foundation");
             await Wait(()=>w.Entities.Any(e=>e.Owner==me && e.BuildProgress>.04f),"construction progresses");
             await Shot("building");
