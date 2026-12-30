@@ -23,7 +23,7 @@ public partial class Vfx
         public bool Ground;
     }
 
-    private void PuffAt(Vector3 at, Color color,float start,float end,float life,bool ground=false)
+    private void PuffAt(Vector3 at, Color color,float start,float end,float life,bool ground=false,Vector3? drift=null)
     {
         var p = _puffs.Find(f=>!f.Node.Visible && f.Ground==ground);
         if (p==null)
@@ -52,7 +52,7 @@ public partial class Vfx
         p.Age=0;
         p.Lifetime=life;
         p.Node.Scale=Vector3.One*start;
-        p.Drift=ground?Vector3.Zero:new Vector3(.61f,1.22f+.8f*_cosmetic.NextSingle(),.06f);
+        p.Drift=drift??(ground?Vector3.Zero:new Vector3(.61f,1.22f+.8f*_cosmetic.NextSingle(),.06f));
         p.Mat.SetShaderParameter("seed",_cosmetic.NextSingle()*32f);
         p.Mat.SetShaderParameter("tint",color);
         p.Mat.SetShaderParameter("age",0f);

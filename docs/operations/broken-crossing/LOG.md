@@ -363,3 +363,9 @@ Vehicles now form two files on straight water-bounded road decks, slow before co
 Run `dotnet test sim.tests -c Release --filter FullyQualifiedName~TrafficTests`. All 18 traffic cases passed, including two-way heavy tanks, parked obstructions, foot traffic and four 12-Bulwark crossings. The full suite passed 169 tests. The narrow-deck maximum centre offset dropped from 2.69 to 1.30 cells. The tradeoff is clearance at ticks 179–210 versus 136–137 previously, measured from issuing the formation order until all centres pass the far bank by one cell. The detector covers straight orthogonal spans with water on both sides. Irregular crossings use ordinary flow fields.
 
 Append `--convoy` after `--motion-study` in the movie command above to replay the 14-second attack. This combat fixture is separate from the unobstructed clearance tests.
+
+### 30 December · Muzzle position and shell flight
+
+Bulwark, Vanguard and Colossus flashes use the model bore and turret pivot. A bounded cache carries the offset from an observed launch into the visible projectile segment and fades it to zero by impact. Aim, timing, damage and visibility stay with the simulation. Heavy muzzle gases now move downrange and out from the brake, impact sparks start above the hull and a pooled light picks up the wet road.
+
+Compared a further two 280-tick convoy movies. The first pass had a white streak when opposing shells passed. Shortened and warmed their tails in the second pass. Both took one blue casualty versus none in the earlier three-abreast attack, reflecting the different engagement after lane formation. The before and after footage is in ipad-lan/traffic/Convoy.mp4.

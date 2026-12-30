@@ -53,6 +53,26 @@ public partial class Vfx
         _impulses.Add(new(kind,at,direction,size,life,_cosmetic.NextSingle()*6.28f));
     }
 
+    // Keep only visual offsets for observed launches. A shot emerging from fog
+    // has no entry and travels strictly along its visible, replicated segment.
+    private readonly (int Id,Vector3 Offset)[] _launches=new (int,Vector3)[256];
+
+    private static Vector3 Muzzle(Entity source,WeaponFiredEvent shot,Vector3 fallback)
+    {
+        // Local bore coordinates in the authored turret, including the dressed hull scale.
+        var (pivot,reach,height,side)=shot.WeaponId switch
+        {
+            "bulwark_cannon" => (-.15f*.81f,1.657f*.81f,1.235f*.91f,0f),
+            "vanguard_cannon" => (-.15f,1.744f,1.08f,0f),
+            "colossus_twin" => (-.15f,2.544f,1.08f,shot.ProjectileId%2==0?.22f:-.22f),
+            _ => (0f,0f,0f,0f)
+        };
+        if (reach==0 || (shot.From-shot.To).Length<=reach) return fallback;
+        var hull=MapView.ToWorld(Vec2.FromAngle(source.Facing));
+        var gun=MapView.ToWorld(Vec2.FromAngle(source.TurretFacing));
+        return MapView.ToWorld(shot.From,height)+hull*pivot+gun*reach+gun.Cross(Vector3.Up)*side;
+    }
+
     private void FireRound(World world,WeaponFiredEvent f)
     {
         if (world.Get(f.SourceId) is not {} src) return;
@@ -67,22 +87,33 @@ public partial class Vfx
         var aim=(target-start).Normalized();
         if (aim.LengthSquared()<.5f) return;
         var at=start+aim*Math.Min(start.DistanceTo(target)*.45f,Mathf.Clamp(src.Radius*1.65f,.68f,1.95f));
+        at=Muzzle(src,f,at);
+        aim=(target-at).Normalized();
+        if (f.ProjectileId>0 && world.Vision.IsVisible(Viewer,f.To))
+            _launches[f.ProjectileId%_launches.Length]=(f.ProjectileId,at-MapView.ToWorld(f.From,1.2f));
         if (weapon.DamageType=="toxin")
         {
             PuffAt(at,new Color("91bd56",.63f),.4f,1.3f,.55f);
             return;
         }
-        float size=rifle?.73f:rocket?1.14f:1.92f;
-        Emit(Kind.Flash,at+aim*(size*.15f),aim,size,rifle?.074f:.127f);
+        bool cannon=weapon.DamageType=="armour_piercing" && !rocket;
+        float size=rifle?.68f:rocket?1.14f:cannon?2.03f:1.32f;
+        Emit(Kind.Flash,at+aim*(size*.23f),aim,size,rifle?.064f:.104f);
         if (!rifle)
         {
-            PuffAt(at+aim*.24f,new Color("9a9587",.48f),.34f,rocket?1.6f:2.3f,.57f);
-            if (!rocket)
+            PuffAt(at+aim*.18f,new Color("bcb8a9",.62f),.34f,cannon?2.25f:1.44f,cannon?.86f:.48f,
+                drift:aim*1.45f+Vector3.Up*.78f+Vector3.Right*.37f);
+            if (cannon)
             {
                 Illuminate(at);
                 Vector3 side=Vector3.Up.Cross(aim);
                 for (int sign=-1;sign<=1;sign+=2)
-                    Emit(Kind.Flash,at+side*(sign*.23f),side*sign,.9f,.09f);
+                {
+                    var jet=(side*sign-aim*.22f).Normalized();
+                    Emit(Kind.Flash,at+jet*.37f,jet,1.03f,.069f);
+                    if (!Low) PuffAt(at+jet*.23f,new Color("b5ad98",.44f),.19f,1.55f,.52f,
+                        drift:jet*2.52f+Vector3.Up*.46f);
+                }
             }
         }
         if (f.ProjectileId==0 && world.Vision.IsVisible(Viewer,f.To))
@@ -94,17 +125,23 @@ public partial class Vfx
         var weapon=world.Rules.Weapon(hit.WeaponId);
         bool light=weapon.DamageType is "small_arms" or "sniper";
         var victim=world.Get(hit.TargetId);
-        var at=MapView.ToWorld(hit.Pos,victim?.Unit?.FlightHeight is >0 ? victim.Unit.FlightHeight : .81f);
+        float height=victim?.Unit?.FlightHeight is >0 ? victim.Unit.FlightHeight :
+            victim==null?.23f:victim.Def.IsInfantry?.82f:victim.IsBuilding?1.76f:1.27f;
+        var at=MapView.ToWorld(hit.Pos,height);
         if (weapon.Splash is { Radius:>1 }) Blast(hit.Pos,1.55f);
         if (weapon.DamageType=="toxin") return;
-        Emit(Kind.Flash,at,Vector3.Right,light?.42f:1.58f,light?.079f:.15f);
-        if (!light) PuffAt(at,new Color("655846",.61f),.3f,1.47f,.46f);
+        Emit(Kind.Flash,at,Vector3.Up,light?.48f:2.12f,light?.064f:.122f);
+        if (!light)
+        {
+            Illuminate(at);
+            PuffAt(at,new Color("695c51",.76f),.42f,2.26f,.79f);
+        }
         for (int i=0;i<(light?2:Low?5:9);i++)
         {
             float angle=_cosmetic.NextSingle()*Mathf.Tau;
-            var launch=new Vector3(Mathf.Cos(angle),.25f+_cosmetic.NextSingle(),Mathf.Sin(angle));
-            Emit(Kind.Spark,at,launch*((light?2:4)+_cosmetic.NextSingle()*2),light?.16f:.31f,
-                (light?.12f:.28f)+.09f*_cosmetic.NextSingle());
+            var launch=new Vector3(Mathf.Cos(angle),.14f+_cosmetic.NextSingle()*.88f,Mathf.Sin(angle));
+            Emit(Kind.Spark,at,launch*((light?2:4.5f)+_cosmetic.NextSingle()*3),light?.21f:.43f,
+                (light?.14f:.34f)+.11f*_cosmetic.NextSingle());
         }
     }
 
@@ -135,9 +172,16 @@ public partial class Vfx
             bool motor=shot.Homing || shot.Weapon.Id.EndsWith("_rockets");
             float u=Mathf.Clamp(shot.Progress+(shot.Pos-shot.PrevPos).Length*alpha/Math.Max(.01f,shot.TotalDistance),0,1);
             var at=MapView.ToWorld(pos,1.2f+(arc?Mathf.Sin(u*Mathf.Pi)*shot.TotalDistance*.15f:0));
+            var launch=_launches[shot.Id%_launches.Length];
+            if (launch.Id==shot.Id)
+            {
+                var adjusted=at+launch.Offset*(1-u);
+                if (world.Vision.IsVisible(Viewer,new Vec2(adjusted.X,-adjusted.Z))) at=adjusted;
+            }
             var dir=(shot.Aim-shot.Pos).Normalized;
             var axis=new Vector3(dir.X,arc?.47f*Mathf.Cos(u*Mathf.Pi):0,-dir.Y).Normalized();
-            DrawRound(at-axis*.37f,axis*(motor?1.21f:1.42f),motor?.45f:.32f,new Color(0,0,0,1));
+            float length=Math.Min(motor?1.21f:1.68f,.55f+u*shot.TotalDistance);
+            DrawRound(at-axis*(length*.32f),axis*length,motor?.45f:.39f,new Color(0,0,0,1));
             if (!motor) continue;
             DrawRound(at-axis*.32f,axis*.68f,.43f,new Color(1,.18f,shot.Id%7,0));
             if (_lastSmokeTick!=world.Tick)
@@ -164,7 +208,7 @@ public partial class Vfx
                 case Kind.Spark:
                     var point=fx.Origin+v*fx.Age-Vector3.Up*(9*fx.Age*fx.Age);
                     var tangent=(v-Vector3.Up*(18*fx.Age)).Normalized();
-                    if (point.Y>0) DrawRound(point,tangent*fx.Size,.11f,new Color(0,t,0,0));
+                    if (point.Y>0) DrawRound(point,tangent*fx.Size*(1-.6f*t),.15f,new Color(0,t,0,0));
                     break;
             }
             _impulses[i]=fx with { Age=fx.Age+dt };
