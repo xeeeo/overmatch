@@ -104,6 +104,19 @@ public partial class Vfx
 
     private void ClearRebuilt(World world)
     {
+        // A visible vehicle driving over cosmetic wreckage leaves just the scorch
+        // and any real salvage crate. A hidden unit must never clear it remotely.
+        foreach (var (id,pos) in _vehicleSites)
+        {
+            if (!world.Vision.IsVisible(0,pos)) continue;
+            foreach (var e in world.Spatial.Query(pos,1.85f))
+            {
+                if (e.IsInside || e.Def.IsAir || e.Unit == null || !e.Unit.Tags.Contains("vehicle") ||
+                    (e.Pos-pos).Length > e.Radius+.64f || !world.CanSee(0,e)) continue;
+                _wrecks[id]=0;
+                break;
+            }
+        }
         foreach (var (id,site) in _sites)
         {
             if (!_wreckNodes.ContainsKey(id)) { _sites.Remove(id); continue; }

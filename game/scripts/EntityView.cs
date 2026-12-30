@@ -68,6 +68,9 @@ public partial class EntityView : Node3D
         view._depot = crossing && entity.Def.Id=="directorate_supply_depot";
         if (crossing && entity.Def.Id=="coalition_bulwark")
         {
+            // Fit the dressed hull (2.3 × 1.96 before scaling) to the 2.2-cell
+            // contact diameter. Keep the aiming pivot and selection ring at full scale.
+            model.Scale = new Vector3(.81f,.91f,.81f);
             view._recoil = FindNamed(model,"Recoil");
             view._tracks = FindNamed(model,"Tracks");
             view._rest = view._recoil?.Position ?? Vector3.Zero;

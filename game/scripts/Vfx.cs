@@ -16,6 +16,7 @@ public partial class Vfx : Node3D
 
     private readonly List<Flash> _flashes = new();
     private readonly Dictionary<int, MeshInstance3D> _projectiles = new();
+    private readonly Dictionary<int, Vec2> _vehicleSites = new();
     private readonly Dictionary<int, double> _wrecks = new();
     private readonly Dictionary<int, Node3D> _wreckNodes = new();
     private readonly SphereMesh _sphere = new() { Radius = 0.5f, Height = 1f, RadialSegments = 10, Rings = 5 };
@@ -126,6 +127,11 @@ public partial class Vfx : Node3D
             Position = MapView.ToWorld(d.Pos, -0.08f),
             Rotation = new Vector3(Mathf.DegToRad(3f), d.Facing, Mathf.DegToRad(-4f)),
         };
+        if (_crossing)
+        {
+            _vehicleSites[d.EntityId] = d.Pos;
+            node.Scale = new Vector3(.78f,.76f,.78f);
+        }
         wreck.AddChild(node);
         if (EntityView.FindNamed(node, "Turret") is { } turret)
             turret.Rotation = new Vector3(Mathf.DegToRad(8f), Angles.Wrap(d.TurretFacing - d.Facing) + 0.3f, 0f);
@@ -352,6 +358,7 @@ public partial class Vfx : Node3D
             {
                 _wreckNodes[id].QueueFree();
                 _wreckNodes.Remove(id);
+                _vehicleSites.Remove(id);
                 _wrecks.Remove(id);
             }
             else
