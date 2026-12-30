@@ -116,6 +116,7 @@ public partial class MainMenu : CanvasLayer
         Ui.Text(quit, "Quit to desktop", 31, 42, 482, 24, 16, CommandTheme.Muted);
         Ui.Text(quit, "›", 545, 8, 32, 45, 34, CommandTheme.Muted, true);
 
+        quit.Visible = !GameSettings.Tablet;
         var f = Intel[_intel];
         Ui.Text(_page, "FACTION INTELLIGENCE", 940, 111, 492, 30, 19, CommandTheme.Muted, true);
         Ui.Text(_page, $"0{_intel + 1} / 0{Intel.Length}", 1383, 114, 80, 25, 17, CommandTheme.Gold, true, HorizontalAlignment.Right);

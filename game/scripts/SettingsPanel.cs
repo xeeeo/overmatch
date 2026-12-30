@@ -78,6 +78,7 @@ public partial class SettingsPanel : CanvasLayer
             GameSettings.UiScale = 0f; GameSettings.RenderScale = 1f; GameSettings.Msaa = 1; GameSettings.VSync = true; GameSettings.ShowFps = false;
             GameSettings.Master = 0.8f; GameSettings.Music = 0.6f; GameSettings.Effects = 0.8f; GameSettings.Voice = 0.8f; GameSettings.Interface = 0.7f;
             GameSettings.EdgeScroll = true; GameSettings.ScrollSpeed = 1f; GameSettings.GroupTags = true;
+            GameSettings.ConfigureTablet();
             Apply();
             Build();
         }, false, 14);
@@ -115,14 +116,22 @@ public partial class SettingsPanel : CanvasLayer
     private void BuildDisplay(Control body)
     {
         var screen = DisplayServer.ScreenGetSize();
-        var sizes = Sizes.Where(s => s.W <= screen.X && s.H <= screen.Y).ToList();
-        if (!sizes.Contains((GameSettings.WindowWidth, GameSettings.WindowHeight))) sizes.Add((GameSettings.WindowWidth, GameSettings.WindowHeight));
-        if (sizes.Count == 0) sizes.Add(Sizes[0]);
-        Choice(body, 0, "WINDOW", $"This display is {screen.X} × {screen.Y} pixels.", new[] { "Windowed", "Full screen" }, GameSettings.WindowMode,
-            i => { GameSettings.WindowMode = i; Apply(true); });
-        Choice(body, 1, "WINDOW SIZE", "Used when windowed. Sizes are in pixels.",
-            sizes.Select(s => $"{s.W} × {s.H}").ToArray(), sizes.FindIndex(s => s.W == GameSettings.WindowWidth),
-            i => { GameSettings.WindowWidth = sizes[i].W; GameSettings.WindowHeight = sizes[i].H; Apply(true); });
+        if (GameSettings.Tablet)
+        {
+            Row(body, 0, "LANDSCAPE", $"Display size   {screen.X} × {screen.Y} pixels");
+            Row(body, 1, "TABLET PRESET", "Start with 75% 3D resolution and anti-aliasing off.");
+        }
+        else
+        {
+            var sizes = Sizes.Where(s => s.W <= screen.X && s.H <= screen.Y).ToList();
+            if (!sizes.Contains((GameSettings.WindowWidth, GameSettings.WindowHeight))) sizes.Add((GameSettings.WindowWidth, GameSettings.WindowHeight));
+            if (sizes.Count == 0) sizes.Add(Sizes[0]);
+            Choice(body, 0, "WINDOW", $"This display is {screen.X} × {screen.Y} pixels.", new[] { "Windowed", "Full screen" }, GameSettings.WindowMode,
+                i => { GameSettings.WindowMode = i; Apply(true); });
+            Choice(body, 1, "WINDOW SIZE", "Used when windowed. Sizes are in pixels.",
+                sizes.Select(s => $"{s.W} × {s.H}").ToArray(), sizes.FindIndex(s => s.W == GameSettings.WindowWidth),
+                i => { GameSettings.WindowWidth = sizes[i].W; GameSettings.WindowHeight = sizes[i].H; Apply(true); });
+        }
         Choice(body, 2, "INTERFACE SIZE", "In-game console size. Smaller shows more battlefield.",
             UiScales.Select(s => s == 0f ? "Automatic" : $"{s * 100:0}%").ToArray(), Array.IndexOf(UiScales, UiScales.OrderBy(s => Math.Abs(s - GameSettings.UiScale)).First()),
             i => { GameSettings.UiScale = UiScales[i]; Apply(); });
@@ -147,6 +156,16 @@ public partial class SettingsPanel : CanvasLayer
 
     private void BuildControls(Control body)
     {
+        if (GameSettings.Tablet)
+        {
+            Row(body, 0, "TAP", "Select a unit, then tap ground to move or an enemy to attack.");
+            Row(body, 1, "DRAG", "Draw a selection box. Double tap to select matching units.");
+            Row(body, 2, "HOLD AND RELEASE", "Give an order on a friendly target, such as a repair.");
+            Row(body, 3, "TWO FINGERS", "Drag to pan. Pinch to zoom. Tap the radar to jump.");
+            Row(body, 4, "CONSTRUCTION", "Choose a card, then drag on the map and release to build.");
+            Row(body, 5, "CLEAR AND CANCEL", "Clear the selection or cancel a pending order.");
+            return;
+        }
         Choice(body, 0, "EDGE SCROLLING", "Move the view by pushing the pointer against the screen edge.", new[] { "On", "Off" }, GameSettings.EdgeScroll ? 0 : 1,
             i => { GameSettings.EdgeScroll = i == 0; });
         Slider(body, 1, "SCROLL SPEED", "Arrow keys and edge scrolling.", GameSettings.ScrollSpeed, 0.4f, 2.5f, v => GameSettings.ScrollSpeed = v, v => $"{v * 100:0}%");

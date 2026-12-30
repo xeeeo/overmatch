@@ -122,7 +122,7 @@ public partial class SelectionController : Control
                 foreach (var id in _selected.Where(id => Root.World.Get(id) is { Passengers.Count: > 0 })) Root.World.Submit(new UngarrisonCommand(Player, id));
                 return true;
             case Key.Q:
-                SelectWhere(e => e.HasWeapons && !e.IsHarvester && !e.IsBuilder, false);
+                SelectArmy();
                 return true;
             case Key.W:
                 SelectWhere(e => e.Unit is { IsAir: true } && e.HasWeapons, false);
@@ -179,6 +179,8 @@ public partial class SelectionController : Control
     /// <summary>Scripted runs only: assign a control group without the keyboard.</summary>
     public void DebugSetGroup(int n, IEnumerable<int> ids) => _groups[n] = new HashSet<int>(ids);
 
+    internal void SelectArmy() => SelectWhere(e => e.HasWeapons && !e.IsBuilder && !e.IsHarvester, false);
+
     private void SelectWhere(Func<Entity, bool> match, bool onScreenOnly)
     {
         var cam = Root.Camera.Camera;
@@ -233,7 +235,7 @@ public partial class SelectionController : Control
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (Root.Placement.Active) return;
+        if (Root.Placement.Active || (GameSettings.Tablet && @event is InputEventMouse { Device: (int)InputEvent.DeviceIdEmulation })) return;
         if (@event is InputEventKey k && HandleKey(k)) { GetViewport().SetInputAsHandled(); return; }
         if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true, DoubleClick: true } dc && !Root.Hud.IsMouseOverBar(dc.Position) && PendingTarget is null)
         {
@@ -304,6 +306,43 @@ public partial class SelectionController : Control
         {
             Disarm();
         }
+    }
+
+    private Vector2? _touchEnd;
+
+    internal void TouchBox(Vector2? start, Vector2? end)
+    {
+        if (start is { } a) _dragStart = a;
+        _touchEnd = end;
+        _boxActive = end.HasValue;
+        QueueRedraw();
+    }
+
+    internal void TouchRelease(Vector2 from, Vector2 to, bool drag, bool twice, bool held)
+    {
+        PruneSelection();
+        if (PendingTarget != null) { ApplyPending(to); return; }
+        if (_attackMoveArmed) { IssueAttackMove(to); Disarm(); return; }
+        if (drag)
+        {
+            InspectId = 0;
+            BoxSelect(from, to, false);
+        }
+        else
+        {
+            var mine = Pick(to, e => e.Owner == Player);
+            if (twice && mine is { IsBuilding: false }) SelectSameTypeOnScreen(mine);
+            else if (_selected.Count > 0 && (held || mine == null)) { IssueContextOrder(to); return; }
+            else ClickSelect(to, false);
+        }
+        if (_selected.Count > 0) Respond("select");
+    }
+
+    internal void CancelTouch()
+    {
+        if (Root.Placement.Active) Root.Placement.Cancel();
+        else if (AttackMoveArmed) Disarm();
+        else { InspectId = 0; SelectOnly(0); }
     }
 
     private void ApplyPending(Vector2 screen)
@@ -514,7 +553,7 @@ public partial class SelectionController : Control
     public override void _Draw()
     {
         if (!_boxActive) return;
-        var mouse = GetViewport().GetMousePosition();
+        var mouse = _touchEnd ?? GetViewport().GetMousePosition();
         var rect = new Rect2(new Vector2(Mathf.Min(_dragStart.X, mouse.X), Mathf.Min(_dragStart.Y, mouse.Y)), (mouse - _dragStart).Abs());
         DrawRect(rect, new Color(0.4f, 1f, 0.4f, 0.12f));
         DrawRect(rect, new Color(0.4f, 1f, 0.4f, 0.9f), false, 1.5f);

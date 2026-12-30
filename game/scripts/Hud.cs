@@ -109,7 +109,7 @@ public partial class Hud : CanvasLayer
         Ui.Text(hr, "FIELD COMMANDER", 1112, 7, 170, 18, 12, CommandTheme.Muted, true);
         var rank = Ui.Text(hr, "", 1112, 25, 200, 24, 20, CommandTheme.Text, true);
         var clock = Ui.Text(hr, "00:00", 1322, 15, 88, 30, 25, CommandTheme.Muted, true);
-        Ui.Button(hr, "MENU   ESC", 1440, 12, 138, 36, () => Root.Result.TogglePause());
+        Ui.Button(hr, GameSettings.Tablet ? "MENU" : "MENU   ESC", 1440, GameSettings.Tablet ? 4 : 12, 138, GameSettings.Tablet ? 52 : 36, () => Root.Result.TogglePause());
         var fps = Ui.Text(hr, "", 1322, 44, 88, 14, 10, CommandTheme.Muted, true);
         _live.Add(() => fps.Text = GameSettings.ShowFps ? $"{Engine.GetFramesPerSecond():0} FPS" : "");
 
@@ -138,6 +138,17 @@ public partial class Hud : CanvasLayer
         Ui.Text(plate, map.Id == "broken_crossing" ? "BROKEN CROSSING (2)" : map.Name.ToUpperInvariant(), 16, 6, 270, 27, 24, CommandTheme.Text, true);
         Ui.Text(plate, $"SKIRMISH  /  {Root.World.PlayerCount} COMMANDERS  /  {Root.Speed}X", 16, 36, 270, 18, 12, CommandTheme.Muted, true);
 
+        if (GameSettings.Tablet)
+        {
+            var cancel = Ui.Button(_canvas, "CLEAR", 20, 154, 144, 58, () => Root.Selection.CancelTouch());
+            var army = Ui.Button(_canvas, "ARMY", 176, 154, 144, 58, () => Root.Selection.SelectArmy());
+            _live.Add(() =>
+            {
+                bool armed = Root.Selection.AttackMoveArmed || Root.Placement.Active;
+                cancel.Text = armed ? "CANCEL" : "CLEAR";
+                army.Disabled = armed;
+            });
+        }
         _powers = new Control { Position = new Vector2(1320, 84), MouseFilter = Control.MouseFilterEnum.Ignore };
         _canvas.AddChild(_powers);
         _right.Add((_powers, 1320));
@@ -196,6 +207,7 @@ public partial class Hud : CanvasLayer
         if (!Visible) return false;
         var p = screen;
         if (p.Y <= HeaderHeight || p.Y >= _height - ConsoleHeight) return true;
+        if (GameSettings.Tablet && new Rect2(20,154,300,58).HasPoint(p)) return true;
         var pr = new Rect2(_powers.Position, _powers.Size);
         return pr.HasPoint(p);
     }
@@ -210,7 +222,10 @@ public partial class Hud : CanvasLayer
         _banner.Visible = p.LowPower;
 
         if (_noticeTtl > 0) { _noticeTtl -= (float)delta; if (_noticeTtl <= 0) _notice.Text = ""; }
-        if (Root.Selection.PendingTarget is { } pt) _hint.Text = $"{pt.Label.ToUpperInvariant()}  —  CLICK A TARGET   /   RIGHT-CLICK CANCELS";
+        if (GameSettings.Tablet)
+            _hint.Text = Root.Placement.Active ? "DRAG TO POSITION   /   RELEASE TO BUILD" :
+                Root.Selection.AttackMoveArmed ? (Root.Selection.PendingTarget?.Label.ToUpperInvariant() ?? "ATTACK-MOVE") + "    /    TAP TARGET" : "";
+        else if (Root.Selection.PendingTarget is { } pt) _hint.Text = $"{pt.Label.ToUpperInvariant()}  —  CLICK A TARGET   /   RIGHT-CLICK CANCELS";
         else if (Root.Selection.AttackMoveArmed) _hint.Text = "ATTACK-MOVE  —  CLICK A DESTINATION   /   RIGHT-CLICK CANCELS";
         else if (Root.Placement.Active) _hint.Text = "CLICK TO PLACE   /   SHIFT+CLICK PLACES SEVERAL   /   RIGHT-CLICK CANCELS";
         else _hint.Text = Root.Selection.HoverHint(GetViewport().GetMousePosition()).ToUpperInvariant();
@@ -276,6 +291,7 @@ if (d is BuildingDef { Trickle: { } inc } ib)
 
     private void ShowTooltip(string key, string title, string body, float x)
     {
+        if (GameSettings.Tablet) return;
         HideTooltip();
         _hoverKey = key;
         var lines = body.Split('\n').Length;
@@ -419,7 +435,7 @@ if (mine && s.Building is { Trickle: { } tr } sb && !s.UnderConstruction)
         {
             if (s.UnderConstruction) Mini("sell", "CANCEL", () => w.Submit(new SellCommand(me, s.Id)), "Cancel construction for a full refund.");
             else if (s.Def.Cost > 0) Mini("sell", "SELL", () => w.Submit(new SellCommand(me, s.Id)), $"Sell this building for ${s.Def.Cost / 2}.");
-            Mini("rally", "RALLY", () => Say("Right-click the ground to set the rally point"), "With this building selected, right-click the ground to set where new units gather.");
+            Mini("rally", "RALLY", () => Say(GameSettings.Tablet ? "Tap ground to set the rally point" : "Right-click the ground to set the rally point"), "With this building selected, right-click the ground to set where new units gather.");
         }
         else
         {
@@ -553,6 +569,18 @@ if (mine && s.Building is { Trickle: { } tr } sb && !s.UnderConstruction)
         {
             Ui.Text(_queue, "FIELD ORDERS", 16, 8, 275, 24, 19, CommandTheme.Text, true);
             Ui.Rule(_queue, 16, 41, 291, CommandTheme.Line.Darkened(.25f));
+            if (GameSettings.Tablet)
+            {
+                var gestures = new[] { ("TAP", "select or issue order"), ("HOLD", "order on friendly target"),
+                    ("DOUBLE TAP", "select matching units"), ("DRAG", "box select"),
+                    ("TWO FINGERS", "pan the map"), ("PINCH", "zoom in or out") };
+                for (int i = 0; i < gestures.Length; i++)
+                {
+                    Ui.Text(_queue, gestures[i].Item1, 16, 50 + i * 32, 111, 25, 16, CommandTheme.Gold, true);
+                    Ui.Text(_queue, gestures[i].Item2, 129, 50 + i * 32, 188, 25, 15, CommandTheme.Muted);
+                }
+                return;
+            }
             Ui.Text(_queue, "RIGHT-CLICK", 16, 52, 110, 18, 12, CommandTheme.Gold, true);
             Ui.Text(_queue, "move · attack · enter · capture", 112, 51, 205, 20, 13, CommandTheme.Muted);
             Ui.Text(_queue, "A  /  G + CLICK", 16, 76, 110, 18, 12, CommandTheme.Gold, true);

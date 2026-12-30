@@ -99,6 +99,8 @@ public partial class GameRoot : Node3D
         SetUpStartPositions(map);
         BuildUi();
 #if TOOLS
+        if (GameSettings.Tablet && OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--touch-test=")) is { } test)
+            TabletTest.Run(this, test["--touch-test=".Length..]);
         try { App.Run?.Start(this); }
         catch (Exception e) { App.Run?.Fail(e); }
 #endif
@@ -506,6 +508,7 @@ public partial class GameRoot : Node3D
         AddChild(Result);
         Minimap = new Minimap { Root = this };
         Hud.MinimapSlot.AddChild(Minimap);
+        if (GameSettings.Tablet) AddChild(new TouchOrders { Root = this });
         if (_smokePath is null) Audio.Announce("welcome", 1000);
     }
 }

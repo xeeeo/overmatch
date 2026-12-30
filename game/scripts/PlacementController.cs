@@ -61,19 +61,14 @@ public partial class PlacementController : Node3D
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (_def is null) return;
+        if (_def is null || (GameSettings.Tablet && @event is InputEventMouse { Device: (int)InputEvent.DeviceIdEmulation })) return;
         switch (@event)
         {
             case InputEventMouseMotion mm:
                 UpdateGhost(mm.Position);
                 break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } mb:
-                UpdateGhost(mb.Position);
-                if (_valid)
-                {
-                    Root.World.Submit(new BuildCommand(Root.LocalPlayer, _builderId, _def.Id, _cellX, _cellY));
-                    if (!mb.ShiftPressed) Cancel();
-                }
+                PlaceAt(mb.Position, mb.ShiftPressed);
                 GetViewport().SetInputAsHandled();
                 break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }:
@@ -86,11 +81,20 @@ public partial class PlacementController : Node3D
         }
     }
 
-    private void UpdateGhost(Vector2 screen)
+    internal void PlaceAt(Vector2 screen, bool repeat)
+    {
+        if (_def is null) return;
+        UpdateGhost(screen);
+        if (!_valid) return;
+        Root.World.Submit(new BuildCommand(Root.LocalPlayer, _builderId, _def.Id, _cellX, _cellY));
+        if (!repeat) Cancel();
+    }
+
+    internal void UpdateGhost(Vector2 screen)
     {
         if (_def is null) return;
         var ground = Root.Camera.GroundPoint(screen);
-        if (ground is not { } g) return;
+        if (ground is not { } g) { _valid = false; return; }
         var sim = MapView.ToSim(g);
         _cellX = Mathf.FloorToInt(sim.X - _def.Width * 0.5f + 0.5f);
         _cellY = Mathf.FloorToInt(sim.Y - _def.Height * 0.5f + 0.5f);

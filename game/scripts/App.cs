@@ -66,11 +66,12 @@ public partial class App : Node
             else if (arg.StartsWith("--ais=")) _ais = int.Parse(arg["--ais=".Length..]);
         }
         var scripted = _smokePath is not null || _menuShot is not null;
-        GameSettings.Load();
+        GameSettings.ConfigureTablet();
+        if (!GameSettings.Tablet || OS.HasFeature("ios")) GameSettings.Load();
         if (scripted) { GameSettings.UiScale = 0f; GameSettings.Music = GameSettings.Master = 0f; }
         Hotkeys.Install();
         var win = GetWindow();
-        win.MinSize = new Vector2I(1024, 640);
+        if (!GameSettings.Tablet) win.MinSize = new Vector2I(1024, 640);
         win.SizeChanged += () => UiScaler.Apply(win);
         GameSettings.ApplyAll(win, window: !scripted && !OS.GetCmdlineArgs().Contains("--resolution"));
         if (_smokePath is not null || _autoDifficulty is not null)

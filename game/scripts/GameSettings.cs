@@ -8,6 +8,18 @@ public static class GameSettings
 {
     private const string Path = "user://settings.cfg";
 
+    internal static bool Tablet { get; private set; }
+
+    internal static void ConfigureTablet()
+    {
+        Tablet = OS.HasFeature("ios") || OS.GetCmdlineUserArgs().Contains("--tablet");
+        if (!Tablet) return;
+        EdgeScroll = false;
+        Msaa = 0;
+        RenderScale = .75f;
+        Input.EmulateMouseFromTouch = true;
+    }
+
     // Display
     public static int WindowMode = 0;            // 0 windowed, 1 fullscreen
     public static int WindowWidth = 1600, WindowHeight = 1000;
@@ -51,6 +63,7 @@ public static class GameSettings
 
     public static void Save()
     {
+        if (Tablet && !OS.HasFeature("ios")) return; // Desktop preview never overwrites desktop preferences.
         var c = new ConfigFile();
         c.SetValue("display", "mode", WindowMode);
         c.SetValue("display", "width", WindowWidth);
@@ -123,7 +136,7 @@ public static class GameSettings
 
     public static void ApplyAll(Window win, bool window)
     {
-        if (window) ApplyWindow(win);
+        if (window && !Tablet) ApplyWindow(win);
         ApplyRendering(win);
         ApplyAudio();
         UiScaler.Apply(win);
@@ -148,6 +161,7 @@ public static class UiScaler
     public static float GameFraction(Window win)
     {
         if (GameSettings.UiScale > 0.01f) return Mathf.Clamp(GameSettings.UiScale, 0.5f, 1f);
+        if (GameSettings.Tablet) return 1f;
         return win.Size.X >= 3000 ? 0.7f : win.Size.X >= 2200 ? 0.8f : 1f;
     }
 

@@ -47,7 +47,7 @@ public partial class RtsCamera : Node3D
         var vp = GetViewport();
         var mouse = vp.GetMousePosition();
         var size = vp.GetVisibleRect().Size;
-        if (GameSettings.EdgeScroll && mouse.X >= 0 && mouse.Y >= 0 && mouse.X <= size.X && mouse.Y <= size.Y && !_middleDrag)
+        if (!GameSettings.Tablet && GameSettings.EdgeScroll && mouse.X >= 0 && mouse.Y >= 0 && mouse.X <= size.X && mouse.Y <= size.Y && !_middleDrag)
         {
             if (mouse.X < EdgeMargin) move.X -= 1;
             else if (mouse.X > size.X - EdgeMargin) move.X += 1;
@@ -122,6 +122,15 @@ public partial class RtsCamera : Node3D
         ApplyCameraTransform();
     }
 #endif
+
+    public void TouchPanZoom(Vector2 from, Vector2 to, Vector2 other)
+    {
+        var before = GroundPoint((from + other) / 2);
+        var after = GroundPoint((to + other) / 2);
+        if (before is { } a && after is { } b) Position += a - b;
+        var ratio = Mathf.Max(24, from.DistanceTo(other)) / Mathf.Max(24, to.DistanceTo(other));
+        Zoom(_targetDistance * (ratio - 1));
+    }
 
     private void Zoom(float delta) => _targetDistance = Mathf.Clamp(_targetDistance + delta, MinDistance, MaxDistance);
 
