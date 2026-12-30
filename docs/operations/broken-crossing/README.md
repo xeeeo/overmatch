@@ -108,7 +108,7 @@ git archive HEAD | tar -x -C "$STAGE"
 )
 ```
 
-Look for eighteen PASS lines through salvage collection. The local override sets the movie writer's native resolution. The following optional 30 fps recording uses fixed frame intervals for inspection. Use the live orders check for responsiveness and the uninterrupted benchmark CSVs for timings.
+Look for 31 PASS lines through salvage collection. The local override sets the movie writer's native resolution. The following optional 30 fps recording uses fixed frame intervals for inspection. Use the live orders check for responsiveness and the uninterrupted benchmark CSVs for timings.
 
 ```bash
 (
@@ -122,3 +122,9 @@ Look for eighteen PASS lines through salvage collection. The local override sets
 ## Local review summary
 
 Adds a skirmish map with three armoured routes, a seed-2030 development scenario, local capture and performance tools, original models, procedural materials, animation and effects. See [LOG.md](LOG.md) for measurements and open issues. The full review folder and Git bundle stay outside the project. Review the range with `git log --oneline 82fa6b7..HEAD`.
+
+## Third visual pass
+
+Three spans share the original road and fog coordinates. The water surface sits 1.83 cells below them. A camera aimed at (64, 43) in inspection mode at second 26 looks up the girder line. The review directory includes an optional details.json for the eleven additional angles. Run it with the same wrapper and --manifest pointing at that file. All cameras use player visibility.
+
+The mesh scale and visible wreck clearance apply on this map only. Salvage has a separate lifetime. To compare the formation solver with the original heap search, set the test world's Fields.BuildWorkers to 1 before issuing orders. Run the direct equivalence checks with `dotnet test sim.tests -c Release --filter FullyQualifiedName~Batch`. No benchmark-only movement rules are enabled.

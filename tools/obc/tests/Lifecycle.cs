@@ -30,6 +30,22 @@ public partial class Lifecycle : Node
             return fx.GetChildren().OfType<MeshInstance3D>().Where(m=>m.Visible && m.Mesh is BoxMesh &&
                 m.MaterialOverride is ShaderMaterial mat && mat.Shader.ResourcePath.EndsWith("/combustion.gdshader")).ToArray();
         }
+        // Verify the imported models, footprint mapping and the shared terrain mesh.
+        foreach (var (x,name) in new[]{(50,"inn"),(55,"lodge"),(79,"mill"),(72,"block"),(46,"house")})
+        {
+            var neutral=w.Entities.Single(n=>n.CellX==x && n.Def.Id.StartsWith("civilian"));
+            var building=EntityView.Create(neutral,Colors.White,true);
+            AddChild(building);
+            Check(Has(building,name) && neutral.Building!.GarrisonSlots>0,"garrison variant "+name);
+            building.QueueFree();
+        }
+        using var surface=Crossing.Surface(map);
+        var vertices=surface.GetFaces();
+        Check(vertices.Length==36 && vertices.Count(v=>v.Y<0)==6,"one recessed channel and five road-height patches");
+        foreach(int north in new[]{17,48,79})
+            Check(vertices.Count(v=>v.Y==0 && Math.Abs(v.X)==4 && Math.Abs(v.Z+ north-48)==(north==48?4:3))==6,
+                "deck corners align at "+north);
+
         w.PlaceBuilding("directorate_command_bunker",0,12,46);
         w.PlaceBuilding("coalition_command_post",1,112,46);
         var b=w.Spawn("directorate_engineering_vehicle",0,new Vec2(19,49));
@@ -49,11 +65,13 @@ public partial class Lifecycle : Node
         e.Sync(1);
         Check(Columns().Single()==volume && mat.GetShaderParameter("heat").AsSingle()==1,
             "critical damage ignites the same volume");
+        Check(fx.GetChildren().OfType<OmniLight3D>().Any(n=>n.Visible),"damaged building casts firelight");
         w.Submit(new RepairCommand(0,[b.Id],depot.Id));
         for(int i=0;i<1400 && depot.Hp<depot.MaxHp;i++) w.Step();
         e.Sync(1);
         Check(Has(e,"depot") && !Has(e,"depot_hit") && depot.Hp==depot.MaxHp,"builder restored model");
         Check(Columns().Length==0,"repair retires smoke and fire");
+        Check(!fx.GetChildren().OfType<OmniLight3D>().Any(n=>n.Visible),"repair retires firelight");
         Combat.Kill(w,depot,null);
         fx.Consume(w,_=>Colors.Blue);
         e.QueueFree();
@@ -101,6 +119,21 @@ public partial class Lifecycle : Node
         fx.SyncWorldObjects(w);
         Check(w.Crates.Count==1 && fx.GetChildCount()==old+1,"salvage crate appears");
         var crate=fx.GetChild(-1);
+        var wreck=fx.GetChildren().OfType<Node3D>().Single(n=>Has(n,"dozer"));
+        Check(!wreck.IsQueuedForDeletion(),"wreck present before overrun");
+        // A Technical collects salvage at a greater distance than wreck clearance.
+        // First drive a non-salvager over the site, then send in the Technical.
+        var passer=w.Spawn("coalition_dozer",0,new Vec2(34,44));
+        w.Submit(new MoveCommand(0,[passer.Id],new Vec2(34,52)));
+        for(int i=0;i<100 && !wreck.IsQueuedForDeletion();i++)
+        {
+            w.Step();
+            fx.Consume(w,_=>Colors.Blue);
+            fx._Process(.05);
+        }
+        fx.SyncWorldObjects(w);
+        Check(wreck.IsQueuedForDeletion() && w.Crates.Count==1 && !crate.IsQueuedForDeletion(),
+            "vehicle overrun clears only the cosmetic wreck");
         fx._Process(35);
         Check(!crate.IsQueuedForDeletion(),"salvage survives cosmetic expiry");
         w.Submit(new MoveCommand(0,[tech.Id],w.Crates[0].Pos));
