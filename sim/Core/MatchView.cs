@@ -11,7 +11,7 @@ public sealed record EconomyView(int Cash, int Supply, int Demand, int Rank, int
 
 public sealed record ContactView(int Id, string Type, int Owner, Vec2 Pos, float Facing, float Turret, float Hp,
     float MaxHp, int Xp, int X, int Y, bool Building, float Progress, bool Repair, bool Disabled,
-    int Capture, float CaptureProgress, OwnView? Own);
+    int Capture, float CaptureProgress, OwnView? Own, int GarrisonOwner);
 
 public sealed record OwnView(Vec2? Rally, QueueItem[]? Queue, float[] Abilities, int[] Passengers, int Inside,
     int Ammo, int Carried, HarvestState Harvest, float Trickle, float Charge, int Kills, bool Rearming,
@@ -64,7 +64,7 @@ public sealed partial class World
             bool capturing = e.CaptureTargetId != 0 && Known(e.CaptureTargetId);
             contacts.Add(new(e.Id, e.Def.Id, e.Owner, e.Pos, e.Facing, e.TurretFacing, e.Hp, e.MaxHp, e.Xp,
                 e.CellX, e.CellY, e.UnderConstruction, e.BuildProgress, e.BeingRepaired, e.Disabled,
-                capturing ? e.CaptureTargetId : 0, capturing ? e.CaptureProgress : 0, own));
+                capturing ? e.CaptureTargetId : 0, capturing ? e.CaptureProgress : 0, own, e.GarrisonOwner));
         }
 
         // Select events independently. Even a visible hit must not identify a hidden attacker.
@@ -164,6 +164,7 @@ public sealed partial class World
             }
             e.Alive = true;
             e.Owner = c.Owner;
+            e.GarrisonOwner = c.GarrisonOwner;
             e.PrevPos = e.Pos; e.Pos = c.Pos;
             e.PrevFacing = e.Facing; e.Facing = c.Facing;
             e.PrevTurretFacing = e.TurretFacing; e.TurretFacing = c.Turret;

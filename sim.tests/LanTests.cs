@@ -214,4 +214,43 @@ public class LanTests
         Assert.Equal(hq.Hp,replica.Get(hq.Id)!.Hp);
         Assert.Null(replica.Get(house.Id));
     }
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CivilianGarrisonIsHostileUntilEvacuated(bool direct)
+    {
+        var rules=RealDataTests.LoadShipped();
+        var w=new World(rules,new Overmatch.Sim.Data.MapDef {Id="test",Width=80,Height=80},["coalition","coalition"]);
+        var home=w.PlaceBuilding("civilian_house",-1,30,30);
+        var occupant=w.Spawn("coalition_rifleman",1,new Vec2(29,31));
+        var tank=w.Spawn("coalition_bulwark",0,new Vec2(25,31));
+        var attack=new AttackCommand(0,[tank.Id],home.Id);
+        var exit=new UngarrisonCommand(1,home.Id);
+        w.Step();
+        Assert.False(LanProtocol.Legal(w,0,attack));
+        w.Submit(new GarrisonCommand(1,[occupant.Id],home.Id));
+        w.Step();
+        Assert.True(occupant.IsInside);
+        Assert.True(LanProtocol.Legal(w,0,attack));
+        Assert.False(LanProtocol.Legal(w,0,new UngarrisonCommand(0,home.Id)));
+        Assert.True(LanProtocol.Legal(w,1,exit));
+        Assert.False(Garrison.CanEnter(w.Spawn("coalition_rifleman",0,new Vec2(2,3)),home));
+        var replica=World.CreateReplica(rules,w.MapDef,["coalition","coalition"]);
+        replica.Present(LanProtocol.Decode(LanProtocol.Encode(new("frame",View:w.ViewFor(0)))).View!);
+        var contact=replica.Get(home.Id)!;
+        Assert.Equal(-1,contact.Owner);
+        Assert.Equal(1,contact.CombatOwner);
+        Assert.Null(replica.Get(occupant.Id));
+        Assert.Empty(contact.Passengers);
+        if (direct) w.Submit(attack);
+        TestRules.RunUntil(w,()=>home.Hp<home.MaxHp,120);
+        Assert.True(home.Hp<home.MaxHp);
+        Assert.Equal(home.Id,tank.TargetId);
+        w.Submit(exit);
+        w.Step();
+        Assert.Equal(-1,home.CombatOwner);
+        Assert.False(LanProtocol.Legal(w,0,attack));
+        Assert.NotEqual(home.Id,tank.TargetId);
+        Assert.False(occupant.IsInside);
+    }
 }

@@ -113,7 +113,7 @@ public partial class Minimap : Control
             if (!e.Alive || e.IsInside) continue;
             var mine = e.Owner == Root.LocalPlayer;
             if (!mine && !(w.CanSee(Root.LocalPlayer, e) || (e.IsBuilding && !e.Def.Stealth && w.Vision.Get(Root.LocalPlayer, e.Pos) == Visibility.Explored))) continue;
-            var colour = e.Owner < 0 ? new Color(0.75f, 0.75f, 0.75f) : Root.PlayerColour(e.Owner).Lightened(0.15f);
+            var colour = e.CombatOwner < 0 ? new Color(0.75f, 0.75f, 0.75f) : Root.PlayerColour(e.CombatOwner).Lightened(0.15f);
             if (e.IsBuilding)
             {
                 var (x0, y0, x1, y1) = e.Bounds;

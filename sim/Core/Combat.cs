@@ -50,7 +50,7 @@ public static class Combat
     {
         if (e.TargetId == 0) return null;
         var t = world.Get(e.TargetId);
-        if (t is null || t.Owner == e.Owner || t.IsInside || !CanHit(e, t, world.Rules) ||
+        if (t is null || !t.HostileTo(e.Owner) || t.IsInside || !CanHit(e, t, world.Rules) ||
             (!e.ExplicitTarget && !world.CanSee(e.Owner, t)) || (e.ExplicitTarget && t.Def.Stealth && !world.CanSee(e.Owner, t)))
         {
             e.TargetId = 0;
@@ -79,14 +79,14 @@ public static class Combat
         var bestD = float.MaxValue;
         foreach (var c in world.Spatial.Query(e.Pos, range + 6f))
         {
-            if (c.Owner == e.Owner || c.Owner < 0 || !c.Alive || c.IsInside || !CanHit(e, c, world.Rules)) continue;
+            if (!c.HostileTo(e.Owner) || !c.Alive || c.IsInside || !CanHit(e, c, world.Rules)) continue;
             if (!world.CanSee(e.Owner, c)) continue;
             if (c.Building is { IsHole: true } && (world.Tick / 20) % 3 != 0) continue; // holes are low priority
             var d = c.IsBuilding ? World.DistanceToBounds(c, e.Pos) : (c.Pos - e.Pos).Length;
             if (d > range) continue;
             if (e.GuardPos is { } post && (c.Pos - post).Length > GuardRadius + 2f) continue;
             // Prefer things that shoot back, then the closest.
-            var score = d + (c.HasWeapons ? 0f : 4f);
+            var score = d + (c.HasWeapons || c.GarrisonOwner>=0 ? 0f : 4f);
             if (score < bestD) { bestD = score; best = c; }
         }
         if (best is not null)
@@ -273,7 +273,7 @@ public static class Combat
             foreach (var c in world.Spatial.Query(at, splash.Radius).ToArray())
             {
                 if (!c.Alive || c == direct) continue;
-                if (c.Owner == attackerOwner || c.IsInside) continue; // no friendly fire for now
+                if (c.CombatOwner == attackerOwner || c.IsInside) continue; // no friendly fire for now
                 var d = c.IsBuilding ? World.DistanceToBounds(c, at) : (c.Pos - at).Length;
                 if (d > splash.Radius) continue;
                 var t = MathF.Min(1f, d / splash.Radius);

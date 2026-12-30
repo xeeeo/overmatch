@@ -335,7 +335,12 @@ public sealed partial class World
             var e = _entities[i];
             if (e.Alive) continue;
             if (e.IsBuilding) { FreeFootprint(e); removed = true; }
-            if (e.IsInside && Get(e.InsideId) is { } c) { c.Passengers.Remove(e.Id); if (e.Owner >= 0) Player(e.Owner).TunnelPool.Remove(e.Id); }
+            if (e.IsInside && Get(e.InsideId) is { } c)
+            {
+                c.Passengers.Remove(e.Id);
+                if (c.Passengers.Count==0) c.GarrisonOwner=-1;
+                if (e.Owner >= 0) Player(e.Owner).TunnelPool.Remove(e.Id);
+            }
             _byId.Remove(e.Id);
             _entities.RemoveAt(i);
         }
@@ -395,7 +400,7 @@ public sealed partial class World
                 var target = Get(a.TargetId);
                 foreach (var u in OwnedUnits(a.Player, a.Units))
                 {
-                    if (target is null || target.Owner == u.Owner || !u.HasWeapons) continue;
+                    if (target is null || !target.HostileTo(u.Owner) || !u.HasWeapons) continue;
                     ClearJobs(u);
                     u.TargetId = target.Id;
                     u.ExplicitTarget = true;
@@ -507,7 +512,7 @@ public sealed partial class World
             case UngarrisonCommand ug:
             {
                 var c = Get(ug.ContainerId);
-                if (c is not null && (c.Owner == ug.Player || c.Owner < 0)) Garrison.Exit(this, c, ug.Player);
+                if (c is not null && c.CombatOwner == ug.Player) Garrison.Exit(this, c, ug.Player);
                 break;
             }
             case CaptureCommand cap:

@@ -30,7 +30,7 @@ internal sealed class FrameWindow
 
 internal static class LanProtocol
 {
-    internal const int Version = 2;
+    internal const int Version = 3;
     internal static readonly string[] Factions = ["coalition", "directorate", "network"];
 
     // Closed lists, no type names supplied by the peer are loaded by the runtime.
@@ -87,7 +87,7 @@ internal static class LanProtocol
         {
             MoveCommand m => Units(m.Units) && Point(m.Target),
             AttackMoveCommand m => Units(m.Units) && Point(m.Target),
-            AttackCommand a => Units(a.Units) && Known(a.TargetId) && world.Get(a.TargetId)!.Owner!=seat,
+            AttackCommand a => Units(a.Units) && Known(a.TargetId) && world.Get(a.TargetId)!.HostileTo(seat),
             GuardCommand g => Units(g.Units) && Point(g.Target),
             ScatterCommand s => Units(s.Units),
             StopCommand s => Units(s.Units),
@@ -105,9 +105,8 @@ internal static class LanProtocol
             ReturnToBaseCommand r => Units(r.Units),
             AbilityCommand a => Units(a.Units) && Point(a.Target) && a.AbilityId is {Length:>0 and <128} &&
                 (a.TargetId==0 || Known(a.TargetId)),
-            GarrisonCommand g => Units(g.Units) && Known(g.ContainerId),
-            UngarrisonCommand u => Known(u.ContainerId) && (Owned(u.ContainerId) ||
-                world.Get(u.ContainerId)!.Passengers.Any(id=>world.Get(id)?.Owner==seat)),
+            GarrisonCommand g => Units(g.Units) && Known(g.ContainerId) && !world.Get(g.ContainerId)!.HostileTo(seat),
+            UngarrisonCommand u => Known(u.ContainerId) && world.Get(u.ContainerId)!.CombatOwner==seat,
             CaptureCommand t => Units(t.Units) && Known(t.BuildingId),
             BuyPowerCommand p => Power(p.PowerId),
             UsePowerCommand p => Power(p.PowerId) && Point(p.Target),

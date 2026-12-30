@@ -290,7 +290,7 @@ public partial class SelectionController : Control
         {
             _selected.Clear();
             foreach (var e in Root.World.Entities)
-                if (e.Alive && e.Owner == Player && !e.IsBuilding && e.HasWeapons) _selected.Add(e.Id);
+                if (e.Alive && e.Owner == Player && !e.IsBuilding && !e.IsInside && e.HasWeapons) _selected.Add(e.Id);
             ApplySelectionVisuals();
         }
         else if (@event.IsActionPressed("stop"))
@@ -367,7 +367,7 @@ public partial class SelectionController : Control
                 else { Root.Hud.Say("That cannot be captured"); return; }
                 break;
             case "garrison":
-                if (entity is not null && entity.Def.GarrisonSlots > 0 && (entity.Owner == Player || entity.Owner < 0))
+                if (entity is not null && entity.Def.GarrisonSlots > 0 && !entity.HostileTo(Player))
                     Root.Submit(new GarrisonCommand(Player, _selected.Where(id => Root.World.Get(id) is { Def.IsInfantry: true }).ToArray(), entity.Id));
                 else { Root.Hud.Say("Infantry cannot enter that"); return; }
                 break;
@@ -397,9 +397,9 @@ public partial class SelectionController : Control
         if (target is null) return "";
         if (target.Building is { Capturable: true } && target.Owner != Player)
             return _selected.Any(id => Root.World.Get(id)?.Unit?.CanCapture == true) ? $"Right-click: capture {target.Def.Name}" : $"{target.Def.Name}: capture it with basic infantry";
-        if (infantry && target.Def.GarrisonSlots > 0 && (target.Owner == Player || target.Owner < 0) && target.Building is not { IsHole: true })
+        if (infantry && target.Def.GarrisonSlots > 0 && !target.HostileTo(Player) && target.Building is not { IsHole: true })
             return $"Right-click: enter {target.Def.Name}";
-        if (target.Owner != Player && target.Owner >= 0) return $"Right-click: attack {target.Def.Name}";
+        if (target.HostileTo(Player)) return $"Right-click: attack {target.Def.Name}";
         if (target.UnderConstruction && target.Owner == Player && _selected.Any(id => Root.World.Get(id) is { IsBuilder: true })) return "Right-click: help build";
         if (target.Owner == Player && target.IsBuilding && target.Hp < target.MaxHp && _selected.Any(id => Root.World.Get(id) is { IsBuilder: true })) return $"Right-click: repair {target.Def.Name}";
         if (target.Owner == Player && target.Building is { Pads: > 0 } && target.Operational && _selected.Any(id => Root.World.Get(id) is { Unit.IsAir: true })) return "Right-click: return to base for repair and rearm";
@@ -434,7 +434,7 @@ public partial class SelectionController : Control
         if (!additive) _selected.Clear();
         foreach (var e in Root.World.Entities)
         {
-            if (!e.Alive || e.Owner != Player || e.IsBuilding) continue;
+            if (!e.Alive || e.Owner != Player || e.IsBuilding || e.IsInside) continue;
             var world = MapView.ToWorld(e.Pos, 0.5f + (e.Unit?.FlightHeight ?? 0f));
             if (cam.IsPositionBehind(world)) continue;
             if (rect.HasPoint(cam.UnprojectPosition(world))) _selected.Add(e.Id);
@@ -501,7 +501,7 @@ public partial class SelectionController : Control
         var infantry = _selected.Where(id => Root.World.Get(id) is { Def.IsInfantry: true }).ToArray();
         if (infantry.Length > 0)
         {
-            var container = Pick(screen, e => e.Def.GarrisonSlots > 0 && (e.Owner == Player || e.Owner < 0) && e.Building is not { IsHole: true } && !_selected.Contains(e.Id));
+            var container = Pick(screen, e => e.Def.GarrisonSlots > 0 && !e.HostileTo(Player) && e.Building is not { IsHole: true } && !_selected.Contains(e.Id));
             if (container is not null && container.Building is not { Capturable: true })
             {
                 Root.Submit(new GarrisonCommand(Player, infantry, container.Id));
@@ -517,7 +517,7 @@ public partial class SelectionController : Control
                 return;
             }
         }
-        var enemy = Pick(screen, e => e.Owner != Player && e.Owner >= 0);
+        var enemy = Pick(screen, e => e.HostileTo(Player));
         if (enemy is not null)
         {
             Root.Submit(new AttackCommand(Player, _selected.ToArray(), enemy.Id));
@@ -546,10 +546,10 @@ public partial class SelectionController : Control
     internal void DropLost()
     {
         if (InspectId!=0 && Root.World.Get(InspectId)==null) InspectId=0;
-        if (_selected.RemoveWhere(id=>Root.World.Get(id)?.Owner!=Player)>0) ApplySelectionVisuals();
+        if (_selected.RemoveWhere(id=>Root.World.Get(id) is not { IsInside:false } e || e.Owner!=Player)>0) ApplySelectionVisuals();
     }
 
-    private void PruneSelection() => _selected.RemoveWhere(id => Root.World.Get(id) is null);
+    private void PruneSelection() => _selected.RemoveWhere(id => Root.World.Get(id) is not { IsInside:false });
 
     private void ApplySelectionVisuals()
     {

@@ -67,6 +67,10 @@ public sealed class Entity
     public float[] AbilityCooldowns { get; set; } = Array.Empty<float>();
     /// <summary>Entities riding inside (garrison or transport).</summary>
     public List<int> Passengers { get; } = new();
+    // A civilian structure stays neutral for economy, building ownership and victory.
+    public int GarrisonOwner { get; internal set; } = -1;
+    public int CombatOwner => Owner >= 0 ? Owner : GarrisonOwner;
+    public bool HostileTo(int seat) => CombatOwner >= 0 && CombatOwner != seat;
     /// <summary>Container this entity is inside, or 0.</summary>
     public int InsideId { get; set; }
     /// <summary>Container this unit is walking to, or 0.</summary>

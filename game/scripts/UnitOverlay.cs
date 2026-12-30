@@ -61,7 +61,8 @@ public partial class UnitOverlay : Control
                     if (u.CaptureTargetId == e.Id && u.CaptureProgress > capture) capture = u.CaptureProgress;
             // Income buildings the player owns always show a countdown to the next payout.
             var income = building && e.Owner == Root.LocalPlayer && e.Building is { Trickle: not null } && !e.UnderConstruction;
-            if (!view.Selected && frac >= 0.999f && !e.UnderConstruction && capture <= 0f && e.Level == 0 && !income && !e.BeingRepaired && Root.Selection.InspectId != e.Id) continue;
+            var occupied=e.GarrisonOwner>=0 && Root.World.CanSee(Root.LocalPlayer,e);
+            if (!occupied && !view.Selected && frac >= 0.999f && !e.UnderConstruction && capture <= 0f && e.Level == 0 && !income && !e.BeingRepaired && Root.Selection.InspectId != e.Id) continue;
             var lift = building ? e.Radius * 0.9f + 1.5f : 2.1f + (e.Unit?.FlightHeight ?? 0f);
             var world = view.Position + new Vector3(0, lift - (e.Unit?.FlightHeight ?? 0f), 0);
             if (cam.IsPositionBehind(world)) continue;
@@ -72,6 +73,12 @@ public partial class UnitOverlay : Control
             DrawRect(rect, new Color(0, 0, 0, 0.7f));
             var colour = frac > 0.6f ? new Color(0.3f, 0.9f, 0.3f) : frac > 0.3f ? new Color(0.95f, 0.8f, 0.2f) : new Color(0.95f, 0.25f, 0.2f);
             DrawRect(new Rect2(rect.Position + new Vector2(1, 1), new Vector2((w - 2) * frac, h - 2)), colour);
+            if (occupied)
+            {
+                var flag=Root.PlayerColour(e.GarrisonOwner).Lightened(.15f);
+                DrawRect(new Rect2(s.X-30,s.Y-24,60,18),new Color(.02f,.04f,.05f,.92f));
+                DrawString(Font,new Vector2(s.X-29,s.Y-10),"GARRISON",HorizontalAlignment.Center,58,13,flag);
+            }
             if (e.BeingRepaired && frac < 0.999f)
             {
                 // A pulsing green cross: this one is being repaired.

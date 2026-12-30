@@ -333,7 +333,7 @@ if (d is BuildingDef { Trickle: { } inc } ib)
         var cards = new List<Card>();
         if (e is not null) { if (e.IsBuilding) BuildingCards(e, cards); else UnitCards(e, cards); }
 
-        var sig = $"{subject?.Id}|{Root.Selection.Selected.Count}|{e?.UnderConstruction}|{string.Join(",", cards.Select(c => c.Key))}";
+        var sig = $"{subject?.Id}|{subject?.GarrisonOwner}|{Root.Selection.Selected.Count}|{e?.UnderConstruction}|{string.Join(",", cards.Select(c => c.Key))}";
         if (sig != _selectionSig)
         {
             _selectionSig = sig;
@@ -372,8 +372,8 @@ if (d is BuildingDef { Trickle: { } inc } ib)
         }
 
         var count = Root.Selection.Selected.Count;
-        var owner = s.Owner < 0 ? "NEUTRAL" : w.Player(s.Owner).Name.ToUpperInvariant();
-        var role = s.IsBuilding ? "STRUCTURE" : s.Def.IsInfantry ? "INFANTRY" : s.Def.IsAir ? "AIRCRAFT" : "VEHICLE";
+        var owner = s.CombatOwner < 0 ? "NEUTRAL" : w.Player(s.CombatOwner).Name.ToUpperInvariant();
+        var role = s.GarrisonOwner>=0 ? "GARRISON" : s.IsBuilding ? "STRUCTURE" : s.Def.IsInfantry ? "INFANTRY" : s.Def.IsAir ? "AIRCRAFT" : "VEHICLE";
         Ui.Text(_dossier, s.Def.Name.ToUpperInvariant(), 16, 6, 230, 34, 28, CommandTheme.Text, true);
         Ui.Text(_dossier, mine ? (count > 1 && !s.IsBuilding ? $"{count} UNITS SELECTED" : role) : $"{owner}  /  {role}", 17, 40, 251, 19, 12, mine ? CommandTheme.Muted : CommandTheme.Blue, true);
         if (mine && count > 1 && !s.IsBuilding) Ui.Text(_dossier, count.ToString("00"), 250, 10, 40, 25, 22, CommandTheme.Gold, true);
@@ -417,7 +417,12 @@ if (mine && s.Building is { Trickle: { } tr } sb && !s.UnderConstruction)
             extra.Text = string.Join("   ", bits);
         });
 
-        if (!mine) return;
+        if (!mine)
+        {
+            if (s.GarrisonOwner==Root.LocalPlayer)
+                Ui.Button(_dossier,"EVACUATE",16,213,148,38,()=>Root.Submit(new UngarrisonCommand(Root.LocalPlayer,s.Id)),false,15);
+            return;
+        }
         var me = Root.LocalPlayer;
         int[] Sel() => Root.Selection.Selected.ToArray();
         var x = 16f;

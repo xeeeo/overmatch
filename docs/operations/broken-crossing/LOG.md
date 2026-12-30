@@ -254,3 +254,7 @@ The same protocol passed the desktop host departure run, Dry Plain tablet guest 
 At 14:48 both physical devices showed the same west approach. The iPad had 17 Directorate units selected. The Mac showed the empty plots under explored fog and no red contacts. The blue force was still near its base. Being on the home bank confers no sight in the simulation. Losing the buildings was a separate issue. LAN replicas discarded structures as soon as the host stopped sending them.
 
 Kept the last local sighting of explored non-stealth structures for the battlefield and radar. The cache is outside live entities, picking, targeting and placement occupancy. It expires on renewed sight and never receives hidden updates. The focused test verified frozen HP, hidden demolition, re-scouting and mobile contact removal. Game build passed. No change to the active processes.
+
+### Occupied civilian buildings
+
+An occupied civilian building now has a combat side until the last occupant exits or dies. Its legal owner remains neutral. Direct orders and automatic fire recognise enemy garrisons, friendly troops cannot be targeted and opposing infantry cannot walk in. An inspected friendly garrison offers evacuation. Only the side holding a visible building is added to the LAN snapshot. Enemy occupant identities remain concealed. This requires matching protocol 3 clients in the next test. All 151 Release tests passed including direct and automatic targeting and evacuation.
