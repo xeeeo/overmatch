@@ -86,3 +86,39 @@ python3 tools/obc/check_exports.py
 ```
 
 A timeout exits 124. Check console.log and launch.json, verify a working desktop Metal or Vulkan device, and try a fresh directory. A missing run report indicates interrupted play or startup failure. If assets are absent, run the import again and look for errors. Confirm dotnet --version selects 10 and the editor version includes mono. Keep local preferences out of review commits. For rollback, open the original worktree. This branch requires no changes to main.
+
+## Comparing runs and repeating the presentation test
+
+Run these checks from the feature worktree. The lifecycle test uses a disposable copy to exercise Godot nodes with actual simulation events. It stages damage, a destruction and a hidden death to isolate presentation. It never runs inside the showcase. Use a new scratch directory for each invocation. It needs a few GB if recording a movie.
+
+```bash
+python3 tools/obc/compare.py "$OUT/high" "$OUT/low" "$OUT/battle-1" "$OUT/battle-2" "$OUT/battle-3"
+python3 tools/obc/compare.py "$OUT/army-1" "$OUT/army-2" "$OUT/army-3"
+export OBC_REVISION="$(git rev-parse HEAD)"
+STAGE="$(mktemp -d)"
+git archive HEAD | tar -x -C "$STAGE"
+(
+  cd "$STAGE" || exit 1
+  set -e
+  cp tools/obc/tests/Lifecycle.cs tools/obc/tests/lifecycle.tscn game/
+  printf '[display]\nwindow/size/viewport_width=1920\nwindow/size/viewport_height=1080\n' > game/override.cfg
+  dotnet build game/Overmatch.csproj
+  "$GODOT_BIN" --headless --path game --import
+  "$GODOT_BIN" --headless --path game --quit-after 10 res://lifecycle.tscn
+)
+```
+
+Look for twelve PASS lines through salvage collection. The local override sets the movie writer's native resolution. The following optional 30 fps recording uses fixed frame intervals for inspection. Use the live orders check for responsiveness and the uninterrupted benchmark CSVs for timings.
+
+```bash
+(
+  cd "$STAGE" || exit 1
+  set -e
+  "$GODOT_BIN" --path game --resolution 1920x1080 --write-movie "$PWD/native.avi" --fixed-fps 30 --quit-after 3300 -- --obc-run="$PWD/tools/obc/run.json" --obc-out="$PWD/result"
+  ffmpeg -i native.avi -c:v libx264 -preset veryfast -crf 17 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart gameplay.mp4
+)
+```
+
+## Local review summary
+
+Adds a skirmish map with three armoured routes, a seed-2030 development scenario, local capture and performance tools, original models, procedural materials, animation and effects. See [LOG.md](LOG.md) for measurements and open issues. The full review folder and Git bundle stay outside the project. Review the range with `git log --oneline 82fa6b7..HEAD`.
