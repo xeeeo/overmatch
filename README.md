@@ -1,16 +1,14 @@
 # Overmatch
 
-**An open-source real-time strategy game in the spirit of Command & Conquer: Generals – Zero Hour, set in the 2030s.**
+**Operation Broken Crossing · v0.1.0-alpha.1**
 
-[![Coalition base on Twin Rivers with the Motor Pool production queue open](docs/screenshots/coalition-command.png)](docs/screenshots/coalition-command.png)
+An open-source real-time strategy game set in the 2030s. Build a base, secure supplies and command one of three factions in a solo skirmish or a two-player LAN match.
 
-*Coalition base on Twin Rivers, with a Motor Pool assembling a Bulwark MBT and the live command HUD.*
+[**Download for macOS and Windows**](https://github.com/xeeeo/overmatch/releases/tag/v0.1.0-alpha.1) · [First match](docs/operations/broken-crossing/PLAY.md) · [LAN setup](docs/operations/broken-crossing/LAN.md) · [iPad development build](tools/ipad/README.md)
 
-Generals gave us build-anywhere bases, supply-pile economies, three brutally asymmetric factions, generals' powers and superweapons on a countdown. Then the sequel was cancelled. Overmatch is the sequel we're building ourselves: from scratch, fully open, for macOS and Windows.
+[![Coalition Bulwarks trading fire with Directorate armour at dusk on Broken Crossing](docs/screenshots/broken-crossing.png)](docs/screenshots/broken-crossing.png)
 
-The world has moved on since 2003. Overmatch's battlefield is today's: cheap FPV drones and loitering munitions, electronic warfare and GPS denial, cyber attacks on infrastructure, hypersonic strikes, private military companies, and the endless tension between cheap mass and exquisite tech.
-
-This experimental branch includes [two-player LAN skirmishes and setup instructions](docs/operations/broken-crossing/LAN.md).
+*The Coalition advances on the main bridge. The two narrower crossings allow a flanking attack past the village and depot.*
 
 ## Factions
 
@@ -22,7 +20,13 @@ This experimental branch includes [two-player LAN skirmishes and setup instructi
 
 ## Screenshots
 
-Fresh captures from AI skirmishes in the current game. The full roster now has detailed models for **42 units, 30 faction buildings and four neutral props**: composite armour and aircraft for the Coalition, heavy industrial machinery for the Directorate, patched steel and field equipment for the Network. Layered terrain, animated water, marked roads and rock formations sit beneath the live command HUD.
+[![The two lead tanks reverse between friendly files on Broken Crossing](docs/screenshots/withdrawal.png)](docs/screenshots/withdrawal.png)
+
+*The lead pair withdraws while the following tanks hold the firing line. These two captures use the scripted bridge encounter and the in-game renderer.*
+
+### Factions and terrain
+
+The earlier gallery shows the base economy and other maps. The full roster now has detailed models for **42 units, 30 faction buildings and four neutral props**: composite armour and aircraft for the Coalition, heavy industrial machinery for the Directorate, patched steel and field equipment for the Network. Layered terrain, animated water, marked roads and rock formations sit beneath the live command HUD.
 
 | Directorate | Network |
 |---|---|
@@ -39,7 +43,9 @@ See the [full roster and battlefield art gallery](artifacts/art-pass/README.md) 
 
 ## Status
 
-**Pre-alpha, with playable single-player skirmishes.** The current build includes:
+**Experimental prerelease.** The desktop packages include two-player LAN play, a touch-enabled iPad guest is available to build with Xcode, and solo skirmishes support AI opponents. [Review outstanding issues](docs/operations/broken-crossing/OPEN.md).
+
+- **Vehicle movement and visibility.** Armour leaves room for withdrawals. Explored structures remain on the map under fog. Occupancy badges, evacuation controls and strike warnings help you read a battle.
 
 - **Three complete faction trees and eight maps.** [Broken Crossing](docs/operations/broken-crossing/) adds a two-player river town at dusk. Twilight Frost is a 192 × 192 battlefield for up to eight commanders: you and seven AI opponents. Choose from four AI difficulty tiers.
 - **Build-anywhere bases and a working economy.** Harvest supplies, capture oil derricks, produce units, research upgrades and repair your forces. Builders repair buildings; barracks heal infantry, factories repair vehicles and airfields repair aircraft.
@@ -47,7 +53,7 @@ See the [full roster and battlefield art gallery](artifacts/art-pass/README.md) 
 - **A complete skirmish loop.** Movement, combat, fog of war, victory and defeat, with a live command HUD, minimap, control groups and guard orders.
 - **Sound and settings.** Synthesised effects, radio voices, an announcer, music and battle-damage effects; configurable display, interface scale, graphics, audio and camera controls.
 
-M0–M5 are complete. The roster and terrain art pass, repairs, settings and Twilight Frost have followed M5. **M6—packaged releases and contributor/modding documentation—is next.** See [docs/design](docs/design/) for the design and [docs/roadmap.md](docs/roadmap.md) for where this is going.
+[Development log and performance results](docs/operations/broken-crossing/LOG.md) · [Design](docs/design/) · [Roadmap](docs/roadmap.md)
 
 ## Building from source
 
@@ -60,6 +66,7 @@ Requirements:
 ```bash
 dotnet test sim.tests                     # simulation unit tests
 dotnet build game/Overmatch.csproj        # compile the game assembly
+godot-mono --headless --path game --import
 godot-mono --path game                    # run the game (godot-mono is the Homebrew cask name; use your Godot .NET binary)
 bash tools/art/build_roster.sh            # regenerate all models with Blender (optional)
 godot-mono --headless --path game --export-release macOS   # export (see game/export_presets.cfg)

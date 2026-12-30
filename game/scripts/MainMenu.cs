@@ -75,7 +75,7 @@ public partial class MainMenu : CanvasLayer
         if (setup) BuildSetup(); else BuildTitle();
         var y = _canvas.Size.Y - 52;
         Ui.Text(_page, "OVERMATCH  /  COMMAND SYSTEMS", 65, 18, 720, 27, 16, CommandTheme.Muted, true);
-        Ui.Text(_page, "PRE-ALPHA  /  OPEN SOURCE  /  GPL-3.0", 1030, 18, 505, 27, 16, CommandTheme.Gold, true, HorizontalAlignment.Right);
+        Ui.Text(_page, "v"+ProjectSettings.GetSetting("application/config/version").AsString()+"  /  OPEN SOURCE  /  GPL-3.0", 1030, 18, 505, 27, 16, CommandTheme.Gold, true, HorizontalAlignment.Right);
         Ui.Text(_page, "A FAN PROJECT, NOT AFFILIATED WITH ELECTRONIC ARTS", 65, y, 700, 27, 15, CommandTheme.Muted, true);
         Ui.Text(_page, "GITHUB.COM/XEEEO/OVERMATCH", 893, y, 643, 27, 15, CommandTheme.Muted, true, HorizontalAlignment.Right);
     }

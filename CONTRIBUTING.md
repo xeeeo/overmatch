@@ -22,7 +22,9 @@ By contributing you agree that code is licensed GPL v3 and assets CC BY 4.0, mat
 
 ## Exporting builds
 
-`game/export_presets.cfg` has `macOS` and `Windows` presets; CI runs both on every push to `main`.
+`game/export_presets.cfg` has macOS, Windows and iPad presets. CI runs both desktop exports on pushes to main.
+
+For desktop prerelease packaging on macOS install the matching .NET export templates and Xcode command line tools. Run `bash tools/release/desktop.sh "$(mktemp -d)/release"` from a checkout of the intended commit. The script archives HEAD, tests, exports, checks the packages and writes ZIP files and SHA-256 checksums under the destination’s packages directory. Test the extracted apps separately. See [iPad build and signing](tools/ipad/README.md) for the device workflow.
 
 - macOS uses `codesign/codesign=3` (Xcode's `codesign`, ad-hoc). Godot's built-in ad-hoc signer (`=1`) produces an app that macOS kills on launch (SIGKILL, no output) because the loose .NET runtime dylibs are not covered by the signature. Keep it on 3; it needs Xcode command-line tools, which the macOS CI runner has.
 - Windows is exported from Linux in CI; no signing.

@@ -1,6 +1,6 @@
 # Overmatch • Two-player LAN skirmish
 
-Use matching builds on two devices connected to the same trusted local network. A desktop hosts the match. The guest can use another desktop or the [iPad build](../../../tools/ipad/README.md). Extract the whole archive. Open Overmatch.app on macOS or Overmatch.exe on Windows. Keep the Windows executable, PCK and data folder together. These are local review builds. The Mac app has an ad hoc signature and no notarization. The Windows executable is unsigned.
+Use matching builds on two devices connected to the same trusted local network. A desktop hosts the match. The guest can use another desktop or the [iPad build](../../../tools/ipad/README.md). Extract the whole archive. Open Overmatch.app on macOS or Overmatch.exe on Windows. Keep the Windows executable, PCK and data folder together. These are experimental prerelease builds. The Mac app has an ad hoc signature and no notarization. The Windows executable is unsigned.
 
 ## Start a match
 

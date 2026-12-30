@@ -12,5 +12,9 @@ Each milestone ends in something you can run.
 | **M5 Feel** ✅ | SFX, voice lines, VFX, UI polish, minimap, 4–6 maps, balance pass via AI-vs-AI harness | It feels like Generals |
 | **M6 Ship v0.1** | Mac and Windows builds, GitHub release, itch.io page, contributor and modding docs | Strangers can download and play |
 
+## Operation Broken Crossing prerelease
+
+The experimental branch adds a river town, revised roster, two-player LAN matches, tablet controls and desktop packages. Track remaining release checks in [OPEN.md](operations/broken-crossing/OPEN.md).
+
 ## Later
-Sub-generals and Generals' Challenge, map editor, replays, save/load, campaign, LAN and online multiplayer.
+Sub-generals and Generals' Challenge, map editor, replays, save/load, campaign and online multiplayer.

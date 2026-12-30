@@ -6,6 +6,10 @@ A two-player river town on the existing annihilation rules. The eight-cell motor
 
 ## Install and play
 
+[Download and start a match](PLAY.md) · [Build and sign for iPad](../../../tools/ipad/README.md)
+
+## Development environment
+
 From the repository root, use Git, .NET 10 SDK, Python 3.10+ and the Godot 4.7.2 stable **.NET** desktop editor with Forward+. Keep the net8.0 target. On macOS the app executable is normally in Godot_mono.app/Contents/MacOS. The shell commands below assume godot-mono is on PATH.
 
 ```bash
