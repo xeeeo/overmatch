@@ -6,7 +6,6 @@ namespace Overmatch.Game;
 public partial class Vfx
 {
     public bool Low { get; set; }
-    private bool _crossing;
     private Shader? _cloud;
     private readonly Random _cosmetic = new(913);
     private readonly QuadMesh _quad = new();

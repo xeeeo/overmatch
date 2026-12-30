@@ -140,5 +140,32 @@ public partial class Lifecycle : Node
         for(int i=0;i<400 && tech.SalvageLevel==0;i++) w.Step();
         fx.SyncWorldObjects(w);
         Check(tech.SalvageLevel==1 && w.Crates.Count==0 && crate.IsQueuedForDeletion(),"collection removes only salvage");
+
+        // Ordinary matches must exercise the same pooled damage path without
+        // loading the crossing-specific depot. Repeat with the low graphics preset.
+        foreach(var id in new[]{"twin_rivers","twilight_frost","plain","oil_rush","open_steppe","crossroads","highlands"})
+        {
+            var terrain=rules.Map(id);
+            w=new World(rules,terrain,["coalition","directorate"],2030);
+            var spawn=terrain.Spawns[0];
+            var pos=new Vec2(spawn.X,spawn.Y);
+            camera.Position=MapView.ToWorld(pos,15);
+            fx=new Vfx {Camera=camera,Low=id=="plain"};
+            AddChild(fx);
+            var tank=w.Spawn("coalition_bulwark",0,pos);
+            var enemy=w.Spawn("directorate_vanguard",1,new Vec2(terrain.Width-5,terrain.Height-5));
+            enemy.Hp=1;
+            w.Vision.Recompute(w.Entities);
+            var view=EntityView.Create(tank,Colors.Blue);
+            AddChild(view);
+            Check(EntityView.FindNamed(view,"Recoil")!=null && EntityView.FindNamed(view,"Tracks")!=null,id+" articulated Bulwark");
+            Check(Columns().Length==0,id+" no hidden damage volume");
+            tank.Hp=1;
+            Check(Columns().Length==1,id+" one visible damaged vehicle");
+            tank.Hp=tank.MaxHp;
+            Check(Columns().Length==0,id+" retire repaired damage");
+            fx.QueueFree();
+            view.QueueFree();
+        }
     }
 }
