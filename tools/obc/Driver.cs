@@ -200,7 +200,8 @@ internal sealed class Driver(Manifest config, string output)
     {
         if (closed) return;
         closed = true;
-        RenderingServer.FramePostDraw -= Drawn;
+        if (elapsed.IsRunning) RenderingServer.FramePostDraw -= Drawn;
+        elapsed.Stop();
         void Save(string file,string data) => File.WriteAllText(Path.Combine(output,file),data);
         try
         {
