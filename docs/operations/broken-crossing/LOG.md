@@ -163,6 +163,30 @@ Final third-pass timing on 2b2d46d (same Metal settings, separate warm-up, three
 
 ### Development driver • column study and map coverage
 
-- Preserved the standard showcase commands, exposed a separate column.json and extended the editor-only manifest list to all eight map IDs. Skirmishes.py runs the ordinary seven at 4×. All fourteen quality checks completed with two matching checkpoints and identical event logs per map. Several initial short runs retained an AudioStreamWAV when the process quit. Letting the mixer finish after freeing the match removed the warning on repeat. The movie writer now accounts for the wait before the first image.
+- Preserved the standard showcase commands, exposed a separate column.json and extended the editor-only manifest list to all eight map IDs. skirmishes.py runs the ordinary seven at 4×. All fourteen quality checks completed with two matching checkpoints and identical event logs per map. Several initial short runs retained an AudioStreamWAV when the process quit. Letting the mixer finish after freeing the match removed the warning on repeat. The movie writer now accounts for the wait before the first image.
 - The first convoy trial missed the shed timing. Swept straight and staggered legal destinations, then centred waypoints to avoid turning sideways near the goal. Four-cell spacing on the opening road, with a three-cell lateral stagger for the attack, kept all eight beats. At 5, 23, 35 and 85 seconds the nearest Bulwark centres were 4.00, 2.20, 3.58 and 5.00 cells apart. In the group-order control they were 2.64, 2.20, 2.20 and 2.20. The column still compresses during contact. No special spacing applies to ordinary skirmish orders. The shed collapsed at 42.75 seconds in the new fixture.
 - Full-match timings below use 451c34f. Subsequent driver changes affect the development tools only. The original showcase still matched the recorded six checkpoints and all commands and events after adding the column.
+
+### Validation • roster, maps and convoy
+
+The timed revision was 451c34f with the driver then in place. The final recordings use 90faa0e. Standard battle results are from seconds 15–85. Army results are from seconds 15–76. The 1× Apple M5 runs use 1920 × 1080 Metal Forward+, High and 2× MSAA, V-sync off and no recording or image readback. The stopwatch measures intervals at FramePostDraw, including the development harness. It cannot attribute a peak to the GPU or to shader compilation.
+
+|Run|Frames|Wall s|Mean FPS|p50 ms|p95 ms|p99 ms|Peak ms|>50 ms|Active|Visible|Draws|Objects|MiB¹|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|battle1|8140|70.05|116.20|8.70|9.60|10.72|33.47|0|7–11|0–7|365–652|1463–1816|68.4–69.7|
+|battle2|7213|70.05|102.97|9.84|10.68|10.90|39.42|0|7–11|0–7|365–652|1463–1816|68.4–69.7|
+|battle3|6981|70.06|99.64|10.00|11.10|12.39|39.79|0|7–11|0–7|365–652|1463–1816|68.4–69.7|
+|army1|6319|61.05|103.50|9.55|10.11|10.49|34.97|0|257–299|16–61|704–985|2495–4026|85.6–90.3|
+|army2|5651|61.06|92.55|10.70|11.47|12.25|24.44|0|257–299|16–61|704–983|2495–4024|86.2–90.1|
+|army3|5397|61.06|88.39|11.23|11.97|12.23|32.81|0|257–299|16–61|704–983|2495–4024|86.2–89.9|
+|frost|76663|599.74|127.83|7.36|8.65|26.35|65.22|2|8–227|0–33|334–728|1445–2166|80.4–103.1|
+
+¹ Godot static memory, excluding GPU allocations. The object column counts rendered objects. Detailed ranges, including primitives and AI counts, and hitch ticks are in measurements.json.
+
+All six two-player runs met 60 FPS mean and 20 ms p95. The army peaks align with the checkpoint at tick 460. The observed correlation does not establish the cause. All seven Frost opponents remained active through tick 12,000, with 600.14 seconds wall time. The first interval starts after presentation, so the CSV spans 599.74 seconds. Frost had two frames above 50 ms, at ticks 18 and 100. The remaining peak after five seconds was 40.31 ms. Its camera stayed at the local base.
+
+The original order sequence, authority checkpoints and events matched on the previous and expanded builds. The same held for army, Twin Rivers, Frost and the eleven detail cameras. Comparing the column with its own 4× accelerated study matched all 13 checkpoints. The corrected F8 recording selected tank 25 at tick 326 and applied the two requested destinations at ticks 342 and 402. The manual session ran through tick 601. The paired high and low base openings cover the first 12 seconds of the other seven maps.
+
+The first gameplay recording had a half-second stream duration mismatch. The editor writer now covers the wait for the initial rendered frame with that first image. Only newly recorded clips are in the package. See the external roster review for native PNGs, before and after views, logs, videos and timing CSVs.
+
+A clean archive of 90faa0e built and imported, exported for Windows x86-64 and macOS arm64 and x86-64, and passed the driver exclusion check in all three release assemblies. The isolated lifecycle scene passed all 59 assertions again. No Windows gameplay run was performed. The H.264 and AAC tracks in all three clips differ by less than 0.04 seconds in reported duration.

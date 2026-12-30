@@ -73,7 +73,7 @@ Every existing `Turret` and `Rotor*` name, parent and transform is preserved;
 `TeamColour` remains available wherever the original asset had it. GLB model IDs
 are unchanged. The Engineering Vehicle's static mesh is named `EngineeringHull`
 because its former `_vehicle` suffix made Godot import an unintended physics body.
-The approved Bulwark and shared `omlib.py` are unchanged.
+The original Bulwark source and shared `omlib.py` are unchanged. The active game and art reviews resolve the Bulwark to the articulated crossing model.
 
 ## Rebuild and audit
 
@@ -86,13 +86,12 @@ dotnet test sim.tests --no-restore
 
 Original per-faction commands and individual selectors still work, for example
 `blender -b -P tools/blender/build_directorate.py -- colossus`.
-The audit compares exact transformed vertices and articulation against the
-committed `3bf70dd` baseline manifest; it checks all 76 production GLBs.
+The audit checks bounds and articulation against the 76 historical contracts in the committed `3bf70dd` manifest. It inventories nine additional crossing assets. See [Broken Crossing](../../docs/operations/broken-crossing/README.md) for the staged generator and lifecycle checks.
 The repository already tracked one generated `omlib` bytecode file; restore that
 generated file after Blender runs if it changes. New bytecode is ignored.
 
 The bounded performance scene contains 120 mixed units and 12 buildings in one
-viewport, with production lighting and animated turrets/rotors. It warms up for
+viewport, with fixed studio lighting and animated turrets and rotors. It warms up for
 60 frames and samples 180 with vsync disabled. It compares artwork only, not AI,
 combat, UI, terrain shaders or a complete match. Wall time is the primary metric;
 Godot monitor snapshots may retain startup values.
