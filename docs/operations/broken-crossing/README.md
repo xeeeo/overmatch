@@ -125,6 +125,6 @@ Adds a skirmish map with three armoured routes, a seed-2030 development scenario
 
 ## Third visual pass
 
-Three spans share the original road and fog coordinates. The water surface sits 1.83 cells below them. A camera aimed at (64, 43) in inspection mode at second 26 looks up the girder line. The review directory includes an optional details.json for the eleven additional angles. Run it with the same wrapper and --manifest pointing at that file. All cameras use player visibility.
+Three spans share the original road and fog coordinates. The water surface sits 1.83 cells below them. A camera aimed at (64, 43) in inspection mode at second 26 looks up the girder line. The eleven additional angles are in tools/obc/details.json. Reproduce them with `python3 tools/obc/run.py "$OUT/details" --manifest tools/obc/details.json --speed 4` after setting OUT as above. All cameras use player visibility.
 
 The mesh scale and visible wreck clearance apply on this map only. Salvage has a separate lifetime. To compare the formation solver with the original heap search, set the test world's Fields.BuildWorkers to 1 before issuing orders. Run the direct equivalence checks with `dotnet test sim.tests -c Release --filter FullyQualifiedName~Batch`. No benchmark-only movement rules are enabled.
