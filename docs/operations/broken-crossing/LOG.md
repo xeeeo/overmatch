@@ -224,3 +224,7 @@ Verified opening headquarters production, cash, occupancy, seat ownership and co
 Exported macOS universal and Windows x64 from ab3d4ad. Both passed the export layout checks. The Mac app passed deep signature verification. Two headless Mac QA exports with a scripted startup scene joined and advanced both clocks past two seconds. Their ARM64 game and simulation assemblies matched the normal Mac export byte for byte. A forced headless exit of the title screen retained two audio streams in verbose diagnostics. Normal paired shutdown was clean.
 
 See [LAN setup and test commands](LAN.md). Physical two-computer play, Windows execution and large-army network performance remain unverified. The iPad build remains separate.
+
+### iPad LAN guest
+
+Enabled LAN Skirmish in the tablet menu with a dedicated join screen and an explicit Paste action. A development launch can supply a one-time invitation through the process environment. The player confirms Join. Added the local network usage description to the iPad project generator and retained the existing desktop authority, packet format and touch controls. Desktop compile passed with no warnings. Xcode sees a paired iPad over USB with Developer Mode and a matching existing profile.

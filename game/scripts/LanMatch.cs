@@ -43,6 +43,7 @@ public partial class GameRoot
         if (view.Seat!=LocalPlayer || view.Tick!=World.Tick+1)
             throw new InvalidDataException("Unexpected frame");
         World.Present(view);
+        if (view.Tick==1 || view.Tick==100) GD.Print("[LAN] Player ",LocalPlayer+1," tick ",view.Tick);
         _interpolation=0;
         foreach (var (id,viewNode) in Views)
             if (World.Get(id)!=viewNode.Entity || viewNode.TeamOwner!=viewNode.Entity.Owner) RemoveView(id);

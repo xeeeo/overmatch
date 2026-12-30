@@ -86,7 +86,10 @@ public partial class App : Node
         }
         else
         {
-            ShowMenu();
+            // A wired development launch can prefill an invitation. Joining always requires a tap.
+            var invitation = GameSettings.Tablet ? OS.GetEnvironment("OVERMATCH_LAN_INVITE") : "";
+            if (invitation.Length is >0 and <=100) OpenLanRoom(invitation);
+            else ShowMenu();
 #if TOOLS
             if (args.FirstOrDefault(a=>a.StartsWith("--lan-test=")) is {} test)
                 LanTest.Run(this,test["--lan-test=".Length..],args.Contains("--guest"));
@@ -110,11 +113,13 @@ public partial class App : Node
         if (_frames == 111) { GD.Print("[Menu] screenshots saved"); GetTree().Quit(); }
     }
 
-    public void OpenLan()
+    public void OpenLan() => OpenLanRoom("");
+
+    private void OpenLanRoom(string invitation)
     {
         _menu?.QueueFree();
         _menu = null;
-        _lobby = new LanLobby { App=this, Name="LanLobby" };
+        _lobby = new LanLobby { App=this, Name="LanLobby", Invitation=invitation };
         AddChild(_lobby);
     }
 

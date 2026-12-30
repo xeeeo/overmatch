@@ -21,10 +21,15 @@ python3 - <<'PY'
 from pathlib import Path
 import plistlib
 project = Path("Overmatch.xcodeproj/project.pbxproj")
-project.write_text(project.read_text().replace("DEVELOPMENT_TEAM = UNSIGNED00;", 'DEVELOPMENT_TEAM = "";'))
+project.write_text(project.read_text().replace("DEVELOPMENT_TEAM = UNSIGNED00;", 'DEVELOPMENT_TEAM = "";')
+                   .replace('"Apple Distribution"', '"Apple Development"'))
+scheme = Path("Overmatch.xcodeproj/xcshareddata/xcschemes/Overmatch.xcscheme")
+scheme.write_text(scheme.read_text().replace('buildConfiguration = "Debug"', 'buildConfiguration = "Release"'))
 for path in (Path("Overmatch/export_options.plist"), Path("Overmatch/Overmatch-Info.plist")):
     p = plistlib.loads(path.read_bytes())
     p.pop("teamID", None)
+    if path.name == "Overmatch-Info.plist":
+        p["NSLocalNetworkUsageDescription"] = "Join a private Overmatch skirmish hosted by a computer on your local network."
     for key in ["NSCameraUsageDescription", "NSPhotoLibraryUsageDescription", "NSMicrophoneUsageDescription"]:
         if p.get(key) == "":
             del p[key]
@@ -49,6 +54,7 @@ app = pathlib.Path(sys.argv[1])
 p = plistlib.loads((app/'Info.plist').read_bytes())
 assert p['UIDeviceFamily'] == [2] and p['DTPlatformName'] == 'iphoneos'
 assert len(p['UISupportedInterfaceOrientations~ipad']) == 2
+assert p["NSLocalNetworkUsageDescription"]
 assert not (app/'embedded.mobileprovision').exists()
 print("Verified unsigned iPad build", p['MinimumOSVersion'], app)
 PY

@@ -17,6 +17,7 @@ public partial class LanLobby : CanvasLayer
 #if TOOLS
     internal Room Current => _room;
 #endif
+    internal string Invitation { get; set; } = "";
     private LanLink? _link;
     private string _content = "";
     private bool _joined, _leaving;
@@ -70,6 +71,11 @@ public partial class LanLobby : CanvasLayer
         _joined=false;
         _room=_room with { HostReady=false,GuestReady=false };
         Header("LAN SKIRMISH","Two commanders on the same local network. Each player chooses a faction.");
+        if (GameSettings.Tablet)
+        {
+            TabletEntrance(message);
+            return;
+        }
         var h=Ui.Panel(_page,64,241,716,476,CommandTheme.Panel,true);
         var j=Ui.Panel(_page,818,241,716,476,CommandTheme.Panel);
         Ui.Text(h,"01    HOST A MATCH",36,27,620,49,35,Gold,true);
@@ -83,6 +89,7 @@ public partial class LanLobby : CanvasLayer
         choice.Name="Interface";
         var entry=Entry(j,"Invitation",36,230,644);
         entry.PlaceholderText="Address and invitation code";
+        entry.Text=Invitation;
         Ui.Text(h,"The invitation expires in 10 minutes or when a guest joins.",36,305,640,38,17,Muted);
         Ui.Text(j,"Keep the invitation private. No online account is required.",36,305,640,38,17,Muted);
         Ui.Button(h,"CREATE LOBBY",36,374,644,66,()=>
@@ -90,15 +97,41 @@ public partial class LanLobby : CanvasLayer
             _link=new LanLink(true,addresses[choice.Selected],_content);
             ShowRoom();
         },true,23).Name="Create";
-        void Join()
-        {
-            if (_link!=null || entry.Text.Trim().Length==0) { _status.Text="Enter an invitation first."; return; }
-            _link=new LanLink(false,entry.Text,_content);
-            Header("JOINING LOBBY","Checking the host and game data…");
-        }
+        void Join() => JoinHost(entry);
         Ui.Button(j,"JOIN LOBBY",36,374,644,66,Join,false,23).Name="Join";
         entry.TextSubmitted+=_=>Join();
         _status.Text=message;
+    }
+
+    private void TabletEntrance(string message)
+    {
+        var panel=Ui.Panel(_page,194,229,1212,465,CommandTheme.Panel,true);
+        Ui.Text(panel,"JOIN A MATCH",40,26,1100,49,35,Gold,true);
+        Ui.Text(panel,"On the Mac or PC, create a lobby and copy the invitation. Use the same local network.",40,90,1132,42,22,Muted);
+        Ui.Text(panel,"HOST INVITATION",40,164,850,30,19,Blue,true);
+        var field=Entry(panel,"Invitation",40,201,936);
+        field.Text=Invitation;
+        field.PlaceholderText="Paste or enter the complete invitation";
+        Ui.Button(panel,"PASTE",992,201,180,58,()=>
+        {
+            field.Text=DisplayServer.ClipboardGet().Trim();
+            _status.Text=field.Text.Length==0 ? "Clipboard empty. Copy the host invitation first." : "";
+        },false,21).Name="Paste";
+        Ui.Text(panel,"Allow Local Network access when prompted. Keep Overmatch in the foreground during play.",40,282,1132,42,21,Muted);
+        Ui.Button(panel,"JOIN LOBBY",40,348,1132,76,()=>JoinHost(field),true,24).Name="Join";
+        field.TextSubmitted+=_=>JoinHost(field);
+        _status.Text=message;
+    }
+
+    private void JoinHost(LineEdit field)
+    {
+        if (_link!=null) return;
+        Invitation=field.Text.Trim();
+        if (Invitation.Length==0) { _status.Text="Enter an invitation first."; return; }
+        field.ReleaseFocus();
+        if (GameSettings.Tablet) DisplayServer.VirtualKeyboardHide();
+        _link=new LanLink(false,Invitation,_content);
+        Header("JOINING LOBBY","Checking the host and game data…");
     }
 
     private void ShowRoom()
@@ -193,7 +226,12 @@ public partial class LanLobby : CanvasLayer
     public override void _Process(double delta)
     {
         if (_link==null || _leaving) return;
-        if (_link.Error is { } error) { Entrance(error); return; }
+        if (_link.Error is { } error)
+        {
+            GD.Print("[LAN] ",error);
+            Entrance(error);
+            return;
+        }
         if (_link.Host && !_joined)
         {
             if (!_link.Connected) { if (_copy.Disabled && _link.Invite!=null) UpdateInvite(); return; }
@@ -212,7 +250,9 @@ public partial class LanLobby : CanvasLayer
         else if (data.Kind=="room" && data.Room is {} room && _maps.Any(m=>m.Id==room.Map)
             && LanProtocol.Factions.Contains(room.HostFaction) && LanProtocol.Factions.Contains(room.GuestFaction))
         {
+            if (!_joined) GD.Print("[LAN] Guest connected");
             _joined=true;
+            Invitation="";
             UpdateRoom(room);
         }
         else if (data.Kind=="start" && _joined && _room.HostReady && _room.GuestReady && data.Number==_room.Revision) Deploy();
@@ -221,6 +261,7 @@ public partial class LanLobby : CanvasLayer
 
     private void Deploy()
     {
+        GD.Print("[LAN] Deploy ",_room.Map," / ",_room.HostFaction," vs ",_room.GuestFaction);
         var settings=MatchSettings.Default();
         settings.MapId=_room.Map;
         settings.Players[0].Name="Host";
