@@ -142,3 +142,10 @@ Final third-pass timing on 2b2d46d (same Metal settings, separate warm-up, three
 
 ¹ Godot static memory, excluding GPU allocations. The object column counts rendered objects. Detailed ranges, including primitives and AI counts, and hitch ticks are in measurements.json.
 
+
+### Roster expansion • unit geometry and surfaces
+
+- Rebuilt 41 unit GLBs through the faction generators. The 42nd unit uses the existing articulated crossing Bulwark across maps, including the gallery and benchmark. Retained team material overrides, the authored pivots and the sim footprints. Kestrel’s tail rotor turns in its vertical plane. All rotors use elapsed time.
+- Rendered three material studies, then full detail and turned galleries. Moved and softened the plate scoring after the helmet grid stood out. Added physical cab trim, stowage, lights, canopy frames, intakes, infantry kit and launcher details. Several models share family parts. These are incremental improvements across the catalogue.
+- Regenerate with `blender -b --factory-startup --python-exit-code 1 -P tools/blender/build_roster.py -- /tmp/roster`. Compare that tree with game/assets/models before copying. The existing audit found 85 GLBs, 197,278 triangles, zero errors and zero bounds notes. A separate comparison against b0cd321 for the staged 41 found zero errors or bounds notes.
+- Native Apple M5, Forward+ 1600×1000 4× MSAA, 120 units and 12 buildings, 60 warmup and 180 sampled frames. One short art-only sample went from 519.75 FPS and 2.794 ms wall p95 to 519.02 FPS and 2.464 ms. Match costs measured separately.

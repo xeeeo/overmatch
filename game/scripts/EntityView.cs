@@ -69,7 +69,7 @@ public partial class EntityView : Node3D
         view._teamColour = team;
         view._volumeDamage = crossing;
         view._depot = crossing && entity.Def.Id=="directorate_supply_depot";
-        if (crossing && entity.Def.Id=="coalition_bulwark")
+        if (entity.Def.Id=="coalition_bulwark" && model.SceneFilePath.Contains("/crossing/"))
         {
             // Fit the dressed hull (2.3 × 1.96 before scaling) to the 2.2-cell
             // contact diameter. Keep the aiming pivot and selection ring at full scale.
@@ -103,28 +103,29 @@ public partial class EntityView : Node3D
     /// <summary>Loads res://assets/models/{id}.glb if it exists, recolouring any material named "TeamColour"; otherwise a primitive placeholder.</summary>
     public static Node3D LoadModel(string modelId, Color team)
     {
+        if (modelId=="coalition/bulwark") modelId = CrossingModel(modelId);
         var path = $"res://assets/models/{modelId}.glb";
         if (!ResourceLoader.Exists(path)) return PlaceholderModels.Build(modelId, team);
         var scene = ResourceLoader.Load<PackedScene>(path);
         if (scene is null) return PlaceholderModels.Build(modelId, team);
         var node = scene.Instantiate<Node3D>();
         ApplyTeamColour(node, team);
-        if (modelId.StartsWith("crossing/")) Weather(node);
+        Weather(node);
         return node;
     }
 
-    // Share finishes between instances. Team paint, glass, lamps and tracks use the authored material.
-    private static readonly Dictionary<string,ShaderMaterial> Finishes = new();
+    // Share finishes between instances. Team paint and lamps use the authored material.
+    private static readonly Dictionary<(string,Color,int),ShaderMaterial> Finishes = new();
     private static ShaderMaterial Finish(string name, Color tint, int kind)
     {
-        if (Finishes.TryGetValue(name,out var existing)) return existing;
+        if (Finishes.TryGetValue((name,tint,kind),out var existing)) return existing;
         var mat=new ShaderMaterial { Shader=GD.Load<Shader>("res://assets/shaders/patina.gdshader") };
         mat.SetShaderParameter("base",tint);
         mat.SetShaderParameter("finish",kind);
-        return Finishes[name]=mat;
+        return Finishes[(name,tint,kind)]=mat;
     }
 
-    private static void Weather(Node node)
+    internal static void Weather(Node node)
     {
         if (node is MeshInstance3D mi && mi.Mesh is {} mesh)
             for (int i=0;i<mesh.GetSurfaceCount();i++)
@@ -132,7 +133,13 @@ public partial class EntityView : Node3D
                 if (mi.GetActiveMaterial(i) is not BaseMaterial3D mat) continue;
                 int kind=mat.ResourceName switch {
                     "BulwarkArmour" or "BulwarkEdge" or "Steel" or "Zinc"=>0,
-                    "Limestone" or "OldBrick" or "Render"=>1, "Slate" or "Tile"=>2, "Soot"=>3, _=>-1 };
+                    "Limestone" or "OldBrick" or "Render"=>1, "Slate" or "Tile" or "Terracotta"=>2, "Soot"=>3,
+                    "CoalitionArmour" or "DirectorateArmour" or "NetworkDustPaint"=>5,
+                    "ArmourEdge" or "CoalitionEdge" or "NetworkSalvage" or "WeatheredSteel" or "IndustrialSteel"=>0,
+                    "Optics" or "NetworkOptics" or "Glass"=>6,
+                    "Mechanics" or "NetworkRecess" or "Recess" or "Track"=>7,
+                    "Oxide" or "NetworkOxide" or "Timber"=>8,
+                    "NetworkCanvas" or "ReinforcedConcrete" or "PaleStone"=>9, _=>-1 };
                 if (kind>=0) mi.SetSurfaceOverrideMaterial(i,Finish(mat.ResourceName,mat.AlbedoColor,kind));
             }
         foreach(var child in node.GetChildren()) Weather(child);
@@ -214,7 +221,7 @@ public partial class EntityView : Node3D
         _model.Scale = Vector3.One;
         // Re-apply team colour lost by the override reset.
         if (_teamColour is { } tc) ApplyTeamColour(_model, tc);
-        if (_model.SceneFilePath.StartsWith("res://assets/models/crossing/")) Weather(_model);
+        Weather(_model);
     }
 
     private Color? _teamColour;
@@ -273,7 +280,7 @@ public partial class EntityView : Node3D
             {
                 ApplyOverride(_model, null);
                 if (_teamColour is { } tc) ApplyTeamColour(_model, tc);
-                        if (_model.SceneFilePath.StartsWith("res://assets/models/crossing/")) Weather(_model);
+                Weather(_model);
             }
         }
         if (disabled != _lookDisabled)
@@ -328,8 +335,10 @@ public partial class EntityView : Node3D
         if (!_volumeDamage) UpdateDamageLook();
         if (_rotors.Count > 0)
         {
-            _rotorAngle += 0.6f;
-            foreach (var r in _rotors) r.Rotation = new Vector3(0f, _rotorAngle, 0f);
+            if (IsInsideTree())
+                _rotorAngle = Mathf.PosMod(_rotorAngle + 29f*(float)GetProcessDeltaTime(),Mathf.Tau);
+            foreach (var r in _rotors)
+                r.Rotation = r.Name == "RotorTail" ? Vector3.Back*(2*_rotorAngle) : Vector3.Up*_rotorAngle;
         }
     }
 }
