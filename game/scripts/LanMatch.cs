@@ -86,6 +86,13 @@ public partial class GameRoot
     private void NetworkFrame(float seconds)
     {
         if (_closed || World.Finished) return;
+        UpdateLink(seconds);
+        // The host keeps drawing frames even when it must pause simulation for the guest.
+        _metrics?.Sample(World,LocalPlayer,_closed || World.Finished);
+    }
+
+    private void UpdateLink(float seconds)
+    {
         var link=Settings.Link!;
         _interpolation+=seconds;
         try
@@ -105,7 +112,7 @@ public partial class GameRoot
                         break;
                     case { Kind:"frame", View:{} view } when !link.Host && _started:
                         Present(view);
-                        if (World.Finished) { _metrics?.Sample(World,LocalPlayer,true); return; }
+                        if (World.Finished) return;
                         break;
                     case { Kind:"presented" } when link.Host && _started:
                         _frames.Confirm(packet.Number,World.Tick);
@@ -163,6 +170,5 @@ public partial class GameRoot
             _closed=true;
             Result.Disconnected(error);
         }
-        _metrics?.Sample(World,LocalPlayer,_closed || World.Finished);
     }
 }

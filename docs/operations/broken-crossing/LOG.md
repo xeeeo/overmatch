@@ -270,3 +270,7 @@ The running Mac and tablet confirmed the same clock in paired captures at 14:48,
 ### Bridge visibility regression
 
 Increased the weight of exact visibility in the river fog shader without changing sight ranges, stealth or combat balance. In a separate scripted skirmish a Bulwark spotted an enemy Vanguard and attacked an occupied house via the viewport. Withdrawal removed the enemy tank, health bar and live occupancy marker, while retaining the non-targetable building. Hidden demolition was not exposed until the scout returned. The regression passed headlessly and with a rendered Metal host and tablet-mode guest. Captures are in the local review folder under ipad-lan/watch/render1.
+
+### Frame timing during a guest pause
+
+The first metrics trial counted a host simulation wait as a four-second render hitch. Moved sampling outside the network update so a paused simulation still counts every host process frame. In the repeated headless loopback trial the guest recorded a 4,550 ms interval for a 4,500 ms injected pause. The host recorded 293 frames over 5.03 seconds, 97 ms worst interval and 4.37 simulation ticks per second during the slowdown. The host and guest passed 40 and 37 checks respectively. These are diagnostic test results, not physical iPad performance numbers.
