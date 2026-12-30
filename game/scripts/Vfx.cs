@@ -48,22 +48,34 @@ public partial class Vfx : Node3D
 
     public void Consume(World world, Func<int, Color> team)
     {
+        _crossing = world.MapDef.Id=="broken_crossing";
+        if (_crossing) ClearRebuilt(world);
         foreach (var ev in world.Events)
         {
+            if (_crossing && ev switch {
+                WeaponFiredEvent fire => world.Get(fire.SourceId) is not {} source || !world.CanSee(0,source),
+                DiedEvent death => !world.Vision.IsVisible(0,death.Pos),
+                HitEvent hit => !world.Vision.IsVisible(0,hit.Pos),
+                StrikeImpactEvent strike => !world.Vision.IsVisible(0,strike.Pos),
+                AbilityUsedEvent ability => !world.Vision.IsVisible(0,ability.Target),
+                _ => false
+            }) continue;
             switch (ev)
             {
                 case WeaponFiredEvent f:
                     if (world.Get(f.SourceId) is { } src)
-                        Spawn(MapView.ToWorld(src.Pos, 1.25f), new Color(1f, 0.8f, 0.4f), 0.35f, 0.9f, 0.08f);
-                    if (f.ProjectileId == 0) Beam(MapView.ToWorld(f.From, 1.25f), MapView.ToWorld(f.To, 0.9f));
+                        Spawn(MapView.ToWorld(src.Pos + Vec2.FromAngle(src.TurretFacing)*(_crossing?1.5f:0), 1.25f), new Color(1f, 0.8f, 0.4f), 0.35f, 0.9f, 0.08f);
+                    if (f.ProjectileId == 0 && (!_crossing || world.Vision.IsVisible(0,f.To))) Beam(MapView.ToWorld(f.From, 1.25f), MapView.ToWorld(f.To, 0.9f));
                     break;
                 case HitEvent h:
+                    if (_crossing && world.Rules.Weapon(h.WeaponId).Splash is { Radius:>1 }) Blast(h.Pos,1.55f);
                     Spawn(MapView.ToWorld(h.Pos, 0.8f), new Color(1f, 0.6f, 0.2f), 0.5f, 1.4f, 0.18f);
                     Sparks(MapView.ToWorld(h.Pos, 0.8f), 5, new Color(1f, 0.7f, 0.3f), 3f, 0.5f);
                     break;
                 case StrikeImpactEvent si:
                 {
                     var at = MapView.ToWorld(si.Pos, 0.5f);
+                    if (_crossing) Blast(si.Pos,si.Radius);
                     var big = si.Radius >= 6f;
                     Spawn(at, new Color(1f, 0.9f, 0.6f), si.Radius * 0.3f, si.Radius * 1.6f, big ? 0.6f : 0.3f);
                     Spawn(at + Vector3.Up * si.Radius * 0.4f, new Color(0.3f, 0.27f, 0.24f, 0.7f), si.Radius * 0.5f, si.Radius * 1.3f, big ? 3.5f : 1.2f);
@@ -82,6 +94,7 @@ public partial class Vfx : Node3D
                 case DiedEvent d:
                 {
                     var at = MapView.ToWorld(d.Pos, 0.6f);
+                    if (_crossing) Blast(d.Pos,d.WasBuilding?3.5f:1.7f);
                     Spawn(at, new Color(1f, 0.5f, 0.15f), 1.0f, 3.2f, 0.3f);
                     Spawn(at + Vector3.Up * 0.8f, new Color(0.25f, 0.23f, 0.21f, 0.6f), 0.8f, 2.6f, 1.1f);
                     Sparks(at, 14, new Color(0.25f, 0.22f, 0.2f), 5f, 1.6f);
@@ -104,7 +117,7 @@ public partial class Vfx : Node3D
 
     private void Wreck(DiedEvent d, string model, Color team)
     {
-        var node = EntityView.LoadModel(model, team);
+        var node = EntityView.LoadModel(_crossing?EntityView.CrossingModel(model):model, team);
         EntityView.ApplyWreckLook(node);
         var wreck = new Node3D
         {
@@ -121,6 +134,19 @@ public partial class Vfx : Node3D
 
     private void Rubble(DiedEvent d, int w, int h)
     {
+        if (_crossing)
+        {
+            _sites[d.EntityId]=((int)d.Pos.X-w/2,(int)d.Pos.Y-h/2,w,h);
+            if (d.DefId=="directorate_supply_depot" && ResourceLoader.Exists("res://assets/models/crossing/depot_ruin.glb"))
+            {
+                var shell = EntityView.LoadModel("crossing/depot_ruin",Colors.Black);
+                shell.Position=MapView.ToWorld(d.Pos);
+                AddChild(shell);
+                _wreckNodes[d.EntityId]=shell;
+                _wrecks[d.EntityId]=180;
+                return;
+            }
+        }
         var rubble = new Node3D { Position = MapView.ToWorld(d.Pos) };
         var mat = new StandardMaterial3D { AlbedoColor = new Color(0.16f, 0.15f, 0.14f), Roughness = 1f };
         var rng = new Random(d.EntityId);
@@ -161,6 +187,7 @@ public partial class Vfx : Node3D
 
     private void Spawn(Vector3 at, Color colour, float startSize, float endSize, float life)
     {
+        if (_crossing) { PuffAt(at,colour,startSize,endSize,life); return; }
         var mat = new StandardMaterial3D
         {
             AlbedoColor = colour,
@@ -172,8 +199,11 @@ public partial class Vfx : Node3D
         _flashes.Add(new Flash { Node = node, Mat = mat, Life = life, MaxLife = life, StartSize = startSize, EndSize = endSize, Colour = colour });
     }
 
+    private int _fragments;
     private void Sparks(Vector3 at, int amount, Color colour, float speed, float life)
     {
+        if (_crossing && _fragments+amount> (Low?64:160)) return;
+        _fragments+=amount;
         var p = new CpuParticles3D
         {
             Amount = amount,
@@ -193,7 +223,7 @@ public partial class Vfx : Node3D
         };
         p.MaterialOverride = new StandardMaterial3D { AlbedoColor = colour, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
         AddChild(p);
-        GetTree().CreateTimer(life + 0.2f).Timeout += p.QueueFree;
+        GetTree().CreateTimer(life + 0.2f).Timeout += () => { _fragments-=amount; if (IsInstanceValid(p)) p.QueueFree(); };
     }
 
     private readonly Dictionary<int, MeshInstance3D> _hazards = new();
@@ -250,6 +280,7 @@ public partial class Vfx : Node3D
         var seen = new HashSet<int>();
         foreach (var p in world.Projectiles)
         {
+            if (_crossing && !world.Vision.IsVisible(0,p.Pos)) continue;
             seen.Add(p.Id);
             if (!_projectiles.TryGetValue(p.Id, out var node))
             {
@@ -277,6 +308,7 @@ public partial class Vfx : Node3D
     public override void _Process(double delta)
     {
         var dt = (float)delta;
+        if (_crossing) AdvanceEffects(dt);
         _trailTick++;
         for (var i = _rings.Count - 1; i >= 0; i--)
         {

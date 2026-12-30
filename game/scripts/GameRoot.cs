@@ -88,7 +88,7 @@ public partial class GameRoot : Node3D
             _pilesRoot.AddChild(v);
             _pileViews.Add(v);
         }
-        _vfx = new Vfx { Name = "Vfx", Camera = Camera };
+        _vfx = new Vfx { Name = "Vfx", Camera = Camera, Low = _low };
         AddChild(_vfx);
         Audio = new AudioManager { Name = "Audio", Root = this };
         AddChild(Audio);
@@ -401,6 +401,9 @@ public partial class GameRoot : Node3D
         {
             switch (ev)
             {
+                case WeaponFiredEvent f when Views.TryGetValue(f.SourceId,out var firing):
+                    firing.Fire();
+                    break;
                 case DiedEvent d:
                     RemoveView(d.EntityId);
                     break;

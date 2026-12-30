@@ -10,7 +10,39 @@ public partial class EntityView : Node3D
 
     private Node3D _model = null!;
     private MeshInstance3D _ring = null!;
-    private Node3D? _turret;
+    private Node3D? _turret, _recoil, _tracks;
+    private float _kick, _travel, _velocity, _pitch;
+    private Vector3 _rest;
+    private bool _depot, _damaged;
+    public void Fire() => _kick = 1f;
+
+    private void AnimateHull(Vector3 position)
+    {
+        if (_recoil == null || _tracks == null || !IsInsideTree()) return;
+        var dt = Mathf.Clamp((float)GetProcessDeltaTime(),.001f,.1f);
+        var distance = (position-Position).Dot(Basis.X);
+        var speed = Mathf.Clamp(distance/dt,-6,6);
+        _travel += distance;
+        // Pitch is damped separately from the authoritative pivot and selection ring.
+        _pitch = Mathf.Lerp(_pitch, (_velocity-speed)*.013f+_kick*.046f,1-Mathf.Exp(-12*dt));
+        _velocity = Mathf.Lerp(_velocity,speed,1-Mathf.Exp(-6*dt));
+        _model.Rotation = Vector3.Back*_pitch;
+        _tracks.Position = Vector3.Right*(Mathf.PosMod(_travel,.23f)-.115f);
+        _recoil.Position = _rest - Vector3.Right*(.245f*_kick);
+        _kick *= Mathf.Exp(-7*dt);
+    }
+
+    private void SyncDepot()
+    {
+        bool damaged = Entity.HpFraction<.5f && !Entity.UnderConstruction;
+        if (!_depot || damaged==_damaged) return;
+        var name = damaged ? "crossing/depot_hit" : "crossing/depot";
+        if (!ResourceLoader.Exists($"res://assets/models/{name}.glb")) return;
+        _damaged = damaged;
+        _model.QueueFree();
+        _model = LoadModel(name,_teamColour??Colors.White);
+        AddChild(_model);
+    }
     private readonly List<Node3D> _rotors = new();
     private bool _selected;
     private float _rotorAngle;
@@ -31,6 +63,14 @@ public partial class EntityView : Node3D
         var view = new EntityView { Entity = entity, Name = $"E{entity.Id}_{entity.Def.Id}" };
         var model = LoadModel(crossing ? CrossingModel(entity.Def.Model) : entity.Def.Model, team);
         view._model = model;
+        view._teamColour = team;
+        view._depot = crossing && entity.Def.Id=="directorate_supply_depot";
+        if (crossing && entity.Def.Id=="coalition_bulwark")
+        {
+            view._recoil = FindNamed(model,"Recoil");
+            view._tracks = FindNamed(model,"Tracks");
+            view._rest = view._recoil?.Position ?? Vector3.Zero;
+        }
         view.AddChild(model);
         view._turret = FindNamed(model, "Turret");
         CollectRotors(model, view._rotors);
@@ -223,6 +263,7 @@ public partial class EntityView : Node3D
         var e = Entity;
         if (e.IsBuilding)
         {
+            if (IsInsideTree()) SyncDepot();
             Position = MapView.ToWorld(e.Pos);
             if (e.UnderConstruction)
             {
@@ -237,6 +278,7 @@ public partial class EntityView : Node3D
             var f = Angles.LerpAngle(e.PrevFacing, e.Facing, alpha);
             var h = e.Unit?.FlightHeight ?? 0f;
             // Sim: X east, Y north. Godot: X east, -Z north. Facing 0 = +X; rotate about Y so that +X model forward points along the heading.
+            AnimateHull(new Vector3(p.X,h,-p.Y));
             Position = new Vector3(p.X, h, -p.Y);
             Rotation = new Vector3(0f, f, 0f);
             if (h > 0f) _ring.Position = new Vector3(0, -h + 0.05f, 0);

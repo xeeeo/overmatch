@@ -80,6 +80,12 @@ public partial class AudioManager : Node
 
     public void PlayAt(string name, Vec2 simPos, float height = 1f, float volumeDb = 0f, ulong minGapMs = 70)
     {
+        if (Root.Settings.MapId=="broken_crossing")
+        {
+            if (!Root.World.Vision.IsVisible(Root.LocalPlayer,simPos)) return;
+            name = name switch { "cannon"=>"crossing_gun", "impact"=>"crossing_hit", _=>name };
+            volumeDb -= 3;
+        }
         if (Load("sfx/" + name) is not { } s || Throttled(name, minGapMs)) return;
         // Only what the player could plausibly hear: inside their vision or near the camera.
         var world = MapView.ToWorld(simPos, height);

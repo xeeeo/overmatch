@@ -18,3 +18,7 @@ All original art, audio and game data is © the Overmatch contributors, CC BY 4.
 ## Inspiration
 
 Overmatch is inspired by Command & Conquer: Generals – Zero Hour (EA Pacific / EA Los Angeles, 2003). EA released the Generals source code under GPL v3 in 2025 (https://github.com/electronicarts/CnC_Generals_Zero_Hour); it is consulted as a reference for game logic. No EA assets are used.
+
+### Operation Broken Crossing
+
+Original art by Overmatch contributors, CC BY 4.0. The river town, depot states and Bulwark variant come from `tools/blender/build_crossing.py`, `build_bulwark.py` and `omlib.py`. Scenery, terrain and plume shaders are in `game/art` and `game/assets/shaders`. The two crossing weapon effects are original synthesis from `tools/audio/build_sfx.py` and `dsp.py`. Layout and review timings adapt the supplied Broken Crossing design brief. No reference image pixels, recordings or third-party asset downloads are included. Generator and driver code use the repository GPLv3 licence.

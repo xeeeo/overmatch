@@ -55,3 +55,25 @@ public class ShowcaseTests
         if (!scene.Manual) Assert.True(scene.Complete,string.Join(",",scene.Beats));
     }
 }
+
+public class ArmyTests
+{
+    [Fact]
+    public void StressWindowStaysPopulatedAndFights()
+    {
+        var rules = RealDataTests.LoadShipped();
+        var w = new World(rules,rules.Map("broken_crossing"),new[]{"coalition","directorate"},2030);
+        w.PlaceBuilding("coalition_command_post",0,12,46);
+        w.PlaceBuilding("directorate_command_bunker",1,112,46);
+        var army = new Overmatch.Game.Army(w);
+        int hits=0;
+        for(int i=0;i<76*World.TicksPerSecond;i++)
+        {
+            foreach (var order in army.Orders(i)) w.Submit(order);
+            w.Step();
+            if (w.Time>=15) hits+=w.Events.OfType<DamagedEvent>().Count();
+        }
+        Assert.True(hits>0);
+        Assert.InRange(w.Entities.Count(e=>e.Alive && !e.IsBuilding),200,340);
+    }
+}

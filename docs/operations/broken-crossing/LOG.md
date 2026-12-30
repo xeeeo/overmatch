@@ -32,3 +32,7 @@ before at 1x passed all eight events. Shed 697, detection 901, battery and depot
 ## M4 • river and staged models
 
 After 4482bc7, ran Blender 5.2.2 against tools/blender/build_crossing.py, validated staged GLBs (stage/audit.json) and Kestrel rotor, imported only six assets and inspected the turned-turret and Directorate galleries. Added static scenery grouped by 24-cell chunks, animated foliage, road wetness, lit windows, fog and boundary skirt. art1 was too bright with flat tree crowns and cloudy asphalt. art2 reduces haze and bloom, adds a broken verge and refines lamp pools. Peak 861 draws versus 813 before verge dressing (accelerated diagnostic only). Both iterations match M3 digests. Next remove the spherical orange explosions and add visible recoil and damage states.
+
+## M5 • battle feedback
+
+After 0209f45, added recoil, damped hull response and tread offsets, reversible depot damage, destruction shells, drifting pooled plumes, limited flashes, burn marks and two DSP effects through the existing Effects pool. weight and weight-low at 8x match all six before digests. Inspected the strike and shed inspection shots. Army test originally failed at 154 live mobile units. Extended flank platoons and shortened their patrols, then passed the full combat window test. Twilight Frost run on the earlier driver reached tick 12000 in 604.06 seconds with seven AI still active. Next run uncapped benchmarks and export isolation checks.
