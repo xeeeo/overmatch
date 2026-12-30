@@ -453,7 +453,14 @@ public sealed partial class World
                 var site = Get(ab.BuildingId);
                 if (site is null || site.Owner != ab.Player || !site.UnderConstruction) break;
                 foreach (var u in OwnedUnits(ab.Player, ab.Units))
-                    if (u.IsBuilder) { ClearJobs(u); u.BuildTargetId = site.Id; u.Move = null; }
+                    if (u.IsBuilder && !u.IsInside)
+                    {
+                        ClearJobs(u);
+                        u.TargetId = 0;
+                        u.ExplicitTarget = false;
+                        u.Move = u.SuspendedMove = null;
+                        u.BuildTargetId = site.Id;
+                    }
                 break;
             }
             case RepairCommand rp:

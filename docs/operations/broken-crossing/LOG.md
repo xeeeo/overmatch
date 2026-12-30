@@ -258,3 +258,7 @@ Kept the last local sighting of explored non-stealth structures for the battlefi
 ### Occupied civilian buildings
 
 An occupied civilian building now has a combat side until the last occupant exits or dies. Its legal owner remains neutral. Direct orders and automatic fire recognise enemy garrisons, friendly troops cannot be targeted and opposing infantry cannot walk in. An inspected friendly garrison offers evacuation. Only the side holding a visible building is added to the LAN snapshot. Enemy occupant identities remain concealed. This requires matching protocol 3 clients in the next test. All 151 Release tests passed including direct and automatic targeting and evacuation.
+
+### Interrupted construction
+
+A selected builder now prioritises a tapped, clicked or right-clicked friendly foundation for assistance. Clear selection first to inspect or cancel the foundation. An assist discards stale chase and movement state. Both sides of a headless Dry Plain LAN match stopped work, confirmed a pause, resumed the same site without a second payment and built through completion. Guest surrender resolved with 39 host and 42 tablet guest pass markers. All 151 Release tests passed.

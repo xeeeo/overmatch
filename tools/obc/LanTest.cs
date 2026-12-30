@@ -197,6 +197,17 @@ internal static class LanTest
             await Wait(()=>w.Entities.Any(e=>e.Owner==me && e.UnderConstruction),"foundation");
             await Wait(()=>w.Entities.Any(e=>e.Owner==me && e.BuildProgress>.04f),"construction progresses");
             await Shot("building");
+            var foundation=w.Entities.Single(e=>e.Owner==me && e.UnderConstruction);
+            var cash=w.Player(me).Cash;
+            game.Submit(new StopCommand(me,[builder.Id]));
+            await Wait(()=>builder.BuildTargetId==0,"builder interrupted");
+            var stopped=foundation.BuildProgress;
+            int stopTick=w.Tick;
+            await Wait(()=>w.Tick>stopTick+4,"wait at foundation");
+            Check(foundation.BuildProgress==stopped,"work paused");
+            FieldOrder(At(foundation.Pos),MouseButton.Right);
+            await Wait(()=>builder.BuildTargetId==foundation.Id && foundation.BuildProgress>stopped,"resume same foundation");
+            Check(w.Player(me).Cash==cash && game.Selection.Selected.Contains(builder.Id),"resume without repaying or losing selection");
             int tick=w.Tick;
             game.Result.TogglePause();
             await Wait(()=>w.Tick>tick+6,"menu does not pause LAN");

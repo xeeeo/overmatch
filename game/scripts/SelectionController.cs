@@ -410,6 +410,9 @@ public partial class SelectionController : Control
 
     private void ClickSelect(Vector2 screen, bool additive)
     {
+        // A foundation can be hidden under the builder itself in screen space.
+        // Without a builder selected the site remains selectable for cancellation.
+        if (!additive && TryResumeConstruction(screen)) return;
         var hit = Pick(screen, e => e.Owner == Player);
         InspectId = 0;
         if (hit is null && !additive)
@@ -444,7 +447,18 @@ public partial class SelectionController : Control
         ApplySelectionVisuals();
     }
 
-    /// <summary>Right-click: attack an enemy under the cursor, otherwise move.</summary>
+    private bool TryResumeConstruction(Vector2 screen)
+    {
+        if (!_selected.Any(id=>Root.World.Get(id) is { IsBuilder:true, IsInside:false })) return false;
+        var site=Pick(screen,e=>e.Owner==Player && e.UnderConstruction);
+        if (site is null) return false;
+        var builders=_selected.Where(id=>Root.World.Get(id) is { IsBuilder:true, IsInside:false }).ToArray();
+        Root.Submit(new AssistBuildCommand(Player,builders,site.Id));
+        Root.ShowMarker(MapView.ToWorld(site.Pos),new Color(.4f,.8f,1f));
+        Root.Hud.Say("Continue construction");
+        return true;
+    }
+
     private void IssueContextOrder(Vector2 screen)
     {
         PruneSelection();
@@ -461,7 +475,8 @@ public partial class SelectionController : Control
             }
             return;
         }
-        // Harvesters right-clicked on a pile go harvest it; on a site, builders help.
+        if (TryResumeConstruction(screen)) return;
+        // Harvesters right-clicked on a pile go harvest it.
         if (ground0 is { } g0)
         {
             var sim = MapView.ToSim(g0);
@@ -473,14 +488,7 @@ public partial class SelectionController : Control
                 Root.ShowMarker(g0, new Color(1f, 0.85f, 0.3f));
                 return;
             }
-            var site = Pick(screen, e => e.Owner == Player && e.UnderConstruction);
             var builders = _selected.Where(id => Root.World.Get(id) is { IsBuilder: true }).ToArray();
-            if (site is not null && builders.Length > 0)
-            {
-                Root.Submit(new AssistBuildCommand(Player, builders, site.Id));
-                Root.ShowMarker(g0, new Color(0.4f, 0.8f, 1f));
-                return;
-            }
             var hurt = Pick(screen, e => e.Owner == Player && e.IsBuilding && !e.UnderConstruction && e.Hp < e.MaxHp);
             if (hurt is not null && builders.Length > 0)
             {

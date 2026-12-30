@@ -576,7 +576,7 @@ if (mine && s.Building is { Trickle: { } tr } sb && !s.UnderConstruction)
             Ui.Rule(_queue, 16, 41, 291, CommandTheme.Line.Darkened(.25f));
             if (GameSettings.Tablet)
             {
-                var gestures = new[] { ("TAP", "select or issue order"), ("HOLD", "order on friendly target"),
+                var gestures = new[] { ("TAP", e?.IsBuilder==true ? "site to resume building" : "select or issue order"), ("HOLD", "order on friendly target"),
                     ("DOUBLE TAP", "select matching units"), ("DRAG", "box select"),
                     ("TWO FINGERS", "pan the map"), ("PINCH", "zoom in or out") };
                 for (int i = 0; i < gestures.Length; i++)
