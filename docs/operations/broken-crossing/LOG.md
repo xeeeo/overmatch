@@ -88,3 +88,7 @@ The earlier army profile identified 60, 48 and 11 whole-grid searches on ticks 4
 ## Stalled matches
 
 Network harvesters are also builders and can keep a side alive. A non-harassing AI ran out of building targets, leaving two idle workers. Added a fallback after first-wave time when no target structure remains. Idle forces attack-move to known supply sites, respecting sight for acquisition. This can affect late AI behaviour on any map with supply piles. No reveal, forced victory, stat or faction edits. The isolated hidden-worker test passed. The same 27 Medium matches at 45 minutes went from 22 to 23 finishes. Directorate vs Network seed 1 now ends at 28.2 minutes. The other four timeouts are still open.
+
+## Fog cost and capture
+
+v4 battle1 and battle2 averaged 122.35 and 118.02 FPS. v5 computes a separable 9×9 shroud mask on vision updates, retains the exact mask in red, and substitutes a simple crown only for the shadow pass. Smaller batches reduce off-screen geometry. Dense grasses and finer tree silhouettes remain in the colour pass. Inspected the ambush and collapse at native resolution. The damage and road remain legible through the fog edge. The recorder hands a single copied image at a time to a JPEG worker, avoids post-stall bursts and lets the mixer drain before the automated recording exits. Next run a live recording and final uncapped samples.

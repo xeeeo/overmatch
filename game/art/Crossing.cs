@@ -158,7 +158,7 @@ internal sealed class Crossing
     {
         using var mesh=new SurfaceTool();
         mesh.Begin(Mesh.PrimitiveType.Triangles);
-        int count=grass ? (low?5:11) : (low?39:102);
+        int count=grass ? (low?4:8) : (low?36:78);
         for(int i=0;i<count;i++)
         {
             float a=i*2.39996f+R()*.56f, y=1-2*(i+.5f)/count;
@@ -167,7 +167,7 @@ internal sealed class Crossing
             var basePoint=grass?new Vector3(dir.X,-1,dir.Z)*.5f:dir*(.14f+.28f*R());
             var axis=grass?new Vector3(dir.X*.41f,.6f+.57f*R(),dir.Z*.41f):dir*(.14f+.073f*R())+Vector3.Up*.045f;
             var tangent=new Vector3(-MathF.Sin(a),0,MathF.Cos(a));
-            var edge=grass?tangent*.09f:tangent.Rotated(dir,R()*3.14f)*(.071f+R()*.066f);
+            var edge=grass?tangent*.09f:tangent.Rotated(dir,R()*3.14f)*(.079f+R()*.07f);
             var normal=(dir+Vector3.Up*(grass?1.55f:.56f)).Normalized();
             void V(Vector3 v) { mesh.SetNormal(normal); mesh.AddVertex(v); }
             var mid=basePoint+axis*.42f;
@@ -187,7 +187,9 @@ internal sealed class Crossing
 
     void Add(int kind,Transform3D pose,string color)
     {
-        var key=((int)pose.Origin.X/24,(int)-pose.Origin.Z/24,kind);
+        // Limit off-screen triangles for dense leaf clusters and roadside grass.
+        int span=kind is 3 or 4 ? 10 : 24;
+        var key=((int)pose.Origin.X/span,(int)-pose.Origin.Z/span,kind);
         if (!batches.TryGetValue(key,out var list)) batches[key]=list=new();
         list.Add((pose,new Color(color).SrgbToLinear()));
     }
@@ -204,6 +206,7 @@ internal sealed class Crossing
         var flare=new ShaderMaterial { Shader=GD.Load<Shader>("res://assets/shaders/lantern.gdshader") };
         var canopy=Foliage(false);
         var grass=Foliage(true);
+        var shade=new SphereMesh { RadialSegments=6, Rings=2, Radius=.405f, Height=.81f };
         foreach (var ((_,_,kind), items) in batches)
         {
             var mesh = new MultiMesh { TransformFormat=MultiMesh.TransformFormatEnum.Transform3D,UseColors=true,
@@ -213,9 +216,18 @@ internal sealed class Crossing
                 mesh.SetInstanceTransform(i,items[i].pose);
                 mesh.SetInstanceColor(i,items[i].color);
             }
+            if (kind==3)
+            {
+                // A compact solid crown casts a stable penumbra through all shadow cascades.
+                var proxy=new MultiMesh { TransformFormat=MultiMesh.TransformFormatEnum.Transform3D,
+                    Mesh=shade, InstanceCount=items.Count };
+                for(int i=0;i<items.Count;i++) proxy.SetInstanceTransform(i,items[i].pose);
+                parent.AddChild(new MultiMeshInstance3D { Multimesh=proxy,
+                    CastShadow=GeometryInstance3D.ShadowCastingSetting.ShadowsOnly });
+            }
             parent.AddChild(new MultiMeshInstance3D { Multimesh=mesh,
                 MaterialOverride=kind switch { 2=>glow, 5=>flare, 3 or 4=>leaves, _=>solid }, VisibilityRangeEnd=kind==4?(low?40:64):0,
-                CastShadow=kind is 2 or 4 or 5 ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On });
+                CastShadow=kind is 2 or 3 or 4 or 5 ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On });
         }
     }
 }

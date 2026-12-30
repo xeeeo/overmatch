@@ -18,15 +18,9 @@ void fragment() {
     vec2 step_uv = 1./vec2(textureSize(fog_tex,0));
     vec2 p=(UV/step_uv)*.58 + vec2(-.033,.009)*TIME;
     float cloud = .6*mist(p*.34)+.27*mist(p*1.02)+.13*mist(p*3.5);
-    float exact=texture(fog_tex,UV).r;
-    // Spread the edge over the obscured terrain. Only the simulation decides who is visible.
-    float soft=0.;
-    for(int i=0;i<12;i++) {
-        float a=float(i)*2.39996;
-        vec2 v=vec2(cos(a),sin(a))*sqrt(float(i)+.5);
-        soft+=texture(fog_tex,UV+v*step_uv*(1.28+.32*cloud)).r;
-    }
-    soft/=12.;
+    vec2 mask=texture(fog_tex,UV).rg;
+    float exact=mask.r;
+    float soft=mask.g;
     float cover=mix(exact,soft,.78);
     float edge=smoothstep(.28,1.,cover);
     float vapor=smoothstep(.18,.87,cover);
