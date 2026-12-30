@@ -20,7 +20,7 @@ public partial class LanLobby : CanvasLayer
     internal string Invitation { get; set; } = "";
     private LanLink? _link;
     private string _content = "";
-    private bool _joined, _leaving;
+    private bool _joined, _leaving, _soak;
     private Label _status = null!;
     private string _shownPhase = "";
     private LineEdit _invite = null!;
@@ -34,7 +34,9 @@ public partial class LanLobby : CanvasLayer
         Layout();
         _maps=DataLoader.LoadRules().Maps.Values.Where(m=>m.Spawns.Count>=2).OrderBy(m=>m.Name).ToArray();
         _content=DataLoader.ContentId();
+        _soak=LanSoak.Requested && (!GameSettings.Tablet || Invitation.Length>0);
         Entrance();
+        if (_soak && GameSettings.Tablet) JoinHost((LineEdit)_page.FindChild("Invitation",true,false));
     }
 
     private void Layout()
@@ -236,6 +238,7 @@ public partial class LanLobby : CanvasLayer
         if (_link.Error is { } error)
         {
             GD.Print("[LAN] ",error);
+            _soak=false;
             Entrance(error);
             return;
         }
@@ -244,7 +247,7 @@ public partial class LanLobby : CanvasLayer
         {
             if (!_link.Connected) { if (_copy.Disabled && _link.Invite!=null) UpdateInvite(); return; }
             _joined=true;
-            UpdateRoom(_room);
+            UpdateRoom(_soak ? _room with { HostReady=true } : _room);
         }
         if (!_link.Read(out var data) || data==null) return;
         if (_link.Host)
@@ -254,6 +257,11 @@ public partial class LanLobby : CanvasLayer
                 UpdateRoom(_room.Changed(_room.Map,_room.HostFaction,data.Value!));
             else if (data.Kind=="ready") UpdateRoom(_room with { GuestReady=data.Value=="yes" });
             else Entrance("Unexpected lobby request.");
+            if (_soak && _room.HostReady && _room.GuestReady)
+            {
+                _link.Send(new("start",Number:_room.Revision));
+                Deploy();
+            }
         }
         else if (data.Kind=="room" && data.Room is {} room && _maps.Any(m=>m.Id==room.Map)
             && LanProtocol.Factions.Contains(room.HostFaction) && LanProtocol.Factions.Contains(room.GuestFaction))
@@ -262,6 +270,7 @@ public partial class LanLobby : CanvasLayer
             _joined=true;
             Invitation="";
             UpdateRoom(room);
+            if (_soak && !room.GuestReady) _link.Send(new("ready","yes",room.Revision));
         }
         else if (data.Kind=="start" && _joined && _room.HostReady && _room.GuestReady && data.Number==_room.Revision) Deploy();
         else Entrance("The lobby changed. Please join again.");
@@ -277,6 +286,14 @@ public partial class LanLobby : CanvasLayer
         settings.Players[1].Name="Guest";
         settings.Players[1].Faction=_room.GuestFaction;
         settings.Players[1].IsAi=false;
+        if (_soak && _room.Map=="broken_crossing")
+        {
+            settings.Soak=new LanSoak();
+            GameSettings.Master=0;
+            GameSettings.EdgeScroll=false;
+            if (GameSettings.Tablet) GameSettings.SetTabletPreset(1);
+            GameSettings.ApplyAll(GetWindow(),false);
+        }
         settings.Link=_link;
         _link=null;
         _leaving=true;

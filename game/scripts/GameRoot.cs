@@ -115,7 +115,7 @@ public partial class GameRoot : Node3D
             if (link.Host && OS.GetCmdlineUserArgs().Contains("--lan-targets"))
                 Powers.BuyStartingPower(TestAuthority, new BuyPowerCommand(1, "directorate_artillery_barrage"));
 #endif
-            _metrics=LanMetrics.Open();
+            _metrics=LanMetrics.Open(LocalPlayer, Settings.Soak!=null);
             Hud.Say("Waiting for the other commander");
             if (!link.Host) link.Send(new("loaded"));
         }

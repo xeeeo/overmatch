@@ -92,7 +92,7 @@ public partial class App : Node
         }
         else
         {
-            // A wired development launch can prefill an invitation. Joining always requires a tap.
+            // A wired development launch can prefill an invitation. Only the explicit soak driver auto-joins.
             var invitation = GameSettings.Tablet ? OS.GetEnvironment("OVERMATCH_LAN_INVITE") : "";
             if (invitation.Length is >0 and <=100) OpenLanRoom(invitation);
             else ShowMenu();

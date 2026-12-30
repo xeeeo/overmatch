@@ -28,6 +28,9 @@ public partial class GameRoot
     }
     private readonly Queue<Command>[] _orders = [new(), new()];
 
+    internal World? SoakHost => _authority;
+    internal int GuestOrders => _received;
+    internal int GuestTick => _confirmed;
     private LanMetrics? _metrics;
     public override void _ExitTree()
     {
@@ -63,6 +66,7 @@ public partial class GameRoot
                 RemoveView(id);
         Selection.DropLost();
         HandleEvents();
+        Settings.Soak?.Play(this);
     }
 
     private void HostStep(LanLink link)
@@ -77,6 +81,7 @@ public partial class GameRoot
                 else link.Send(new("refused"));
             }
         }
+        Settings.Soak?.Reinforce(match);
         match.Step();
         if (_conceding!=-1) match.ConcedeDuel(_conceding);
         link.Send(new("frame",View:match.ViewFor(1)));
@@ -88,7 +93,13 @@ public partial class GameRoot
         if (_closed || World.Finished) return;
         UpdateLink(seconds);
         // The host keeps drawing frames even when it must pause simulation for the guest.
-        _metrics?.Sample(World,LocalPlayer,_closed || World.Finished);
+        bool done=_closed || World.Finished;
+        _metrics?.Sample(World,LocalPlayer,done,this);
+        if (done && Settings.Soak!=null)
+        {
+            GD.Print("[Soak] End tick ",World.Tick," finished ",World.Finished);
+            if (!OS.HasFeature("ios")) GetTree().CreateTimer(3).Timeout+=()=>GetTree().Quit();
+        }
     }
 
     private void UpdateLink(float seconds)
@@ -119,6 +130,7 @@ public partial class GameRoot
                         if (_confirmed==0 || packet.Number/400 > _confirmed/400)
                             GD.Print("[LAN] Guest presented tick ",packet.Number);
                         _confirmed=packet.Number;
+                        _metrics?.Resume();
                         _stalled=0;
                         break;
                     case { Kind:"order", Order:{} action } when link.Host && _started && packet.Number==_received+1:
@@ -145,6 +157,7 @@ public partial class GameRoot
             {
                 if (_frames.Full(World.Tick))
                 {
+                    _metrics?.Hold();
                     _accumulator=0;
                     if (_stalled==0) GD.Print("[LAN] Waiting for guest at tick ",World.Tick);
                     if ((_stalled+=seconds)>45) link.Fail("The guest stopped processing the match.");
