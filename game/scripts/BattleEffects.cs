@@ -68,7 +68,7 @@ public partial class Vfx
         {
             var offset = new Vector3(_cosmetic.NextSingle()-.5f,_cosmetic.NextSingle()*.64f,_cosmetic.NextSingle()-.5f)*size;
             PuffAt(at+offset,new Color("66564a",.5f),size*.32f,size*.94f,.6f+_cosmetic.NextSingle()*.65f);
-            PuffAt(at+offset*.78f,new Color("ff9527"),size*.29f,size*.68f,.16f+_cosmetic.NextSingle()*.22f);
+            PuffAt(at+offset*.78f,new Color("ff9527"),size*.16f,size*.36f,.08f+_cosmetic.NextSingle()*.135f);
         }
         if (_lights.Count >= (Low?1:3)) return;
         var light=new OmniLight3D { Position=at+Vector3.Up,LightColor=new Color("ff9438"),OmniRange=size*2.6f,LightEnergy=6 };

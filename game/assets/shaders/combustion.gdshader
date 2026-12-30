@@ -31,28 +31,47 @@ void fragment() {
     vec3 sample_pos=local_pos+dir*stride*jitter;
     float t=TIME+seed;
     vec4 sum=vec4(0.);
+    float gust=.33+.063*sin(t*1.8)+.04*sin(t*.83);
+    float pulse=.018*sin(12.7*t)+.023*sin(8.2*t+seed);
     for(int i=0;i<steps;i++) {
         vec3 p=sample_pos+vec3(.14,.5,0.);
+        float wall=1.-smoothstep(.4,.498,max(abs(sample_pos.x),abs(sample_pos.z)));
         sample_pos+=dir*stride;
-        float y=p.y;
-        p.x-=.34*y*y;
-        vec3 q=p*vec3(5.,7.,5.)+vec3(seed,-t*2.7,-.17*t);
-        vec4 n=textureLod(turbulence,q/32.,0.);
-        p.xz+=(n.yz-.5)*(.12+.20*y);
-        float fine=textureLod(turbulence,(q*2.82+n.yzx*1.3+vec3(0.,-t*2.,0.))/32.,0.).x;
-        float curl=textureLod(turbulence,(q*7.9+vec3(0.,t*3.,seed))/32.,0.).x;
-        float noise=.53*n.x+.32*fine+.15*curl;
+        float y=max(p.y,0.);
+        // A fast, narrow buoyant core entrains slower billows. Displace
+        // successive octaves with the larger eddies, then erode the edge.
+        p.x-=gust*y*sqrt(y);
+        p.z+=.067*y*sin(y*9.-t*2.4);
+        vec3 q=p*vec3(7.,9.,7.)+vec3(seed,-t*2.64,-.28*t);
+        vec4 roll=textureLod(turbulence,q/32.,0.)-.5;
+        vec3 twist=vec3(roll.z,-roll.w,roll.y);
+        vec4 eddy=textureLod(turbulence,(q*2.46+twist*1.93+vec3(-t*.45,-t*1.07,seed))/32.,0.)-.5;
+        p.xz+=twist.xz*(.112+.34*y)+eddy.xy*(.034+.066*y);
         float r=length(p.xz);
-        float radius=.135+.14*y+burst*.135;
-        float d=.64-r/radius+(noise-.5)*1.58;
-        float rim=smoothstep(0.,.04,y)*(1.-smoothstep(.65,1.,y));
-        float density=smoothstep(-.32,.54,d)*rim;
-        float hot=(.275+burst*.135-y+(noise-.5)*.93-r*.72)*heat;
-        float fire=smoothstep(.005,.15,hot);
-        vec3 smoke=mix(vec3(.009,.011,.014),vec3(.117,.122,.132),clamp(.28+(fine-.5)*.7+p.x-y*.1,0.,1.));
-        smoke+=vec3(.4,.075,.006)*heat*exp(-y*6.);
-        vec3 flame=vec3(2.6,.23,.008)+vec3(4.,1.44,.18)*smoothstep(.10,.32,hot);
-        float alpha=1.-exp(-density*stride*(12.+fire*12.)*fade);
+        float radius=.112+.236*y+burst*.135;
+        if(r>radius*1.43) continue;
+        vec3 fine=p*vec3(44.,31.,44.)+vec3(seed,-t*12.7,0.)+eddy.yzw*1.72;
+        vec3 fray=textureLod(turbulence,fine/32.,0.).xyz-.5;
+        float billow=.69-r/radius+roll.x*1.13+eddy.z*.64+.37*fray.z;
+        float rim=smoothstep(.0,.035,y)*(1.-smoothstep(.64,1.,y));
+        float density=smoothstep(-.235,.43,billow)*rim*wall;
+        // Warm backscatter at the base and a cool, sunlit edge on the smoke.
+        float light=clamp(.27+.78*roll.y+.67*eddy.w+.3*fray.y+.36*p.x+.24*y-.42*billow,0.,1.);
+        vec3 smoke=mix(vec3(.006,.008,.012),vec3(.127,.139,.154),light);
+        smoke+=vec3(.36,.06,.008)*heat*exp(-y*7.4);
+        // Independent vertical velocity and lateral fuel pockets carve tongues
+        // into the flame. Keep a bright core only in the lower part of the plume.
+        float fire=0.;
+        float fuel=0.;
+        if(heat>0. && y<.55){
+            vec3 flow=p*vec3(21.,9.,21.)+twist*1.23+vec3(seed,-7.2*t,.45*t);
+            vec3 jets=textureLod(turbulence,flow/32.,0.).xyz-.5;
+            fuel=.195+burst*.105+pulse-y-r*.86+.37*jets.x+.21*eddy.x+.16*fray.x+.12*roll.z;
+            fire=smoothstep(-.052,.054,fuel)*heat;
+        }
+        vec3 flame=mix(vec3(1.46,.072,.002),vec3(4.3,.51,.021),smoothstep(-.038,.124,fuel));
+        flame+=vec3(3.9,2.63,.39)*smoothstep(.085,.24,fuel);
+        float alpha=1.-exp(-density*stride*(14.+fire*22.)*fade);
         sum+=vec4(mix(smoke,flame,fire),1.)*alpha*(1.-sum.a);
         if(sum.a>.985) break;
     }

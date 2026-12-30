@@ -14,6 +14,7 @@ public partial class Vfx
         public Vec2 Site;
     }
 
+    private readonly List<OmniLight3D> _firelight = new();
     private ImageTexture3D? _noise;
     private readonly BoxMesh _boundary = new();
     private readonly List<Column> _columns = new();
@@ -43,7 +44,7 @@ public partial class Vfx
             if (_columns.Count >= (Low?8:20)) return null;
             var mat=new ShaderMaterial { Shader=GD.Load<Shader>("res://assets/shaders/combustion.gdshader") };
             mat.SetShaderParameter("turbulence",_noise??=Turbulence());
-            mat.SetShaderParameter("steps",Low?10:22);
+            mat.SetShaderParameter("steps",Low?12:26);
             var node=new MeshInstance3D { Mesh=_boundary, MaterialOverride=mat,
                 CastShadow=GeometryInstance3D.ShadowCastingSetting.Off };
             AddChild(node);
@@ -53,7 +54,7 @@ public partial class Vfx
         c.Life=life;
         c.Age=0;
         c.Node.Visible=true;
-        c.Node.Scale=new Vector3(size,size*1.38f,size);
+        c.Node.Scale=new Vector3(size,size*1.56f,size);
         c.Material.SetShaderParameter("seed",Math.Abs(id)%117*.719f);
         return c;
     }
@@ -113,13 +114,33 @@ public partial class Vfx
 
     private void AdvanceColumns(float dt)
     {
+        int lights = 0;
         foreach (var c in _columns)
         {
             c.Age+=dt;
             if (!c.Node.Visible) continue;
+            // The volume provides the visible flame. A few pooled lights put
+            // flickering reflections on wet ground and nearby hulls.
+            if (!Low && lights<3 && c.Heat>.05f)
+            {
+                if (lights==_firelight.Count)
+                {
+                    var lamp=new OmniLight3D { LightColor=new Color("ff712b"), ShadowEnabled=false };
+                    AddChild(lamp);
+                    _firelight.Add(lamp);
+                }
+                var light=_firelight[lights++];
+                light.Visible=true;
+                var extent=c.Node.Scale;
+                light.Position=c.Node.Position+new Vector3(-.14f*extent.X,-.31f*extent.Y,0);
+                light.OmniRange=extent.X*1.09f;
+                float t=c.Age+c.Source;
+                light.LightEnergy=c.Heat*(2.1f+.48f*Mathf.Sin(16*t)+.37f*Mathf.Sin(9.3f*t));
+            }
             c.Material.SetShaderParameter("heat",c.Heat);
             c.Material.SetShaderParameter("burst",c.Source<0?Mathf.Exp(-c.Age*3.75f):0f);
             c.Material.SetShaderParameter("fade",c.Source<0?Mathf.Clamp((c.Life-c.Age)*.45f,0,1):1f);
         }
+        for(int i=lights;i<_firelight.Count;i++) _firelight[i].Visible=false;
     }
 }
