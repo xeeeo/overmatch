@@ -190,3 +190,7 @@ The original order sequence, authority checkpoints and events matched on the pre
 The first gameplay recording had a half-second stream duration mismatch. The editor writer now covers the wait for the initial rendered frame with that first image. Only newly recorded clips are in the package. See the external roster review for native PNGs, before and after views, logs, videos and timing CSVs.
 
 A clean archive of 90faa0e built and imported, exported for Windows x86-64 and macOS arm64 and x86-64, and passed the driver exclusion check in all three release assemblies. The isolated lifecycle scene passed all 59 assertions again. No Windows gameplay run was performed. The H.264 and AAC tracks in all three clips differ by less than 0.04 seconds in reported duration.
+
+## iPad feasibility and manifest regression
+
+The Mac has Xcode 27.2, the iPhoneOS SDK and Godot 4.7.2 Mono templates. Its .NET workload list was empty. Godot's own NativeAOT path restored the RID packs and produced a native arm64 library without a system workload installation. Replaced runtime JSON reflection with generated metadata for the eight definition families and armour. Exported an iPad-only project and built it unsigned with xcodebuild. No device install or signing. The initial test run found a stale rejection of Plain after expanding the manifest list. The test now accepts Plain, checks its actual boundary and rejects an unknown map. All 136 Release tests passed after this correction.

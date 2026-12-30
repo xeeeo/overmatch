@@ -20,9 +20,17 @@ public class CrossingAcceptance
         var file = Path.GetTempFileName();
         try
         {
+            var plain = JsonNode.Parse(File.ReadAllText(path))!;
+            plain["scenario"] = "plain";
+            File.WriteAllText(file, plain.ToJsonString());
+            Assert.Equal("plain", Manifest.Read(file).Scenario);
+            plain["shots"]![0]!["focus"]![0] = 96;
+            File.WriteAllText(file, plain.ToJsonString());
+            Assert.Throws<InvalidDataException>(() => Manifest.Read(file));
+
             Action<JsonNode>[] mutations = [
                 m=>m["unknown"]=true, m=>m["schema"]=2, m=>m["seed"]=-1,
-                m=>m["seed"]=null, m=>m["scenario"]="plain", m=>m["mode"]="script",
+                m=>m["seed"]=null, m=>m["scenario"]="missing_map", m=>m["mode"]="script",
                 m=>m["quality"]="custom", m=>m["shots"]![1]!["id"]="approach",
                 m=>m["shots"]![0]!["id"]="../escape", m=>m["shots"]![0]!["camera"]="free",
                 m=>m["shots"]![1]!["second"]=4, m=>m["shots"]![2]!["extra"]=3,
@@ -35,7 +43,7 @@ public class CrossingAcceptance
                 mutate(doc);
                 File.WriteAllText(file,doc.ToJsonString());
                 var failure = Record.Exception(()=>Manifest.Read(file));
-                Assert.True(failure is InvalidDataException or JsonException);
+                Assert.True(failure is InvalidDataException or JsonException, doc.ToJsonString());
             }
             File.WriteAllText(file,File.ReadAllText(path).Replace("2030","NaN"));
             Assert.Throws<JsonException>(()=>Manifest.Read(file));

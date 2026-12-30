@@ -419,6 +419,9 @@ public sealed class GameRules
         NumberHandling = JsonNumberHandling.AllowReadingFromString,
     };
 
+    // iOS NativeAOT has no reflection-based JSON fallback. Share the exact desktop parser options.
+    internal static readonly RulesJson Context = new(JsonOptions);
+
     public static GameRules Load(IEnumerable<DataFile> files)
     {
         var units = new Dictionary<string, UnitDef>();
@@ -464,7 +467,7 @@ public sealed class GameRules
     }
 
     private static T Parse<T>(DataFile file) =>
-        JsonSerializer.Deserialize<T>(file.Json, JsonOptions) ?? throw new InvalidDataException($"Empty definition: {file.Path}");
+        (T?)JsonSerializer.Deserialize(file.Json, typeof(T), Context) ?? throw new InvalidDataException($"Empty definition: {file.Path}");
 
     private static void Add<T>(Dictionary<string, T> dict, T def, Func<T, string> id, string path)
     {
@@ -506,7 +509,7 @@ public sealed class ArmourTable
     public static ArmourTable Parse(string json)
     {
         var t = new ArmourTable();
-        var raw = JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, float>>>(json, GameRules.JsonOptions)
+        var raw = JsonSerializer.Deserialize(json, GameRules.Context.ArmourRows)
                   ?? new Dictionary<string, Dictionary<string, float>>();
         foreach (var (armour, row) in raw) t._table[armour] = row;
         return t;
