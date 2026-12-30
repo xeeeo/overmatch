@@ -298,3 +298,7 @@ The first rendered barrage and orbital strike at the same point obscured each ot
 ### Tablet graphics baseline
 
 Added an opt-in offline profile comparison for the signed iPad app and the editor. The fixed Broken Crossing view has 24 tanks, a helicopter, two starting forces and the same camera. Compare a static position, an inspection shot and 5.5 seconds of combat. Frame measurements exclude screenshots and scene loading. A first high-resolution Mac check advanced all 110 combat ticks. The trial is isolated from LAN and saves no preferences.
+
+### Contact and selection pass
+
+The mobile renderer lacks the Forward+ screen-space ambient occlusion pass. Added one shared ground-contact batch using the visible views and their interpolated poses. No hidden enemies or passenger positions are submitted. The badge for a selected unit now uses a derivative-filtered stroke on a shared plane. It no longer casts a torus shadow. Fixed selection made before the first view was created. At 2732 × 1994 the Mac Metal mobile preview drew 167 calls in the 90% bridge pass, including one selected ring and one shadow batch, up from 165 without either. The physical iPad accepted the test build but required unlock for launch.

@@ -27,7 +27,7 @@ internal static class BattlefieldLight
             AmbientLightSource=Godot.Environment.AmbientSource.Color, AmbientLightColor=new Color(sky),
             AmbientLightEnergy=fill, FogEnabled=true, FogLightColor=new Color(mist), FogDensity=.00083f,
             GlowEnabled=!low, GlowIntensity=1.05f, GlowBloom=.006f,
-            SsaoEnabled=!low, SsaoRadius=1.14f, SsaoIntensity=3.5f,
+            SsaoEnabled=!low && RenderingServer.GetCurrentRenderingMethod()!="mobile", SsaoRadius=1.14f, SsaoIntensity=3.5f,
             TonemapMode=Godot.Environment.ToneMapper.Filmic, TonemapExposure=exposure
         }});
     }

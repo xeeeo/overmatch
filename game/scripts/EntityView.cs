@@ -11,6 +11,11 @@ public partial class EntityView : Node3D
 
     private Node3D _model = null!;
     private MeshInstance3D _ring = null!;
+    private static readonly PlaneMesh SelectionPlane = new() { Size = Vector2.One };
+    private static readonly ShaderMaterial SelectionStroke = new() {
+        Shader = GD.Load<Shader>("res://assets/shaders/selection.gdshader"),
+        RenderPriority = 2
+    };
     private Node3D? _turret, _recoil, _tracks;
     private float _kick, _travel, _velocity, _pitch;
     private Vector3 _rest;
@@ -97,14 +102,12 @@ public partial class EntityView : Node3D
         var ringR = entity.Radius * (entity.IsBuilding ? 1.1f : 1.5f);
         view._ring = new MeshInstance3D
         {
-            Mesh = new TorusMesh { InnerRadius = ringR, OuterRadius = ringR + 0.08f, Rings = 32, RingSegments = 6 },
-            Position = new Vector3(0, 0.05f, 0),
+            Mesh = SelectionPlane,
+            Scale = new Vector3(ringR / .41f, 1, ringR / .41f),
+            Position = Vector3.Up * .05f,
             Visible = false,
-            MaterialOverride = new StandardMaterial3D
-            {
-                AlbedoColor = new Color(0.4f, 1f, 0.4f),
-                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-            },
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            MaterialOverride = SelectionStroke
         };
         view.AddChild(view._ring);
         if (entity.UnderConstruction) view.BeginConstructionLook();

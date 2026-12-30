@@ -9,6 +9,7 @@ public partial class GameRoot : Node3D
 {
     private bool CrossingMap => Settings.MapId == "broken_crossing";
     private bool _low;
+    private ContactShadows? _contacts;
     public World World { get; private set; } = null!;
     public RtsCamera Camera { get; private set; } = null!;
     public SelectionController Selection { get; private set; } = null!;
@@ -88,6 +89,8 @@ public partial class GameRoot : Node3D
 
         _entitiesRoot = new Node3D { Name = "Entities" };
         AddChild(_entitiesRoot);
+        if (RenderingServer.GetCurrentRenderingMethod() == "mobile")
+            _contacts = new ContactShadows(this);
         _pilesRoot = new Node3D { Name = "Piles" };
         AddChild(_pilesRoot);
         foreach (var pile in World.Piles)
@@ -372,6 +375,7 @@ public partial class GameRoot : Node3D
         else AdvanceOffline(delta);
         var alpha = Mathf.Clamp((IsLan ? _interpolation : _accumulator * Speed) / World.Dt, 0f, 1f);
         SmokeStep();
+        _contacts?.Begin(World.Entities.Count + World.RememberedBuildings.Count);
 
         foreach (var e in World.Entities)
         {
@@ -379,6 +383,7 @@ public partial class GameRoot : Node3D
             view.Sync(alpha);
             view.Visible = !e.IsInside && (World.CanSee(LocalPlayer,e) ||
                 (e.IsBuilding && !e.Def.Stealth && World.Vision.Get(LocalPlayer,e.Pos)==Visibility.Explored));
+            _contacts?.Add(view);
             view.SetLook(e.Def.Stealth || World.Player(LocalPlayer).StealthFor(e.Def) ? (e.Owner == LocalPlayer ? 0.55f : 1f) : 1f, e.Disabled);
         }
         foreach (var e in World.RememberedBuildings.Values)
@@ -386,7 +391,9 @@ public partial class GameRoot : Node3D
             var view=ViewOf(e);
             view.Visible=true;
             view.SetLook(1f,false);
+            _contacts?.Add(view);
         }
+        _contacts?.End();
         foreach (var pv in _pileViews) pv.Refresh();
         _vfx.SyncProjectiles(World, alpha);
         _vfx.SyncWorldObjects(World);
@@ -494,6 +501,7 @@ public partial class GameRoot : Node3D
         if (Views.TryGetValue(e.Id,out var view)) return view;
         view=EntityView.Create(e,PlayerColour(e.Owner),CrossingMap);
         view.SetTeamColour(PlayerColour(e.Owner));
+        view.Selected = Selection.Selected.Contains(e.Id);
         _entitiesRoot.AddChild(view);
         Views[e.Id]=view;
         return view;
