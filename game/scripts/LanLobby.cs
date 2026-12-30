@@ -138,7 +138,7 @@ public partial class LanLobby : CanvasLayer
         Invitation=field.Text.Trim();
         if (Invitation.Length==0) { _status.Text="Enter an invitation first."; return; }
         field.ReleaseFocus();
-        if (GameSettings.Tablet) DisplayServer.VirtualKeyboardHide();
+        if (GameSettings.Tablet && DisplayServer.HasFeature(DisplayServer.Feature.VirtualKeyboard)) DisplayServer.VirtualKeyboardHide();
         _link=new LanLink(false,Invitation,_content);
         Header("JOINING LOBBY","Checking the host and game data…");
     }
