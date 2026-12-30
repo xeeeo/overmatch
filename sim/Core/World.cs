@@ -3,7 +3,7 @@ using Overmatch.Sim.Data;
 namespace Overmatch.Sim;
 
 /// <summary>The whole simulation. Deterministic fixed-tick; no engine types anywhere.</summary>
-public sealed class World
+public sealed partial class World
 {
     public const int TicksPerSecond = 20;
     public const float Dt = 1f / TicksPerSecond;
@@ -272,7 +272,11 @@ public sealed class World
 
     // ---------------------------------------------------------------- stepping
 
-    public void Submit(Command command) => _pending.Enqueue(command);
+    public void Submit(Command command)
+    {
+        if (IsReplica) throw new InvalidOperationException("Submit orders to the match host");
+        _pending.Enqueue(command);
+    }
 
     internal void Emit(GameEvent ev) => _events.Add(ev);
     internal int NextId() => _nextId++;
@@ -282,6 +286,7 @@ public sealed class World
     /// <summary>Advance the world by one tick.</summary>
     public void Step()
     {
+        if (IsReplica) throw new InvalidOperationException("Cannot advance a presentation replica");
         Tick++;
         _events.Clear();
         Fields.BeginTick();

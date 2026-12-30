@@ -16,7 +16,7 @@ public sealed class Player
     }
     private bool _started;
     /// <summary>Everything that ever came in (harvest, trickle, bounty, refunds), excluding starting cash.</summary>
-    public long TotalEarned { get; private set; }
+    public long TotalEarned { get; internal set; }
     public int UnitsLost { get; internal set; }
     public int UnitsKilled { get; internal set; }
     public int PowerSupply { get; internal set; }

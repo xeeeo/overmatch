@@ -204,3 +204,7 @@ The release build from f0fe342 passed the device family, landscape, native entry
 ## Multiplayer design experiment
 
 Kept the experiment out of the shipping game. See [network design and reproduction](../../design/04-multiplayer.md). Two TCP clients received separate views of the same 240-tick Broken Crossing fight. Both normal and delayed runs matched their own final host replay digest. A 180 ms delay to one input changed its execution tick from 1 to 4. The other seat stayed at tick 1. Neither trial is a WAN benchmark. The review generator verified all 484 received perspectives. Six new regression tests cover visibility, stealth, slot binding, invalid input, rate limits, fog round-trip and framing. All 142 Release tests passed. Private lobby, human controls, network rendering and physical device testing remain open.
+
+## LAN transport and player views
+
+Added an isolated, invitation-based TCP link using SslStream, per-session certificates, bounded queues and a private IPv4 bind address. Added a filtered presentation snapshot and separate World replica that rejects Step and Submit. Preserved the original simulation command types with an explicit wire allowlist and slot checks. A two-peer loopback test refused mismatched content, admitted the next guest, and exchanged a command and a snapshot with a rejection event. All 144 Release tests passed. At this point the connection is independent of the game UI.

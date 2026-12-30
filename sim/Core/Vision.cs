@@ -76,6 +76,14 @@ public sealed class VisionMap
         }
     }
 
+    internal void Replace(int player, byte[] cells)
+    {
+        if (cells.Length != Width * Height) throw new InvalidDataException("Wrong fog dimensions");
+        if (cells.AsSpan().SequenceEqual(_state[player])) return;
+        cells.CopyTo(_state[player], 0);
+        Version++;
+    }
+
     public void RevealAll(int player)
     {
         Array.Fill(_state[player], (byte)Visibility.Visible);
