@@ -274,3 +274,11 @@ Increased the weight of exact visibility in the river fog shader without changin
 ### Frame timing during a guest pause
 
 The first metrics trial counted a host simulation wait as a four-second render hitch. Moved sampling outside the network update so a paused simulation still counts every host process frame. In the repeated headless loopback trial the guest recorded a 4,550 ms interval for a 4,500 ms injected pause. The host recorded 293 frames over 5.03 seconds, 97 ms worst interval and 4.37 simulation ticks per second during the slowdown. The host and guest passed 40 and 37 checks respectively. These are diagnostic test results, not physical iPad performance numbers.
+
+### Physical LAN comparison and staged retest
+
+Four Mac and iPad Pro screenshot pairs showed the same displayed match second. At 14:48 the iPad had 17 units selected on the western approach outside current blue sight. The explored road looked too clear on the Mac, and the missing neutral houses made the difference more confusing. At 16:42, 19:29 and 23:50 the shared encounters lined up, including a 16-unit selection in the attack on the west base. These selections do not establish the total unit count.
+
+The physical match used protocol 2. The Mac logged six waits in three groups near 06:34, 12:40 and 19:27. The iPad subsequently confirmed tick 30,400 (25:20). The Mac host exited with status 0 and no logged link closure. Outbound Mac TCP traffic averaged 83.8 kB/s between 17:53:07 and 18:06:42 local time, peaking at 111.9 kB/s over a sampled interval of about nine seconds. No iPad frame timings were available to determine what caused the waits. Paired screens and samples are in the local review folder under ipad-lan/watch/Match-review.html.
+
+Revision 4b5afe1 produced the matching protocol 3 desktop packages in ipad-lan/v3-ready and signed iPad app in ipad-lan/device5. Both Apple signatures verified. All 151 simulation tests, 59 lifecycle checks and 44 host and 38 tablet guest visibility checks passed. The staged revision still needs a physical retest with --metrics on both devices. It was not installed over the ongoing match.
