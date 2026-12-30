@@ -75,3 +75,19 @@ Run the paired garrison, withdrawal, artillery and orbital warning tests togethe
 ```sh
 python3 tools/obc/lan_test.py "$(mktemp -d)/bridge" --tablet --visibility --targets --headless
 ```
+
+## Balanced endurance run
+
+Use matching builds with the iPad unlocked and Overmatch installed. This driver restarts the iPad app. Leave both devices on the same local network, with sufficient battery or independent power. The Mac renders in the background. The iPad should stay in the foreground. USB is used for development launch and collecting local measurements. A normal app launch clears the temporary test settings.
+
+```sh
+dotnet build game/Overmatch.csproj
+caffeinate -i python3 tools/ipad/soak.py "iPad name" /tmp/overmatch-balanced-01
+python3 tools/ipad/soak_summary.py /tmp/overmatch-balanced-01
+```
+
+Supply a new output folder each time. Use `--interface en1` to select a different adapter or `--godot` to choose a different Godot .NET app. Add `--quick` to the driver for a 40-second handshake and load rehearsal. The summary assumes full-length stages.
+
+The driver sets `OVERMATCH_LAN_SOAK=balanced` on both processes. Only the local launch environment enables this. The game uses the default factions on Broken Crossing, with a fixed bridge camera and muted sound. Every five seconds the host replenishes each army to a target of 12, 32, 60, 96, 96, 60, 32 and 12 units in successive five-minute stages. Survivors remain on the field. These are scripted reinforcements, independent of the economy. Each peer issues attack moves to its new troops. The regular command checks, combat, fog and frame acknowledgements still apply. The guest concedes at 48,000 ticks or early if iPadOS reports critical thermal pressure.
+
+The Mac log records the 12-tick presentation window filling. A wait can include network delay, slow guest processing or host scheduling, and does not measure ping. The CSVs contain five-second windows. Host totals include live units from both seats. Guest totals are unavailable (-1) and visibility remains seat-specific. MSAA index 1 is 2×. Thermal readings are iPadOS categories. Each guest CSV copy is independent of the game connection and can lag by a minute. The iPad retains its last file at `Documents/soak-guest.csv` in the app container. The Mac stores `soak-host.csv` in the Overmatch Godot user directory. A subsequent soak overwrites those local files.
