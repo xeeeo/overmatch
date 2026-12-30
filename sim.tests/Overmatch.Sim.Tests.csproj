@@ -13,6 +13,8 @@
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
+    <Compile Include="../tools/netlab/Authority.cs" />
+    <Compile Include="../tools/netlab/Wire.cs" />
     <Compile Include="../tools/obc/Scenario.cs" />
     <Compile Include="../tools/obc/Army.cs" />
     <Compile Include="../tools/obc/Manifest.cs" />

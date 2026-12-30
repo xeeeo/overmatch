@@ -1,0 +1,68 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overmatch · Broken Crossing | Network debrief</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1320px;padding:4vw;background:#0c1417;color:#eae9df;font:16px/1.5 system-ui}
+header,nav,section,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{border-bottom:1px solid #3c5056;padding-bottom:14px}small,output,b,button,select{font:600 14px ui-monospace,monospace}
+small{letter-spacing:.12em;color:#ffce71}h1{font-size:clamp(24px,4vw,48px);margin:30px 0 8px;line-height:1.1;letter-spacing:-.04em}
+p,footer{color:#a0b3b9}section{margin:30px 0}article{min-width:min(400px,100%);flex:1;background:#162226;border:1px solid #37484d}
+header,footer{font-size:14px}article header,footer{padding:14px}canvas{width:100%;display:block}b{color:#7ebfff}article+article b{color:#ff907e}
+button,select{border:1px solid #495f66;color:inherit;background:#17262b;padding:12px;cursor:pointer;border-radius:4px}
+button:hover{border-color:#ffce71}#play{background:#ffce71;color:#182327;width:90px}
+input{min-width:160px;flex:1;accent-color:#ffce71}output{min-width:160px}aside{border-left:2px solid #f9c96f;padding:0 18px;margin-top:36px;color:#cbd6d8}
+</style>
+<header><small>OVERMATCH &nbsp; / &nbsp; NETWORK TEST 01</small><select aria-label="Test run" id="run"><option>Loopback</option><option>Directorate order delayed 180 ms</option></select></header>
+<h1>First contact at Broken Crossing</h1>
+<p>Two clients, one host. Each map shows the central span using only contacts and fog received by that player. The terrain is shared.</p>
+<section>
+<article><header><b>01 &nbsp; COALITION</b><span id="seen0"></span></header><canvas id="c0" width="960" height="496"></canvas><footer id="f0"></footer></article>
+<article><header><b>02 &nbsp; DIRECTORATE</b><span id="seen1"></span></header><canvas id="c1" width="960" height="496"></canvas><footer id="f1"></footer></article>
+</section>
+<nav><button id="play">Play</button><input id="time" aria-label="Time" type="range" min="0" max="120" value="29"><output id="stamp"></output><button id="contact">First contact</button><button id="start">Reset</button></nav>
+<aside id="note"></aside>
+<p>Recorded at 20 simulation ticks and 10 snapshots per second. The bars track remaining armour. Dark cells are outside current vision. Each run was replayed on the host and checked against its final simulation digest.</p>
+<script>
+const {terrain,runs}=/*CAPTURE*/;
+const el=id=>document.getElementById(id), range=el('time'), run=()=>runs[el('run').selectedIndex];
+let timer;
+function plot(seat,frame){
+ const ctx=el('c'+seat).getContext('2d'), {report,views}=run(), v=views[seat][frame];
+ const fog=atob(v.Fog), cells=new Uint8Array(terrain.width*terrain.height);
+ let p=0;
+ for(let i=0;i<fog.length;i+=2){let end=p+fog.charCodeAt(i);cells.fill(fog.charCodeAt(i+1),p,end);p=end}
+ ctx.setTransform(16,0,0,-16,-34*16,63.5*16);
+ ctx.fillStyle='#36463a';ctx.fillRect(34,32,60,32);
+ for(const [key,color] of Object.entries({road:'#475256',rough:'#504e3b',water:'#204759',blocked:'#6d6d60'})){
+   ctx.fillStyle=color;for(const r of terrain[key])ctx.fillRect(r.x,r.y,r.w,r.h)
+ }
+ ctx.fillStyle='#97a5a5';for(let x=34;x<94;x+=3)ctx.fillRect(x,48,1.4,.12)
+ for(let y=32;y<64;y++)for(let x=34;x<94;x++){
+    const value=cells[y*128+x];ctx.fillStyle=['#07121bcb','#07121b83','#09151913'][value];ctx.fillRect(x,y,.98,.98)
+ }
+ for(const u of v.Contacts){
+   if(u.Owner<0){ctx.fillStyle='#c2b998';ctx.fillRect(u.X-1,u.Y-1,2,2);continue}
+   if(!['coalition_bulwark','directorate_vanguard'].includes(u.Type))continue;
+   ctx.save();ctx.translate(u.X,u.Y);ctx.rotate(u.Facing);ctx.fillStyle=u.Owner?'#ff8b77':'#76baff';
+   ctx.strokeStyle='#080e12';ctx.lineWidth=.16;ctx.fillRect(-1.2,-.81,2.4,1.62);ctx.strokeRect(-1.2,-.81,2.4,1.62);
+   ctx.rotate(u.Turret-u.Facing);ctx.fillStyle='#152124';ctx.fillRect(-.52,-.49,1.04,.98);ctx.fillRect(0,-.15,2.1,.3);
+   ctx.restore();ctx.fillStyle='#111';ctx.fillRect(u.X-1.25,u.Y+1.47,2.5,.25);ctx.fillStyle='#c5efae';
+   ctx.fillRect(u.X-1.25,u.Y+1.47,2.5*u.Hp/(u.Owner?360:420),.25)
+ }
+ const count=v.Contacts.filter(c=>c.Owner===1-seat).length;
+ el('seen'+seat).textContent=count?count+' enemy in sight':'No enemy in sight';
+ el('f'+seat).textContent=(v.Accepted?'Order accepted':'Awaiting order')+'   ·   First sight '+(report.pilots[seat].FirstContact/20).toFixed(2)+' s   ·   '+(report.snapshotBytes[seat]/12000).toFixed(1)+' kB/s'
+}
+function draw(){
+ const i=Number(range.value), report=run().report;
+ plot(0,i);plot(1,i);el('stamp').textContent=(i/10).toFixed(1)+' s   /   Tick '+i*2;
+ const [a,b]=report.pilots;
+ el('note').textContent='The Coalition saw the first Vanguard at tick '+a.FirstContact+'. The Directorate saw its first Bulwark at tick '+b.FirstContact+', '+((b.FirstContact-a.FirstContact)*50)+' ms later. The host applied their orders at ticks '+report.orders.map(o=>o.Tick).join(' and ')+'.'
+}
+function stop(){clearInterval(timer);timer=null;el('play').textContent='Play'}
+function seek(i){stop();range.value=i;draw()}
+el('play').onclick=()=>{if(timer)return stop();if(+range.value===120)seek(0);el('play').textContent='Pause';
+ timer=setInterval(()=>{range.value=+range.value+1;draw();if(+range.value===120)stop()},100)};
+el('start').onclick=()=>seek(0);
+el('contact').onclick=el('run').onchange=()=>seek(run().report.pilots[0].FirstContact/2);
+range.oninput=()=>seek(+range.value);draw()
+</script></html>

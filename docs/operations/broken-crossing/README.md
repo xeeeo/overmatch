@@ -153,3 +153,8 @@ python3 -B tools/art/audit_models.py --output "$OUT/imported-model-audit.json"
 ```
 
 The audit reads the checked-out GLBs. The Blender script accepts optional unit names after the staging directory.
+
+## Follow-on experiments
+
+- [Private multiplayer design, loopback commands and two-player debrief](../../design/04-multiplayer.md)
+- [Unsigned iPad project, tablet controls and desktop gesture check](../../../tools/ipad/README.md)
