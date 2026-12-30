@@ -50,6 +50,9 @@ internal sealed class LanMetrics : IDisposable
     // Local timing breakdown for the previous rendered frame, including time outside game code.
     private ulong _begin, _network, _views, _end, _draw, _present;
     private TimeSpan _gc;
+#if TOOLS
+    private readonly bool _trace=OS.GetEnvironment("OVERMATCH_TRACE_HOST")=="1";
+#endif
     private int _tick;
     private ulong _pipelines, _specializations, _meshes;
     internal void Begin(int tick)
@@ -74,6 +77,9 @@ internal sealed class LanMetrics : IDisposable
         _specializations=specializations;
         _meshes=meshes;
         _pipelines=pipelines;
+#if TOOLS
+        if (_trace) GD.Print("[Pulse] ",tick);
+#endif
         _gc=pause;
         _tick=tick;
         _begin=now;

@@ -7,9 +7,33 @@ import shutil
 import subprocess as sp
 import tempfile
 import time
+from threading import Event, Thread
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = Path.home() / "Library/Application Support/Godot/app_userdata/Overmatch"
+
+
+def trace_stalls(host, out, done):
+    """Capture only the spawned host during a stall. Normal timings exclude sampler overhead."""
+    count = 0
+    last = None
+    with (out / "host.log").open() as stream:
+        while not done.wait(.01) and host.poll() is None:
+            for line in stream:
+                if line.startswith("[Soak] End"):
+                    return
+                if line.startswith("[Pulse] "):
+                    last = time.monotonic()
+                    tick = line.split()[-1]
+            if last is not None and time.monotonic() - last > .090:
+                if host.poll() is not None:
+                    return
+                dest = out / f"host-{count}-tick-{tick}.txt"
+                sp.run(["/usr/bin/sample", str(host.pid), "1", "1", "-file", str(dest)], check=False)
+                count += 1
+                if count == 4:
+                    return
+                last = None
 
 
 def run(args):
@@ -22,9 +46,15 @@ def run(args):
         invite = Path(private) / "invite"
         host_args = [os.getenv("GODOT_BIN", "godot-mono")]
         host_args += ["--resolution", "1600x1000"] if args.desktop or args.host_only else ["--headless"]
+        done = Event()
+        trace = None
+        host_env = dict(env, OVERMATCH_TRACE_HOST="1") if args.trace_stalls else env
         host = sp.Popen([*host_args, *common, "--script", str(ROOT / "tools/ipad/host.gd"),
-                         "--", "127.0.0.1", str(invite)], env=env, stdout=log, stderr=sp.STDOUT)
+                         "--", "127.0.0.1", str(invite)], env=host_env, stdout=log, stderr=sp.STDOUT)
         try:
+            if args.trace_stalls:
+                trace = Thread(target=trace_stalls, args=(host, out, done), daemon=True)
+                trace.start()
             while not invite.exists():
                 if host.poll() is not None or time.time() - started > 25:
                     raise SystemExit("No loopback invitation. Check host.log")
@@ -42,6 +72,9 @@ def run(args):
             if host.wait(timeout=12):
                 raise SystemExit("Host failed. Check host.log")
         finally:
+            done.set()
+            if trace:
+                trace.join(timeout=5)
             if host.poll() is None:
                 host.terminate()
                 host.wait(timeout=10)
@@ -71,4 +104,8 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--host-only", action="store_true", help="Render the desktop host with a headless guest")
     mode.add_argument("--desktop", action="store_true", help="Render the desktop host alongside the mobile guest")
-    run(parser.parse_args())
+    parser.add_argument("--trace-stalls", action="store_true", help="Sample the rendered host on gaps over 90 ms. Alters timings.")
+    args = parser.parse_args()
+    if args.trace_stalls and not (args.desktop or args.host_only):
+        parser.error("--trace-stalls needs a rendered host")
+    run(args)

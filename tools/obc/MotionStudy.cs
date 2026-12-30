@@ -3,7 +3,7 @@ using Overmatch.Sim;
 
 namespace Overmatch.Game;
 
-// Desktop-only fixed-clock inspection. No command is accepted from a network peer.
+// Desktop-only convoy timing and fixed-clock inspection. No command is accepted from a network peer.
 internal static class MotionStudy
 {
     internal static async void Run(App app,GameRoot game)
@@ -25,10 +25,51 @@ internal static class MotionStudy
                 foreach (int i in Enumerable.Range(0,6))
                     w.Spawn("directorate_vanguard",1,new Vec2(77+3*(i/2),46.5f+3*(i%2)),MathF.PI);
                 game.Camera.Pose(new Vector3(57,0,-48),false);
+                var args=OS.GetCmdlineUserArgs();
+                bool measure=args.Contains("--convoy-timing");
+                var shots=args.FirstOrDefault(a=>a.StartsWith("--convoy-shots="))?["--convoy-shots=".Length..];
+                if (measure || shots!=null)
+                {
+                    bool fixedClock=OS.GetCmdlineArgs().Contains("--fixed-fps");
+                    if (measure && (shots!=null || fixedClock || OS.GetCmdlineArgs().Contains("--write-movie")))
+                        throw new ArgumentException("Use real time with no readbacks for --convoy-timing.");
+                    if (shots!=null)
+                    {
+                        if (!Path.IsPathFullyQualified(shots) || Directory.Exists(shots))
+                            throw new ArgumentException("Use a fresh absolute directory for --convoy-shots.");
+                        Directory.CreateDirectory(shots);
+                    }
+                    game.Hud.Visible=true;
+                    game.Overlay.Visible=true;
+                }
+                var intervals=new List<double>();
+                ulong previousFrame=0;
+                int nextShot=0;
+                int[] shootAt=[49,94,199,256];
                 while(w.Tick<280)
                 {
                     await app.ToSignal(tree,SceneTree.SignalName.ProcessFrame);
                     game.Camera.Position=new Vector3(Mathf.Min(69,57+w.Time*2),0,-48);
+                    if (measure && w.Tick>=20)
+                    {
+                        ulong now=Time.GetTicksUsec();
+                        if (previousFrame>0) intervals.Add((now-previousFrame)*.001);
+                        previousFrame=now;
+                    }
+                    if (shots!=null && nextShot<shootAt.Length && w.Tick>=shootAt[nextShot])
+                    {
+                        await app.ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
+                        using var image=game.GetWindow().GetTexture().GetImage();
+                        var result=image.SavePng(Path.Combine(shots,$"convoy-{shootAt[nextShot++]}.png"));
+                        if (result!=Error.Ok) throw new IOException(result.ToString());
+                    }
+                }
+                if (measure)
+                {
+                    intervals.Sort();
+                    var win=game.GetWindow();
+                    int n=intervals.Count;
+                    GD.Print(FormattableString.Invariant($"[Timing] {win.Size} {win.Msaa3D} scale={win.Scaling3DScale} frames={n} FPS={1000*n/intervals.Sum():F2} median={intervals[n/2]:F2} p95={intervals[(int)Math.Ceiling(n*.95)-1]:F2} worst={intervals[^1]:F2} thermal={LanSoak.Thermal()}"));
                 }
                 GD.Print("[Convoy] ticks ",w.Tick," / survivors ",tanks.Count(t=>t.Alive));
                 tree.Quit();

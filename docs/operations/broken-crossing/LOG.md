@@ -400,3 +400,19 @@ Apple M5, 60 FPS cap, Godot .NET 4.7.2, two local processes. All three final pai
 The second-long draw stalls did not recur in these repeats. Hot caches also gave some clean runs before preparation. An intermediate guest still had a 384 ms hitch. In the dual render the desktop host spent 191 ms in drawing at tick 406 with zero recorded draw, mesh or specialization compilations and no managed GC pause. The exact source of these residual waits is open. This does not establish the cause of the physical iPad stalls.
 
 Headless gameplay checks passed for visibility, garrisons, construction, strikes and forced guest delay. The headless soak processes still report retained Godot resources at shutdown after completing the match. Both graphical processes exited cleanly in the dual test. The local report, movies, logs and CSVs are in ipad-lan/traffic/Review.html.
+
+### 30 December · Mac draw stall investigation
+
+Added opt-in [local frame sampling and convoy tests](LAN.md#mac-frame-time-tests). Ordinary matches do not start a sampler. The thermal column now uses NSProcessInfo on macOS as well as iOS. The Godot GPU profiler returned zero on this Metal setup, so timings below use actual frame intervals and native main-thread samples.
+
+Two rendered processes, Apple M5. With the desktop host in Forward+ and the mobile preview on the same Mac, an instrumented recurrence gave the following evidence.
+
+| Host tick | Process interval ms | Inside draw ms | Main-thread sample |
+| --- | ---: | ---: | --- |
+| 446 | 614.68 | 605.08 | 374 of 782 samples in CAMetalLayer nextDrawable |
+| 499 | 989.58 | 973.21 | 648 of 799 samples in CAMetalLayer nextDrawable, waiting on a timed semaphore |
+| 506 | 327.98 | 323.34 | IOSurface shared-event wait during the sampling window |
+
+Each sample covers one second starting after the gap was detected, so it includes work after the stall. At tick 499 the host's update phase took 3.22 ms and entity sync took 1.18 ms. No managed GC pause, draw, mesh or specialization pipeline increment was logged in those three frames. The guest also had a 388 ms interval at tick 451. No host presentation holds occurred. This isolates a second kind of stall in the display/GPU path. It does not determine whether GPU completion, the compositor or another scheduling issue delayed the buffer. The earlier iPad gaps have no corresponding native trace.
+
+One dual run with host VSync off and the existing 60 FPS cap had no long stalls. Another run with VSync on was clean too. VSync remains unchanged. A separate render thread gave 18 empty-texture errors in the test, so the game keeps its original rendering thread mode. A late dual run with both processes reporting fair thermal state averaged only 23.19 FPS on the host, worst 101.35 ms, with 124 intervals over 50 ms. This contention case is a separate workload from a single rendered host.

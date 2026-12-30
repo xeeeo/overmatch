@@ -57,7 +57,7 @@ internal sealed class LanSoak
     [DllImport(ObjC)] private static extern nint objc_msgSend(nint receiver,nint selector);
     internal static string Thermal()
     {
-        if (!OS.HasFeature("ios")) return "n/a";
+        if (!OS.HasFeature("ios") && !OperatingSystem.IsMacOS()) return "n/a";
         try
         {
             var info=objc_msgSend(objc_getClass("NSProcessInfo"),sel_registerName("processInfo"));

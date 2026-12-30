@@ -91,3 +91,23 @@ Supply a new output folder each time. Use `--interface en1` to select a differen
 The driver sets `OVERMATCH_LAN_SOAK=balanced` on both processes. Only the local launch environment enables this. The game uses the default factions on Broken Crossing, with a fixed bridge camera and muted sound. Every five seconds the host replenishes each army to a target of 12, 32, 60, 96, 96, 60, 32 and 12 units in successive five-minute stages. Survivors remain on the field. These are scripted reinforcements, independent of the economy. Each peer issues attack moves to its new troops. The regular command checks, combat, fog and frame acknowledgements still apply. The guest concedes at 48,000 ticks or early if iPadOS reports critical thermal pressure.
 
 The Mac log records the 12-tick presentation window filling. A wait can include network delay, slow guest processing or host scheduling, and does not measure ping. The CSVs contain five-second windows. Host totals include live units from both seats. Guest totals are unavailable (-1) and visibility remains seat-specific. MSAA index 1 is 2×. Thermal readings are iPadOS categories. Each guest CSV copy is independent of the game connection and can lag by a minute. The iPad retains its last file at `Documents/soak-guest.csv` in the app container. The Mac stores `soak-host.csv` in the Overmatch Godot user directory. A subsequent soak overwrites those local files.
+
+## Mac frame time tests
+
+Use a fresh directory for each command. The first two commands use a single rendered host, then a desktop host and a mobile preview on the same GPU. Set GODOT_BIN to the .NET editor executable. No iPad is contacted. For comparisons, record the actual viewport dimensions, anti-aliasing, render scale and thermal states in the CSV. Allow the Mac to cool between batches. A dual render is a contention test.
+
+```sh
+out="$(mktemp -d)"
+python3 tools/obc/lan_bench.py "$out/host" --host-only
+python3 tools/obc/lan_bench.py "$out/both" --desktop
+python3 tools/obc/lan_bench.py "$out/trace" --desktop --trace-stalls
+```
+
+The optional trace adds a local host log line per frame. A gap over 90 ms triggers a one-second macOS sample of that host process, up to four times. Look at the slow-frame line for the same tick as the sample filename. Sampling can perturb timing and may catch the frame after a short stall. Keep the raw traces private because they include local paths. Repeat with tracing off for performance numbers.
+
+For a consistent camera and workload without a network peer, time the 12-versus-6 convoy using the current desktop preferences. The first second is excluded. The second command captures four comparison frames with the HUD visible. Never mix fixed-clock capture and frame-rate measurements.
+
+```sh
+"$GODOT_BIN" --path game --max-fps 60 -- --motion-study --convoy --convoy-timing
+"$GODOT_BIN" --path game --fixed-fps 30 -- --motion-study --convoy "--convoy-shots=$out/shots"
+```
