@@ -122,6 +122,7 @@ public static class Movement
                     break;
                 }
 
+        if (step==0) return;
         if (!shoulder && loco!=Locomotor.Air && dist>e.Radius && order.Kind!=MoveKind.Work)
             desired=AvoidParked(e,world,desired);
         var desiredAngle = desired.Angle;

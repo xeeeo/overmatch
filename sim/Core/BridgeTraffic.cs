@@ -113,7 +113,9 @@ internal readonly record struct BridgeTraffic(bool Vertical,float Start,float En
             if (sameLane && lateral<spacing+1) lateral=0;
             if (lateral>spacing*.88f) continue;
             float free=ahead-MathF.Sqrt(spacing*spacing-lateral*lateral);
-            step=Math.Min(step,Math.Max(0,(free-.38f)*.32f));
+            // Snap the final centimetres to rest. A floating-point crawl below
+            // position precision would otherwise expire a valid queued order.
+            step=free<=.40f ? 0 : Math.Min(step,(free-.38f)*.32f);
         }
         return true;
     }

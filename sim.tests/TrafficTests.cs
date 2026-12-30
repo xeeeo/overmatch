@@ -11,6 +11,34 @@ public class TrafficTests(ITestOutputHelper output)
         return new World(rules,rules.Map("broken_crossing"),["coalition","directorate"],2030);
     }
 
+    [Fact]
+    public void AttackingFilesHoldTheirOrdersBehindTheFiringLine()
+    {
+        var w=Crossing();
+        w.Vision.RevealAll(0);
+        var tanks=Enumerable.Range(0,12).Select(i=>w.Spawn("coalition_bulwark",0,
+            new Vec2(51-3*(i/3),45.6f+2.4f*(i%3)))).ToArray();
+        w.Submit(new AttackMoveCommand(0,tanks.Select(e=>e.Id).ToArray(),new Vec2(82,48)));
+        for(int i=0;i<6;i++)
+            w.Spawn("directorate_vanguard",1,new Vec2(77+3*(i/2),46.5f+3*(i%2)),MathF.PI);
+
+        bool fired=false;
+        for(int tick=1;tick<=280;tick++)
+        {
+            w.Step();
+            fired|=w.Events.OfType<WeaponFiredEvent>().Any(f=>tanks.Any(t=>t.Id==f.SourceId));
+            foreach(var t in tanks)
+            {
+                if (!t.Alive || Math.Abs(t.Pos.X-64)>5) continue;
+                Assert.True(t.IsMoving || t.TargetId!=0,$"Tank {t.Id} lost its order at tick {tick}");
+                Assert.True(MathF.Cos(t.Facing)>.90f);
+                foreach(var b in tanks)
+                    if (b!=t && b.Alive) Assert.True((t.Pos-b.Pos).Length>=t.Radius+b.Radius+.10f);
+            }
+        }
+        Assert.True(fired);
+    }
+
     [Theory]
     [InlineData(48,1)]
     [InlineData(48,-1)]

@@ -447,3 +447,7 @@ The editor assembly built without warnings, all 169 simulation tests passed and 
 An explicit window request was overridden by saved fullscreen settings in the first control run. Added an editor-only launch option for the motion study and a windowed LAN test switch. Both now report the verified output. The 2560 × 1600 convoy reached 60.01 FPS at 100% scale with 4× MSAA. The windowed host averaged 59.76 FPS across 801 ticks, 179 peak sampled units, 33.65 ms worst frame, zero intervals over 50 ms and zero holds. The Mac reported nominal thermal state for this run. The window has fewer pixels than fullscreen and these timings should not be compared as identical workloads. Saved preferences still select fullscreen.
 
 Track the remaining display wait, full-screen frame budget, device retest and gameplay observations in [OPEN.md](OPEN.md).
+
+### 30 December · Convoy braking
+
+Replayed a 12-Bulwark attack against six Vanguards for 280 ticks. The original queue sometimes requested a positive step too small to change the position. The three-second stuck timer then discarded legitimate attack orders. Within five map units of the bridge centre, 328 tank-ticks had neither an order nor a combat target. The minimum centre distance was 2.009 for 2.20 of combined radius. Braking to a complete stop in the last 0.02 of the buffer reduced idle tank-ticks to zero and increased minimum distance to 2.594. First fire was still tick 89 and total blue shots stayed at ten. All 19 traffic checks passed. In a separate tick-150 withdrawal both lead tanks still failed to return.

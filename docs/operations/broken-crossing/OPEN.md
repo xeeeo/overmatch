@@ -22,6 +22,12 @@ Updated 30 December 2026. The order below reflects the remaining risks to an ord
 | BUILD-01 | Platform coverage gap | Repeat Windows gameplay and Mac-to-Windows LAN on the current revision. The installed iOS simulator template lacks a usable arm64 slice. A physical iPad is available for device tests. |
 | ART-01 | Visual review | The close-up of the burning tank at convoy tick 256 shows a diagonal grain in the flame. Check temporal stability of the volume sampling, foliage edges while zooming, tread contact, recoil on the wider roster and rotor wash. Keep camera-distance screenshots alongside close-ups. |
 
+## Wrap-up queue
+
+- **SHIP-01** Refresh the GitHub-facing instructions, credited artwork and captures to match the reviewed build. Verify distribution rights, ignore generated files and push the feature branch when ready. Leave main untouched.
+- **SHIP-02** Build and smoke-test macOS and Windows packages from the same revision. Prepare release notes with checksums, signing status, LAN compatibility and known issues. Tag the reviewed revision and publish the GitHub release at wrap-up.
+- **SHIP-03** Install the final Mac app and a device-signed iPad app, then verify cold launch without the editor or USB and a cross-device match. Record profile expiration and renewal instructions. Keep device profiles, identifiers and signing material out of public artifacts. Confirm a distribution method before offering an iPad download.
+
 ## Checks to keep
 
 - Run `dotnet test sim.tests -c Release` for contact weights, convoys, opposing columns, construction, combat and vision. Keep unit counts and simulation events separate from frame rates.
