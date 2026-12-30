@@ -46,8 +46,8 @@ internal sealed partial class Crossing
                 float y=(i+.5f)*2/3;
                 if (Spans.Any(span=>Math.Abs(y-span.Y)<span.Width*.5f+.24f)) continue;
                 float n=MathF.Sin(i*45.73f+s);
-                Round(bank-s*.12f,y,-.64f,.88f+.29f*n,1.18f,1.53f,"525550");
-                Round(bank-s*(.38f+.17f*n),y,-1.39f,1.22f,1.38f,1.44f+.54f*n,"373d40");
+                Round(bank-s*.12f,y,-.64f,.88f+.29f*n,1.18f,1.53f,"69706a",6);
+                Round(bank-s*(.38f+.17f*n),y,-1.39f,1.22f,1.38f,1.44f+.54f*n,"53585a",6);
             }
         }
         foreach (var (y,width) in Spans)

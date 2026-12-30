@@ -14,8 +14,12 @@ void fragment() {
     vec3 p=fract(floor(location*28.)*vec3(.1031,.103,.0973));
     p+=dot(p,p.yzx+33.33);
     float fleck=fract((p.x+p.y)*p.z);
-    ALBEDO=COLOR.rgb*shade*(.5+1.1*fleck);
-    EMISSION=ALBEDO*.099;
+    float lobes=.64+.205*sin(UV.x*24.+abs(UV.y)*1.6)+.073*sin(UV.x*57.);
+    if(abs(UV.y)>lobes) discard;
+    float blade=mix(.59,1.18,UV.x);
+    ALBEDO=COLOR.rgb*shade*blade*(.73+.58*fleck);
+    ALBEDO+=vec3(.031,.026,.006)*smoothstep(.64,1.,UV.x)*shade;
+    EMISSION=ALBEDO*.16;
     BACKLIGHT=ALBEDO*vec3(.85,.84,.46);
     ROUGHNESS=.65;
     SPECULAR=.29;
