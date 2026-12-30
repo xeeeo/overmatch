@@ -75,6 +75,20 @@ public partial class App : Node
         if (!GameSettings.Tablet) win.MinSize = new Vector2I(1024, 640);
         win.SizeChanged += () => UiScaler.Apply(win);
         GameSettings.ApplyAll(win, window: !scripted && !OS.GetCmdlineArgs().Contains("--resolution"));
+#if TOOLS
+        if (args.Contains("--motion-study"))
+        {
+            GameSettings.Master=0;
+            GameSettings.ApplyAudio();
+            var s=MatchSettings.Default();
+            s.MapId="broken_crossing";
+            s.Players[1].IsAi=false;
+            s.Players[1].Faction="directorate";
+            StartMatch(s);
+            MotionStudy.Run(this,_game!);
+            return;
+        }
+#endif
         var trial = OS.GetEnvironment("OVERMATCH_GRAPHICS_TRIAL");
         if (trial is "matrix" or "stress" or "legacy" or "native" or "smooth" or "rich" or "full")
         {

@@ -1,0 +1,60 @@
+using Godot;
+using Overmatch.Sim;
+
+namespace Overmatch.Game;
+
+// Desktop-only fixed-clock inspection. No command is accepted from a network peer.
+internal static class MotionStudy
+{
+    internal static async void Run(App app,GameRoot game)
+    {
+        var w=game.World;
+        var tree=app.GetTree();
+        try
+        {
+            game.Camera.SetProcess(false);
+            game.Camera.SetProcessUnhandledInput(false);
+            game.Hud.Visible=false;
+            game.Overlay.Visible=false;
+            w.Vision.RevealAll(0);
+            var column=new List<Entity>();
+            void Send(string type,float x,float y,int owner=0)
+            {
+                var e=w.Spawn(type,owner,new Vec2(x,y),owner==0?0:Mathf.Pi);
+                column.Add(e);
+                w.Submit(new AttackMoveCommand(owner,[e.Id],new Vec2(owner==0?72:53,y)));
+            }
+            Send("coalition_rifleman",41,46);
+            Send("coalition_rocket_trooper",40,47);
+            Send("network_rebel",39,46);
+            Send("directorate_conscript",38,47);
+            Send("coalition_bulwark",36,49);
+            Send("coalition_warden",23,44.8f);
+            Send("directorate_vanguard",83,49,1);
+            Send("directorate_vanguard",85,45.5f,1);
+            Send("directorate_conscript",80,47,1);
+            Send("directorate_rocket_squad",82,46,1);
+            Send("coalition_bulwark",30,50.8f);
+            game.Camera.Pose(new Vector3(41,0,-47),true);
+            int fired=0, previous=-1;
+            while(w.Tick<240)
+            {
+                await app.ToSignal(tree,SceneTree.SignalName.ProcessFrame);
+                if (previous!=w.Tick)
+                {
+                    fired+=w.Events.Count(e=>e is WeaponFiredEvent);
+                    previous=w.Tick;
+                }
+                float sec=w.Time;
+                var focus=new Vector3(Mathf.Min(61,41+sec*2.64f),0,-47.6f);
+                if (previous>=170 && previous<172) game.Camera.Pose(focus,false);
+                game.Camera.Position=focus;
+                if (w.Tick==30 && column.Take(4).Any(e=>game.Views[e.Id].FindChildren("*","Skeleton3D",true,false).Count!=1))
+                    throw new InvalidOperationException("Missing infantry rig");
+            }
+            GD.Print("[Motion] ",w.Tick," ticks / ",fired," shots / ",column.Count(e=>e.Alive)," survivors");
+            tree.Quit(fired==0?1:0);
+        }
+        catch(Exception e) { GD.PushError(e.ToString()); tree.Quit(1); }
+    }
+}

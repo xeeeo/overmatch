@@ -6,17 +6,9 @@ namespace Overmatch.Game;
 /// <summary>Cheap effects: flashes, sparks, smoke, tracers and wrecks. All maps use a bounded pool of volumetric effects.</summary>
 public partial class Vfx : Node3D
 {
-    private readonly List<(MeshInstance3D node,float life)> _beams = new();
-    private readonly Dictionary<int, MeshInstance3D> _projectiles = new();
     private readonly Dictionary<int, Vec2> _vehicleSites = new();
     private readonly Dictionary<int, double> _wrecks = new();
     private readonly Dictionary<int, Node3D> _wreckNodes = new();
-    private readonly BoxMesh _tracer = new() { Size = new Vector3(0.6f, 0.08f, 0.08f) };
-    private readonly StandardMaterial3D _tracerMat = new()
-    {
-        AlbedoColor = new Color(1f, 0.85f, 0.4f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-    };
-
     public int Viewer { get; set; }
     public RtsCamera? Camera { get; set; }
 
@@ -26,8 +18,6 @@ public partial class Vfx : Node3D
         var d = (at - Camera.GlobalPosition).Length();
         if (d < 70f) Camera.Shake(power * (1f - d / 70f));
     }
-
-    private int _trailTick;
 
     public void Consume(World world, Func<int, Color> team)
     {
@@ -45,14 +35,10 @@ public partial class Vfx : Node3D
             switch (ev)
             {
                 case WeaponFiredEvent f:
-                    if (world.Get(f.SourceId) is { } src)
-                        PuffAt(MapView.ToWorld(src.Pos + Vec2.FromAngle(src.TurretFacing)*Math.Min(1.5f,src.Radius*1.36f), 1.25f), new Color(1f, 0.8f, 0.4f), 0.35f, 0.9f, 0.08f);
-                    if (f.ProjectileId == 0 && world.Vision.IsVisible(Viewer,f.To)) Beam(MapView.ToWorld(f.From, 1.25f), MapView.ToWorld(f.To, 0.9f));
+                    FireRound(world,f);
                     break;
                 case HitEvent h:
-                    if (world.Rules.Weapon(h.WeaponId).Splash is { Radius:>1 }) Blast(h.Pos,1.55f);
-                    PuffAt(MapView.ToWorld(h.Pos, 0.8f), new Color(1f, 0.6f, 0.2f), 0.5f, 1.4f, 0.18f);
-                    Sparks(MapView.ToWorld(h.Pos, 0.8f), 5, new Color(1f, 0.7f, 0.3f), 3f, 0.5f);
+                    HitRound(world,h);
                     break;
                 case StrikeImpactEvent si:
                 {
@@ -139,23 +125,7 @@ public partial class Vfx : Node3D
         _wrecks[d.EntityId] = 45.0;
     }
 
-    private void Beam(Vector3 from, Vector3 to)
-    {
-        var dir = to - from;
-        var len = dir.Length();
-        if (len < 0.01f) return;
-        var beam = new MeshInstance3D
-        {
-            Mesh = new BoxMesh { Size = new Vector3(len, 0.05f, 0.05f) },
-            MaterialOverride = _tracerMat,
-            Position = from + dir * 0.5f,
-        };
-        beam.LookAtFromPosition(beam.Position, to, Vector3.Up);
-        beam.RotateObjectLocal(Vector3.Up, Mathf.Pi / 2f);
-        AddChild(beam);
-        _beams.Add((beam,.06f));
-    }
-
+    private readonly BoxMesh _fragment = new() { Size=new Vector3(.6f,.08f,.08f) };
     private int _fragments;
     private void Sparks(Vector3 at, int amount, Color colour, float speed, float life)
     {
@@ -175,7 +145,7 @@ public partial class Vfx : Node3D
             Gravity = new Vector3(0, -6f, 0),
             ScaleAmountMin = .025f,
             ScaleAmountMax = .091f,
-            Mesh = _tracer,
+            Mesh = _fragment,
             Emitting = true,
         };
         p.MaterialOverride = new StandardMaterial3D { AlbedoColor = colour, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
@@ -233,47 +203,10 @@ public partial class Vfx : Node3D
         foreach (var (id, node) in _crates.ToArray()) if (!seen.Contains(id)) { node.QueueFree(); _crates.Remove(id); }
     }
 
-    public void SyncProjectiles(World world, float alpha)
-    {
-        var seen = new HashSet<int>();
-        foreach (var p in world.Projectiles)
-        {
-            if (!world.Vision.IsVisible(Viewer,p.Pos)) continue;
-            seen.Add(p.Id);
-            if (!_projectiles.TryGetValue(p.Id, out var node))
-            {
-                node = new MeshInstance3D { Mesh = _tracer, MaterialOverride = _tracerMat };
-                AddChild(node);
-                _projectiles[p.Id] = node;
-            }
-            var pos = Vec2.Lerp(p.PrevPos, p.Pos, alpha);
-            var arc = p.Weapon.Projectile.Arc ? Mathf.Sin(Mathf.Clamp(p.Progress, 0, 1) * Mathf.Pi) * p.TotalDistance * 0.15f : 0f;
-            node.Position = MapView.ToWorld(pos, 1.2f + arc);
-            // Missiles and lobbed rockets leave a smoke trail.
-            if ((p.Homing || p.Weapon.Projectile.Arc) && (_trailTick + p.Id) % 3 == 0)
-                PuffAt(node.Position, new Color(0.75f, 0.75f, 0.75f, 0.45f), 0.18f, 0.55f, 0.5f);
-            var dir = p.Aim - p.Pos;
-            if (dir.LengthSq > 1e-4f) node.Rotation = new Vector3(0, dir.Angle, 0);
-        }
-        foreach (var (id, node) in _projectiles.ToArray())
-        {
-            if (seen.Contains(id)) continue;
-            node.QueueFree();
-            _projectiles.Remove(id);
-        }
-    }
-
     public override void _Process(double delta)
     {
         var dt = (float)delta;
         AdvanceEffects(dt);
-        _trailTick++;
-        for (var i = _beams.Count - 1; i >= 0; i--)
-        {
-            var (beam,life) = _beams[i];
-            if (life <= dt) { beam.QueueFree(); _beams.RemoveAt(i); }
-            else _beams[i]=(beam,life-dt);
-        }
         foreach (var (id, ttl) in _wrecks.ToArray())
         {
             var left = ttl - delta;
