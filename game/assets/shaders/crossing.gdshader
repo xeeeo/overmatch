@@ -35,6 +35,9 @@ float fbm(vec2 p) {
 
 // Wet road, drainage channels and ripples share the same noise field.
 // World-space pools under the lamps cost no extra lights or shadow maps.
+varying float channel_bed;
+void vertex() { channel_bed=step(VERTEX.y,-1.); }
+
 void fragment() {
     vec2 p = vec2(UV.x,1.-UV.y)*map_size;
     vec4 m = texture(terrain_mask,UV);
@@ -44,7 +47,7 @@ void fragment() {
     float grit = .66*noise(p*17.)+.34*micro;
     float wet = smoothstep(.29,.65,.48*n+.52*broad);
     float road = smoothstep(.35,.59,m.r+n*.18-.09);
-    float water = smoothstep(.22,.63,m.b + n*.28-.14);
+    float water = channel_bed;
     vec3 grass = mix(vec3(.024,.046,.017),vec3(.21,.213,.071),broad);
     grass = mix(grass,vec3(.16,.117,.066),max(m.g,smoothstep(.62,.82,n)));
     grass *= .26+.76*n+.51*grit;
@@ -75,6 +78,12 @@ void fragment() {
     river*=.84-.52*shore;
     river+=vec3(.26,.36,.42)*pow(fleck,8.)*(.35+current);
     river*=.54+.46*smoothstep(4.,5.5,lane+current*.23);
+    // Foam trails curl behind the cutwaters and gather against the revetments.
+    float pier=abs(abs(p.x-64.)-1.42);
+    float outside=min(lane-4.,min(abs(p.y-17.),abs(p.y-79.))-3.);
+    float wake=abs(pier-.39-.095*outside+.23*(current-.5));
+    river+=vec3(.21,.27,.29)*exp(-wake*9.-max(0.,outside)*.82)*smoothstep(.27,.79,fleck);
+    river*=.57+.43*smoothstep(.35,1.4,pier+outside*.58);
     float seam = smoothstep(.0,.055,abs(fract(p.x*.25)-.5))*0.21+0.79;
     asphalt *= mix(1.,seam,smoothstep(3.4,3.65,lane));
     float track = abs(lane-4.52+n*.27);

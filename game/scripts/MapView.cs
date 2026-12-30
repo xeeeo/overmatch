@@ -29,7 +29,7 @@ public partial class MapView : Node3D
         AddChild(new MeshInstance3D
         {
             Name = "Ground",
-            Mesh = new PlaneMesh { Size = new Vector2(w, h) },
+            Mesh = world.MapDef.Id=="broken_crossing" ? Crossing.Surface(world.MapDef) : new PlaneMesh { Size = new Vector2(w, h) },
             Position = new Vector3(w / 2f, 0f, -h / 2f),
             MaterialOverride = TerrainArt.Ground(world.MapDef),
         });

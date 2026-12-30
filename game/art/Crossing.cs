@@ -4,7 +4,7 @@ using Overmatch.Sim.Data;
 namespace Overmatch.Game;
 
 // Map-local scenery, with no colliders. Coordinates follow the sim, including north-positive Y.
-internal sealed class Crossing
+internal sealed partial class Crossing
 {
     readonly Random rng = new(2030);
     readonly Dictionary<(int,int,int), List<(Transform3D pose,Color color)>> batches = new();
@@ -13,24 +13,6 @@ internal sealed class Crossing
     public Crossing(Node3D parent, MapDef map, bool low)
     {
         this.low = low;
-        foreach (var (y,width) in new[]{(48,8),(17,6),(79,6)})
-        foreach (int s in new[]{-1,1})
-        {
-            var edge = y+s*width*.5f;
-            Box(64,edge,.1f,10,.28f,.27f,"939188");
-            for (int i=-5;i<=5;i++)
-            {
-                Box(64+i,edge,.36f,.075f,.12f,.6f,"454949");
-                if (i%4==0) Box(64+i,edge,.31f,.58f,.52f,.73f,"8f897b");
-            }
-            foreach (float h in new[]{.39f,.63f}) Box(64,edge,h,10,.08f,.07f,"929693");
-            for (int i=-1;i<=1;i++)
-            {
-                var x = 64+i*4;
-                Box(x,edge+s*.13f,.21f,.42f,.23f,.38f,"6e675c");
-                if (i!=0) Lamp(x,edge,s);
-            }
-        }
         for (int x=28;x<=100;x+=8)
         {
             if (Math.Abs(x-64)<8 || x==36 || x==92) continue;
@@ -92,29 +74,13 @@ internal sealed class Crossing
                     0,-.14f*MathF.Cos((k+.5f)*MathF.PI/span));
         }
         // Skirt under the playable rectangle, beyond maximum camera reach.
-        Box(64,48,-.26f,640,640,.25f,"182833");
+        Box(64,48,-2.14f,640,640,.25f,"182833");
         foreach (var s in new[]{0,1})
         {
             Box(64,96*s,.015f,128,.1f,.03f,"c09d60");
             Box(128*s,48,.015f,.1f,96,.03f,"c09d60");
         }
-        // Small stone facings and gateposts below the deck. No collision above the roadway.
-        foreach (int s in new[]{-1,1})
-        {
-            for (int i=0;i<28;i++)
-            {
-                Box(59.18f+i*.358f,48+s*4.08f,.115f,.348f,.24f,.24f,i%3==0?"696b69":"85847c");
-                if(i%2==0) Box(59.18f+i*.358f,48+s*4,.335f,.044f,.064f,.53f,"686a68");
-            }
-            foreach (int x in new[]{60,68})
-            {
-                Box(x,48+s*4,.76f,.58f,.61f,.13f,"a9a493");
-                if(!low) parent.AddChild(new OmniLight3D {
-                    Position=new Vector3(x,2.42f,-48-s*3.37f), OmniRange=5.4f,
-                    LightColor=new Color("ffb059"), LightEnergy=2.85f, ShadowEnabled=false
-                });
-            }
-        }
+        Bridges(parent);
         Bake(parent);
     }
 
