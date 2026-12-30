@@ -77,3 +77,39 @@ public class ArmyTests
         Assert.InRange(w.Entities.Count(e=>e.Alive && !e.IsBuilding),200,340);
     }
 }
+
+public class FormationBatchTests
+{
+    [Fact]
+    public void ParallelFieldsPreserveSerialMovementAcrossOrdersAndGridChange()
+    {
+        var rules=RealDataTests.LoadShipped();
+        World Run(int workers)
+        {
+            var w=new World(rules,rules.Map("broken_crossing"),new[]{"coalition","directorate"},2030);
+            w.Fields.BuildWorkers=workers;
+            for(int i=0;i<72;i++)
+                w.Spawn("coalition_bulwark",0,new Vec2(15+2*(i%12),39+3*(i/12)));
+            return w;
+        }
+        var serial=Run(1);
+        var parallel=Run(4);
+        var ids=serial.Entities.Where(e=>!e.IsBuilding).Select(e=>e.Id).ToArray();
+        for(int tick=0;tick<120;tick++)
+        {
+            foreach(var w in new[]{serial,parallel})
+            {
+                if(tick==60) w.PlaceBuilding("coalition_power_plant",0,50,43);
+                if(tick%30==0) w.Submit(new MoveCommand(0,ids,new Vec2(tick==30?76:81,48)));
+                w.Step();
+            }
+            Assert.Equal(serial.Fields.Builds,parallel.Fields.Builds);
+            foreach(var id in ids)
+            {
+                Assert.Equal(serial.Get(id)!.Pos,parallel.Get(id)!.Pos);
+                Assert.Equal(serial.Get(id)!.Facing,parallel.Get(id)!.Facing);
+            }
+        }
+        Assert.True(serial.Fields.Builds>=8);
+    }
+}

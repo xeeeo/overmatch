@@ -136,7 +136,39 @@ public sealed class FlowFieldCache
     public int CellBudgetPerTick { get; set; } = 60_000;
     private int _spent;
 
-    public void BeginTick() => _spent = 0;
+    // Workers only read the grid between combat and movement. The authoritative
+    // loop still requests and commits fields in entity order, including LRU eviction.
+    private readonly Dictionary<(int, int, Locomotor), FlowField> _prepared = new();
+    private readonly HashSet<(int, int, Locomotor)> _requests = new();
+    public int BuildWorkers { get; set; } = Math.Min(Environment.ProcessorCount, 8);
+
+    public void BeginTick()
+    {
+        _spent = 0;
+        _prepared.Clear();
+        _requests.Clear();
+    }
+
+    internal void Request(int x, int y, Locomotor loco)
+    {
+        if (_requests.Count >= 96) return;
+        var key = (x, y, loco);
+        if (!_map.TryGetValue(key, out var node) || node.Value.GridVersion != _grid.Version)
+            _requests.Add(key);
+    }
+
+    internal void Prepare()
+    {
+        if (_requests.Count < 8 || BuildWorkers < 2) return;
+        var targets = _requests.ToArray();
+        var result = new FlowField[targets.Length];
+        Parallel.For(0, targets.Length, new ParallelOptions { MaxDegreeOfParallelism = BuildWorkers }, i =>
+        {
+            var (x, y, loco) = targets[i];
+            result[i] = FlowField.Build(_grid, x, y, loco);
+        });
+        for (int i = 0; i < targets.Length; i++) _prepared.Add(targets[i], result[i]);
+    }
 
     /// <summary>The field if it is cached or there is budget left this tick; otherwise null, and the caller tries again next tick.</summary>
     public FlowField? TryGet(int tx, int ty, Locomotor loco)
@@ -161,7 +193,8 @@ public sealed class FlowFieldCache
             _lru.Remove(node);
             _map.Remove(key);
         }
-        var field = FlowField.Build(_grid, tx, ty, loco);
+        var field = _prepared.Remove(key, out var ready) && ready.GridVersion == _grid.Version
+            ? ready : FlowField.Build(_grid, tx, ty, loco);
         Builds++;
         var n = _lru.AddFirst(field);
         _map[key] = n;

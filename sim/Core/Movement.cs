@@ -13,6 +13,27 @@ public static class Movement
     private const int LargeMapCells = 20_000;
     private const int StuckLimitTicks = World.TicksPerSecond * 3;
 
+    /// <summary>Build independent exact fields concurrently for a burst of formation orders.</summary>
+    internal static void PrepareGroup(World world)
+    {
+        var grid = world.Grid;
+        // Preserve the existing large-map budget and skip ordinary small skirmishes.
+        if (world.Fields.BuildWorkers < 2 || world.Entities.Count < 64 ||
+            grid.Width * grid.Height > LargeMapCells) return;
+        for (int i = 0; i < world.Entities.Count; i++)
+        {
+            var e = world.Entities[i];
+            if (e.Move is not { Field: null } order || !e.Alive || e.IsInside || e.Disabled ||
+                e.FollowId != 0 || e.Unit is not { } unit || unit.LocomotorClass == Locomotor.Air) continue;
+            var target = world.ClampToMap(order.Target);
+            if ((target - e.Pos).LengthSq < DirectRange * DirectRange) continue;
+            var (x, y) = MapGrid.CellOf(target);
+            if (grid.IsPassable(x, y, unit.LocomotorClass))
+                world.Fields.Request(x, y, unit.LocomotorClass);
+        }
+        world.Fields.Prepare();
+    }
+
     public static void Update(Entity e, World world)
     {
         var order = e.Move;

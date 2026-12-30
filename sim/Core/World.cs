@@ -309,6 +309,7 @@ public sealed class World
         Garrison.Update(this);
         Powers.UpdateSuperweapons(this);
         Combat.Update(this);
+        Movement.PrepareGroup(this);
 
         foreach (var e in _entities)
         {

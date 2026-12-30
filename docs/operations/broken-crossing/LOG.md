@@ -80,3 +80,7 @@ Starting at bcabd36, compared the previous native captures to v1 at 8×. The dam
 ## Second visual pass • landscape and models
 
 v2 replaced spherical foliage with shared leaf and grass geometry, branch structure and animated wind. Added bridge lights, dormers, window details, plant boxes, a factory ladder, skirts and turret fittings. Blender's first expanded Bulwark was 5252 triangles. Simplifying hidden tread faces and wheel cylinders brought the audited whole model to 4860 against a new 5000 full-model cap. v3 moved a tree out of the artillery sightline and introduced slate, stone, vehicle wear, charred metal, puddles and view-dependent road glints. v4 toned down the mottling, added lantern housings and additive glow, flowers, a loading apron and banded wooden supply crates. The same six digests and all orders still match bcabd36 on all four runs. Keep the fog overlay separate from all detection, AI and unit rules.
+
+## Formation spikes
+
+The earlier army profile identified 60, 48 and 11 whole-grid searches on ticks 481, 721 and 961. Prepare independent field misses in bounded parallel batches before movement. All workers finish before target lookup or mutation. Grid reads only, same Dijkstra method, serial entity traversal and LRU insertion. Leave small groups and the large-map cell budget alone. A 72-tank differential test passed at every tick through four orders and a grid edit. Use Fields.BuildWorkers=1 for serial diagnosis. Next verify real-time behaviour against the original army and command streams.
