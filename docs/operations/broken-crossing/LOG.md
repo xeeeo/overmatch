@@ -369,3 +369,34 @@ Append `--convoy` after `--motion-study` in the movie command above to replay th
 Bulwark, Vanguard and Colossus flashes use the model bore and turret pivot. A bounded cache carries the offset from an observed launch into the visible projectile segment and fades it to zero by impact. Aim, timing, damage and visibility stay with the simulation. Heavy muzzle gases now move downrange and out from the brake, impact sparks start above the hull and a pooled light picks up the wet road.
 
 Compared a further two 280-tick convoy movies. The first pass had a white streak when opposing shells passed. Shortened and warmed their tails in the second pass. Both took one blue casualty versus none in the earlier three-abreast attack, reflecting the different engagement after lane formation. The before and after footage is in ipad-lan/traffic/Convoy.mp4.
+
+### 30 December · LAN rendering and hitch investigation
+
+The optional local LAN metrics now break down frames over 50 ms into game/network update, entity views, effects, remaining scene processing, draw and time before the next update. Times are milliseconds. GC pause time overlaps those intervals. Pipeline counters are deltas from the prior frame. The CSV samples the interval between network updates, which can differ slightly from the whole process interval in the log.
+
+The initial two guest traces spent 1021.58 and 1020.89 ms inside drawing during the long stalls. A separate native sample caught the Metal driver building a render pipeline on the main thread during a 600 ms hitch. Graphical LAN matches now draw representative vehicles, a skinned soldier, wreck material, trails, ordnance, combustion and smoke behind a loading screen before signalling readiness. Three draws are requested with a three-second escape for a minimised window. The headless path bypasses preparation. The match protocol and visibility data are unchanged.
+
+From the worktree, run each command separately with a fresh output directory. The Mac-only benchmark uses loopback, the ordinary lobby and a 40-second combat ramp. Set GODOT_BIN to the Godot .NET executable if godot-mono is outside PATH. The desktop host honours saved display settings. The mobile preview runs through the Mac Godot application.
+
+```sh
+dotnet build game/Overmatch.csproj
+godot-mono --headless --path game --import
+python3 tools/obc/lan_bench.py /tmp/obc-mobile
+python3 tools/obc/lan_bench.py /tmp/obc-desktop --host-only
+python3 tools/obc/lan_bench.py /tmp/obc-both --desktop
+python3 tools/obc/lan_test.py /tmp/obc-lan-controls --headless --tablet --visibility --targets
+python3 tools/obc/lan_test.py /tmp/obc-lan-hold --headless --tablet --stall
+```
+
+Apple M5, 60 FPS cap, Godot .NET 4.7.2, two local processes. All three final pairs reached tick 801 with zero host holds. Units are the highest sampled live total in five-second windows. The movement changes affect casualties and how many enemies are visible.
+
+| Rendered seat | Resolution | Units | Preparation ms | FPS | Worst ms | Frames >50 ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Mobile preview only | 1366 × 1024 | 178 | 371 | 59.99 | 32.38 | 0 |
+| Desktop only | 3420 × 2146 | 192 | 119 | 35.32 | 51.25 | 1 |
+| Desktop with preview | 3420 × 2146 | 179 | 255 | 30.87 | 204.41 | 2 |
+| Preview with desktop | 1366 × 1024 | 179 | 348 | 60.04 | 40.77 | 0 |
+
+The second-long draw stalls did not recur in these repeats. Hot caches also gave some clean runs before preparation. An intermediate guest still had a 384 ms hitch. In the dual render the desktop host spent 191 ms in drawing at tick 406 with zero recorded draw, mesh or specialization compilations and no managed GC pause. The exact source of these residual waits is open. This does not establish the cause of the physical iPad stalls.
+
+Headless gameplay checks passed for visibility, garrisons, construction, strikes and forced guest delay. The headless soak processes still report retained Godot resources at shutdown after completing the match. Both graphical processes exited cleanly in the dual test. The local report, movies, logs and CSVs are in ipad-lan/traffic/Review.html.

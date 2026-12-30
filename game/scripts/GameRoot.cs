@@ -117,9 +117,7 @@ public partial class GameRoot : Node3D
             if (link.Host && OS.GetCmdlineUserArgs().Contains("--lan-targets"))
                 Powers.BuyStartingPower(TestAuthority, new BuyPowerCommand(1, "directorate_artillery_barrage"));
 #endif
-            _metrics=LanMetrics.Open(LocalPlayer, Settings.Soak!=null);
-            Hud.Say("Waiting for the other commander");
-            if (!link.Host) link.Send(new("loaded"));
+            PrepareLanGraphics();
         }
 #if TOOLS
         if (GameSettings.Tablet && OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--touch-test=")) is { } test)
@@ -373,8 +371,11 @@ public partial class GameRoot : Node3D
         // Leave the already-synchronised view and world on the requested tick.
         if (App.Run?.WaitingForDraw == true) return;
 #endif
+        if (_loadingScreen!=null && !FinishLanGraphics()) return;
+        _metrics?.Begin(World.Tick);
         if (IsLan) NetworkFrame((float)delta);
         else AdvanceOffline(delta);
+        _metrics?.NetworkDone();
         var alpha = Mathf.Clamp((IsLan ? _interpolation : _accumulator * Speed) / World.Dt, 0f, 1f);
         SmokeStep();
         _trails.Begin((World.Tick+alpha)*World.Dt);
@@ -398,6 +399,7 @@ public partial class GameRoot : Node3D
             _contacts?.Add(view);
         }
         _contacts?.End();
+        _metrics?.EntitiesDone();
         foreach (var pv in _pileViews) pv.Refresh();
         _vfx.SyncProjectiles(World, alpha);
         _vfx.SyncWorldObjects(World);
@@ -409,6 +411,7 @@ public partial class GameRoot : Node3D
             _marker.Scale = Vector3.One * (0.6f + _markerTtl);
         }
         if (_attackAlertCooldown > 0) _attackAlertCooldown -= (float)delta;
+        _metrics?.End();
     }
 
     private void AdvanceOffline(double delta)

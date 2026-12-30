@@ -16,7 +16,7 @@ func host():
     await process_frame
     var choice = app.find_child("Interface", true, false)
     for i in range(choice.item_count):
-        if choice.get_item_text(i) == args[0]:
+        if choice.get_item_text(i).get_slice(" ", 0) == args[0]:
             choice.select(i)
             app.find_child("Create", true, false).pressed.emit()
             var deadline = Time.get_ticks_msec() + 15000
@@ -29,7 +29,7 @@ func host():
                         f.store_string(field.text)
                         f.close()
                         if DirAccess.rename_absolute(args[1] + ".part", args[1]) == OK:
-                            print("[LAN] Mac ready for iPad")
+                            print("[LAN] Mac ready for guest")
                             return
                     break
             break

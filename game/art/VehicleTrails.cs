@@ -24,6 +24,16 @@ internal sealed class VehicleTrails
         });
     }
 
+    internal void Preview(Vector3? at)
+    {
+        if (at is {} centre)
+        {
+            _batch.SetInstanceTransform(0,new Transform3D(Basis.Identity,centre));
+            _batch.SetInstanceCustomData(0,new Color(0,1,1,1));
+        }
+        _batch.VisibleInstanceCount=at.HasValue?1:0;
+    }
+
     internal void Begin(float seconds)
     {
         _time=seconds;

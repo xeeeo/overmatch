@@ -47,6 +47,45 @@ internal sealed class LanMetrics : IDisposable
         _start=_previous=Time.GetTicksUsec();
     }
 
+    // Local timing breakdown for the previous rendered frame, including time outside game code.
+    private ulong _begin, _network, _views, _end, _draw, _present;
+    private TimeSpan _gc;
+    private int _tick;
+    private ulong _pipelines, _specializations, _meshes;
+    internal void Begin(int tick)
+    {
+        if (_begin==0)
+        {
+            RenderingServer.FramePreDraw+=PreDraw;
+            RenderingServer.FramePostDraw+=PostDraw;
+        }
+        var now=Time.GetTicksUsec();
+        var pause=GC.GetTotalPauseDuration();
+        var pipelines=RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.PipelineCompilationsDraw);
+        var specializations=RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.PipelineCompilationsSpecialization);
+        var meshes=RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.PipelineCompilationsMesh);
+        if (_begin!=0 && now-_begin>=50_000)
+        {
+            // Headless and throttled frames may skip drawing altogether.
+            if (_draw==0) _draw=_present=_end;
+            static double Ms(ulong start,ulong end) => end>=start ? (end-start)*.001 : -1;
+            GD.Print(FormattableString.Invariant($"[Slow] tick={_tick} frame={Ms(_begin,now):F2} net={Ms(_begin,_network):F2} entities={Ms(_network,_views):F2} fx={Ms(_views,_end):F2} other={Ms(_end,_draw):F2} draw={Ms(_draw,_present):F2} until_next={Ms(_present==0?_end:_present,now):F2} gc={(pause-_gc).TotalMilliseconds:F2} new_draw_pipelines={pipelines-_pipelines} specializations={specializations-_specializations} mesh={meshes-_meshes}"));
+        }
+        _specializations=specializations;
+        _meshes=meshes;
+        _pipelines=pipelines;
+        _gc=pause;
+        _tick=tick;
+        _begin=now;
+        _draw=_present=0;
+    }
+
+    private void PreDraw() => _draw=Time.GetTicksUsec();
+    private void PostDraw() => _present=Time.GetTicksUsec();
+    internal void NetworkDone() => _network=Time.GetTicksUsec();
+    internal void EntitiesDone() => _views=Time.GetTicksUsec();
+    internal void End() => _end=Time.GetTicksUsec();
+
     internal void Sample(World world, int seat, bool final, GameRoot game)
     {
         var now=Time.GetTicksUsec();
@@ -83,5 +122,10 @@ internal sealed class LanMetrics : IDisposable
         _intervals.Clear();
     }
 
-    public void Dispose() => _file.Dispose();
+    public void Dispose()
+    {
+        RenderingServer.FramePreDraw-=PreDraw;
+        RenderingServer.FramePostDraw-=PostDraw;
+        _file.Dispose();
+    }
 }
