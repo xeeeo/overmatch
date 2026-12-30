@@ -69,8 +69,8 @@ internal sealed class Review(string check,string output)
                 if (!target.HasValue || Math.Abs(target.Value.X-goal)>2) throw new InvalidOperationException("Context order did not apply");
                 lastClick=0;
             }
-            if (stage==2 && time>1) { Click(55,47); stage++; }
-            if (stage==3 && time>4) { Click(69,46); stage++; }
+            if (stage==2 && time>1) { Click(56,51); stage++; }
+            if (stage==3 && time>4) { Click(66,47); stage++; }
             if (stage==4 && time>9)
             {
                 game.Camera.RotateY(.26f);
@@ -84,7 +84,12 @@ internal sealed class Review(string check,string output)
                 app.GetTree().Quit();
             }
         }
-        catch (Exception ex) { GD.PushError(ex.ToString()); app.GetTree().Quit(1); }
+        catch (Exception ex)
+        {
+            File.WriteAllText(Path.Combine(output,"control.log"),log.AppendLine(ex.Message).ToString());
+            GD.PushError(ex.ToString());
+            app.GetTree().Quit(1);
+        }
     }
 
     void Click(int x,int y)
@@ -92,8 +97,12 @@ internal sealed class Review(string check,string output)
         lastClick=game.World.Tick;
         goal=x;
         var screen=game.Camera.Camera.UnprojectPosition(MapView.ToWorld(new Vec2(x,y)));
+        if (game.Hud.IsMouseOverBar(screen)) throw new InvalidOperationException($"Order hidden by HUD at {screen}");
         game.GetViewport().PushInput(new InputEventMouseButton {
             Position=screen,GlobalPosition=screen,ButtonIndex=MouseButton.Right,Pressed=true
+        },true);
+        game.GetViewport().PushInput(new InputEventMouseButton {
+            Position=screen,GlobalPosition=screen,ButtonIndex=MouseButton.Right,Pressed=false
         },true);
         log.AppendLine($"right click {x},{y} at {screen}, tick {game.World.Tick}");
     }
