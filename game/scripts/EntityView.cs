@@ -103,7 +103,33 @@ public partial class EntityView : Node3D
         if (scene is null) return PlaceholderModels.Build(modelId, team);
         var node = scene.Instantiate<Node3D>();
         ApplyTeamColour(node, team);
+        if (modelId.StartsWith("crossing/")) Weather(node);
         return node;
+    }
+
+    // Share finishes between instances. Team paint, glass, lamps and tracks use the authored material.
+    private static readonly Dictionary<string,ShaderMaterial> Finishes = new();
+    private static ShaderMaterial Finish(string name, Color tint, int kind)
+    {
+        if (Finishes.TryGetValue(name,out var existing)) return existing;
+        var mat=new ShaderMaterial { Shader=GD.Load<Shader>("res://assets/shaders/patina.gdshader") };
+        mat.SetShaderParameter("base",tint);
+        mat.SetShaderParameter("finish",kind);
+        return Finishes[name]=mat;
+    }
+
+    private static void Weather(Node node)
+    {
+        if (node is MeshInstance3D mi && mi.Mesh is {} mesh)
+            for (int i=0;i<mesh.GetSurfaceCount();i++)
+            {
+                if (mi.GetActiveMaterial(i) is not BaseMaterial3D mat) continue;
+                int kind=mat.ResourceName switch {
+                    "BulwarkArmour" or "BulwarkEdge" or "Steel" or "Zinc"=>0,
+                    "Limestone" or "OldBrick"=>1, "Slate"=>2, "Soot"=>3, _=>-1 };
+                if (kind>=0) mi.SetSurfaceOverrideMaterial(i,Finish(mat.ResourceName,mat.AlbedoColor,kind));
+            }
+        foreach(var child in node.GetChildren()) Weather(child);
     }
 
     private static void ApplyTeamColour(Node node, Color team)
@@ -125,8 +151,9 @@ public partial class EntityView : Node3D
     }
 
     /// <summary>Replaces every material with a dark, burnt one. Used for wrecks.</summary>
-    public static void ApplyWreckLook(Node node)
+    public static void ApplyWreckLook(Node node, bool crossing=false)
     {
+        if (crossing) { ApplyOverride(node,Finish("Wreck",Colors.Black,3)); return; }
         var burnt = new StandardMaterial3D { AlbedoColor = new Color(0.12f, 0.11f, 0.10f), Roughness = 1f };
         ApplyOverride(node, burnt);
     }
@@ -181,6 +208,7 @@ public partial class EntityView : Node3D
         _model.Scale = Vector3.One;
         // Re-apply team colour lost by the override reset.
         if (_teamColour is { } tc) ApplyTeamColour(_model, tc);
+        if (_model.SceneFilePath.StartsWith("res://assets/models/crossing/")) Weather(_model);
     }
 
     private Color? _teamColour;
@@ -239,6 +267,7 @@ public partial class EntityView : Node3D
             {
                 ApplyOverride(_model, null);
                 if (_teamColour is { } tc) ApplyTeamColour(_model, tc);
+                        if (_model.SceneFilePath.StartsWith("res://assets/models/crossing/")) Weather(_model);
             }
         }
         if (disabled != _lookDisabled)

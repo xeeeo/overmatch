@@ -22,3 +22,5 @@ Overmatch is inspired by Command & Conquer: Generals – Zero Hour (EA Pacific /
 ### Operation Broken Crossing
 
 Original art by Overmatch contributors, CC BY 4.0. The river town, depot states and Bulwark variant come from `tools/blender/build_crossing.py`, `build_bulwark.py` and `omlib.py`. Scenery, terrain and plume shaders are in `game/art` and `game/assets/shaders`. The two crossing weapon effects are original synthesis from `tools/audio/build_sfx.py` and `dsp.py`. Layout and review timings adapt the supplied Broken Crossing design brief. No reference image pixels, recordings or third-party asset downloads are included. Generator and driver code use the repository GPLv3 licence.
+
+The second pass adds original procedural branches and leaf meshes in `game/art/Crossing.cs`, and original combustion, fog, lantern and weathering shaders in `game/assets/shaders`. The volume samples a seeded noise texture created in memory by `game/scripts/Combustion.cs`. The same project licences apply.

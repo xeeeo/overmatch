@@ -10,12 +10,22 @@ public partial class SupplyPileView : Node3D
     private readonly List<MeshInstance3D> _crates = new();
     private float _shown = -1f;
 
-    public static SupplyPileView Create(SupplyPile pile)
+    public static SupplyPileView Create(SupplyPile pile, bool crossing=false)
     {
         var v = new SupplyPileView { _pile = pile, Position = MapView.ToWorld(pile.Pos) };
         var rng = new Random(pile.Id);
         var mat = new StandardMaterial3D { AlbedoColor = new Color(0.85f, 0.65f, 0.18f), Roughness = 0.85f };
         var dark = new StandardMaterial3D { AlbedoColor = new Color(0.55f, 0.42f, 0.12f), Roughness = 0.9f };
+        Material Crate(StandardMaterial3D paint)
+        {
+            if (!crossing) return paint;
+            var weathered=new ShaderMaterial { Shader=GD.Load<Shader>("res://assets/shaders/patina.gdshader") };
+            weathered.SetShaderParameter("base",paint.AlbedoColor);
+            weathered.SetShaderParameter("finish",4);
+            return weathered;
+        }
+        var lightWood=Crate(mat);
+        var darkWood=Crate(dark);
         var box = new BoxMesh { Size = new Vector3(0.9f, 0.9f, 0.9f) };
         // 12 crates in three layers; hide from the top as the pile drains.
         for (var i = 0; i < 12; i++)
@@ -32,7 +42,7 @@ public partial class SupplyPileView : Node3D
             {
                 Mesh = box, Position = pos,
                 RotationDegrees = new Vector3(0, (float)rng.NextDouble() * 20f - 10f, 0),
-                MaterialOverride = i % 3 == 0 ? dark : mat,
+                MaterialOverride = i % 3 == 0 ? darkWood : lightWood,
             };
             v.AddChild(c);
             v._crates.Add(c);

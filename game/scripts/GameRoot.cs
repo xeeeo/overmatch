@@ -84,7 +84,7 @@ public partial class GameRoot : Node3D
         AddChild(_pilesRoot);
         foreach (var pile in World.Piles)
         {
-            var v = SupplyPileView.Create(pile);
+            var v = SupplyPileView.Create(pile,CrossingMap);
             _pilesRoot.AddChild(v);
             _pileViews.Add(v);
         }

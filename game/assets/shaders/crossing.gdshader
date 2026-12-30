@@ -40,18 +40,27 @@ void fragment() {
     vec4 m = texture(terrain_mask,UV);
     float broad = fbm(p*.24);
     float n = fbm(p*1.3);
-    float grit = noise(p*17.);
+    float micro = noise(p*41.);
+    float grit = .66*noise(p*17.)+.34*micro;
     float wet = smoothstep(.29,.65,.48*n+.52*broad);
     float road = smoothstep(.35,.59,m.r+n*.18-.09);
     float water = smoothstep(.22,.63,m.b + n*.28-.14);
     vec3 grass = mix(vec3(.024,.046,.017),vec3(.21,.213,.071),broad);
     grass = mix(grass,vec3(.16,.117,.066),max(m.g,smoothstep(.62,.82,n)));
-    grass *= .38+.7*n+.54*grit;
+    grass *= .26+.76*n+.51*grit;
+    grass *= vec3(.74,.83,.89);
+    float meadow_detail=fbm(p*3.4+vec2(9.,-6.));
+    float meadow_wet=smoothstep(.675,.743,broad*.6+.4*n+.035*meadow_detail);
+    grass=mix(grass,vec3(.034,.047,.052),meadow_wet*.81);
+    grass+=vec3(.068,.057,.029)*smoothstep(.58,.83,meadow_detail)*grit;
     grass = mix(grass,vec3(.14,.126,.104)*(grit+.45),smoothstep(.04,.38,max(m.r,m.b)));
     float lane = abs(p.y-48.);
     float wheel = 1.-smoothstep(.08,.29,abs(abs(lane-1.8)-.72+n*.045));
     float channel = smoothstep(3.55,3.62,lane)*(1.-smoothstep(3.79,3.85,lane));
     vec3 asphalt = vec3(.066,.071,.078)*(.43+grit*.36+n*.27+.15*wet-.19*wheel-channel*.3);
+    float tire=step(.4,fract(p.x*9.+abs(lane-1.8)*3.));
+    asphalt*=1.-wheel*(.06+.16*tire);
+    asphalt*=.96+.24*(micro-.5);
     float paint = max(1.-smoothstep(.038,.076,lane),1.-smoothstep(.035,.08,abs(lane-3.27)));
     paint *= max(step(1.,lane),step(.45,fract(p.x/3.3)))*step(38.,p.x)*step(p.x,90.);
     asphalt += vec3(.47,.43,.34)*paint*smoothstep(.23,.54,grit+n*.28);
@@ -60,14 +69,26 @@ void fragment() {
     vec3 river = mix(vec3(.009,.043,.059),vec3(.042,.116,.133),wave);
     river += vec3(.18,.23,.25)*pow(current,9.)*(.28+wave);
     river += vec3(.07,.083,.065)*(1.-smoothstep(.5,.98,m.b));
+    // Soft bank reflections and small current streaks across the shadow of the deck.
+    float shore=smoothstep(1.75,4.,abs(p.x-64.)+.64*current);
+    float fleck=noise(p*vec2(12.,34.)+vec2(current*1.4,wave-TIME*1.83));
+    river*=.84-.52*shore;
+    river+=vec3(.26,.36,.42)*pow(fleck,8.)*(.35+current);
+    river*=.54+.46*smoothstep(4.,5.5,lane+current*.23);
     float seam = smoothstep(.0,.055,abs(fract(p.x*.25)-.5))*0.21+0.79;
     asphalt *= mix(1.,seam,smoothstep(3.4,3.65,lane));
     float track = abs(lane-4.52+n*.27);
     grass = mix(grass, vec3(.115,.088,.054)*(.45+grit), (1.-smoothstep(.02,.83,track))*.76);
     grass *= .83 + .31*smoothstep(.42,.54,grit);
+    // A worn loading apron outside the yard. It uses the normal grass travel cost.
+    vec2 depot=abs(p-vec2(82.,58.));
+    float apron=1.-smoothstep(-.3,.52,max(depot.x-5.,depot.y-4.5)+.64*(n-.5));
+    vec2 joints=abs(fract(p*.52)-.5);
+    float slabs=1.-.32*smoothstep(.476,.5,max(joints.x,joints.y));
+    grass=mix(grass,slabs*vec3(.12,.124,.13)*(.51+.37*grit+.26*n),apron);
     ALBEDO=mix(mix(grass,asphalt,road),river,water);
-    ROUGHNESS=mix(mix(.86,.58,wet),.59-wet*.24,road)*(1.-water)+water*.2;
-    SPECULAR=.45;
+    ROUGHNESS=mix(mix(.79,.34,meadow_wet),.54-wet*.23,road)*(1.-water)+water*.23;
+    SPECULAR=mix(.31,.5,water);
     NORMAL_MAP=normalize(vec3(vec2(grit-.5,n-.5)*.09+water*vec2(wave-.5,current-.5)*.38,1.))*.5+.5;
     float localY = min(lane,min(abs(p.y-17.),abs(p.y-79.))+1.);
     float dx = abs(mod(p.x,8.)-4.);
@@ -75,6 +96,16 @@ void fragment() {
     vec2 lamp = vec2(dx,localY-3.46);
     float pool = exp(-dot(lamp,lamp)*.4);
     float glint = exp(-dx*dx*3.-abs(lamp.y)*.69)*(.15+wet+water*current);
-    EMISSION = mask*vec3(1.,.45,.116)*(.12*pool+.63*glint*(.08+grit*grit));
-    EMISSION += vec3(.014,.021,.036)*wet*road;
+    // Mirror the nearest lamp into the view direction. Break the reflection with ripples.
+    vec3 eye=(INV_VIEW_MATRIX*vec4(VIEW,0.)).xyz;
+    vec2 axis=normalize(vec2(eye.x,-eye.z));
+    vec2 from_lamp=vec2(mod(p.x,8.)-4.,sign(p.y-48.)*lamp.y);
+    float along=dot(from_lamp,axis);
+    float across=abs(dot(from_lamp,vec2(-axis.y,axis.x))+.29*(grit-.5)+water*(wave-.5));
+    float streak=exp(-across*across*10.-abs(along-1.8)*.78)*smoothstep(-.25,.84,along);
+    float adjacent=abs(p.y-48.);
+    float ribbon=exp(-dx*dx*1.4-max(0.,adjacent-4.)*.42);
+    EMISSION=mask*vec3(1.,.46,.143)*(.12*pool+.4*glint*(.08+grit*grit)+streak*road*(.32+grit)*(.46+wet));
+    EMISSION+=vec3(2.9,1.32,.38)*water*ribbon*pow(fleck,4.5)*step(adjacent,15.);
+    EMISSION += vec3(.025,.034,.052)*wet*road+vec3(.035,.052,.077)*meadow_wet*(1.-road)*(1.-water);
 }

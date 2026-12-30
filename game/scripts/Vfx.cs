@@ -120,7 +120,7 @@ public partial class Vfx : Node3D
     private void Wreck(DiedEvent d, string model, Color team)
     {
         var node = EntityView.LoadModel(_crossing?EntityView.CrossingModel(model):model, team);
-        EntityView.ApplyWreckLook(node);
+        EntityView.ApplyWreckLook(node,_crossing);
         var wreck = new Node3D
         {
             Position = MapView.ToWorld(d.Pos, -0.08f),
@@ -223,9 +223,9 @@ public partial class Vfx : Node3D
             InitialVelocityMin = speed * 0.4f,
             InitialVelocityMax = speed,
             Gravity = new Vector3(0, -6f, 0),
-            ScaleAmountMin = 0.12f,
-            ScaleAmountMax = 0.3f,
-            Mesh = _sphere,
+            ScaleAmountMin = _crossing?.025f:.12f,
+            ScaleAmountMax = _crossing?.091f:.3f,
+            Mesh = _crossing?_tracer:_sphere,
             Emitting = true,
         };
         p.MaterialOverride = new StandardMaterial3D { AlbedoColor = colour, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };

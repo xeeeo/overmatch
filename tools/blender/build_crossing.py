@@ -16,8 +16,8 @@ stage.mkdir(parents=True, exist_ok=True)
 def kit(name, damage=0):
     om.reset_scene()
     rng = random.Random(2030)
-    stone = om.material("Limestone",(.46,.395,.29))
-    roof = om.material("Slate",(.07,.094,.115),.38,.2)
+    stone = om.material("Limestone",(.235,.195,.14))
+    roof = om.material("Slate",(.046,.056,.075),.41,.21)
     beam = om.material("Frame",(.105,.079,.062))
     steel = om.material("Zinc",(.24,.28,.315),.36,.55)
     brick = om.material("OldBrick",(.29,.126,.072))
@@ -25,7 +25,7 @@ def kit(name, damage=0):
     lamp = om.material("Lamp",(.9,.46,.11))
     bsdf = lamp.node_tree.nodes.get("Principled BSDF")
     bsdf.inputs["Emission Color"].default_value = (1,.43,.083,1)
-    bsdf.inputs["Emission Strength"].default_value = 2.5
+    bsdf.inputs["Emission Strength"].default_value = 1.36
 
     def box(mat,x,y,z,w,d,h,angle=0):
         om.box(mat.name,(w,d,h),(x,y,z),mat,bevel=0,rot=(angle,0,0))
@@ -57,6 +57,20 @@ def kit(name, damage=0):
             for z in [.32,1.13,2]:
                 om.cylinder("Band",.256,.09,(1.69,1.53,z),steel,bevel=0)
             om.cylinder("Stack",.229,2.61,(1.69,1.53,1.32),brick,bevel=0)
+        # Bunded tank, service pipes, lattice stack and yard loading equipment.
+        if damage<2:
+            for x in (-1.34,.92):
+                if damage and x<0: continue
+                for y in [-1.67,1.67]:
+                    box(roof,x,y,.235,.31,.35,.47)
+                    for z in (.11,.345):
+                        box(steel,x,y,z,.324,.364,.036)
+            for z in (.45,.7,.95,1.2,1.45,1.7,1.95,2.2):
+                box(steel,1.69,1.24,z,.28,.036,.027)
+            for x in (1.56,1.82): box(steel,x,1.24,1.29,.027,.036,2.29)
+            for i in range(3):
+                box(roof,.53+i*.19,-.87,1.88,.15,.65,.16,-15)
+                box(lamp,.53+i*.19,-1.18,1.813,.125,.039,.068)
         if damage:
             for i in range(38):
                 box(rng.choice([brick,dark,steel]),rng.uniform(-1.65,-.45 if damage==1 else 1.65),
@@ -79,14 +93,34 @@ def kit(name, damage=0):
                     box(beam,x,side*.98,z,.42,.09,.53)
                     box(lamp if (i+j)%3 else roof,x,side*1.031,z,.29,.015,.39)
                     box(beam,x,side*1.045,z,.025,.018,.4)
+                    box(beam,x,side*1.046,z+.055,.32,.019,.021)
                     box(stone,x,side*1.04,z-.24,.5,.14,.061)
             for k in range(8):
                 box(stone,side*(w/2-.07),0,h+.04+k*.074,.14,1.9-k*.232,.08)
+            box(beam,0,side*1.08,h-.045,w+.29,.065,.1)
+            for x in (-w*.45,w*.45):
+                box(steel,x,side*1.018,h*.5,.045,.062,h)
+            # Staggered stone corner courses and inset sash frames.
+            for i in range(floors*4):
+                for x in (-1,1):
+                    box(brick,x*(w*.5-.045),.924*side,.091+i*.191,.145 if i%2 else .21,.128,.17)
             for j in range(floors):
                 box(beam,side*w/2,0,j*.77+.48,.05,.42,.55)
                 box(lamp,side*(w/2+.031),0,j*.77+.48,.02,.29,.4)
+                box(beam,side*(w/2+.054),0,j*.77+.48,.02,.029,.41)
+                box(beam,side*(w/2+.055),0,j*.77+.495,.024,.31,.028)
+                box(stone,side*(w/2+.045),0,j*.77+.217,.14,.53,.069)
+            for x in (-.53,.53):
+                box(beam,x,.713*side,h+.34,.376,.29,.423)
+                box(lamp,x,.87*side,h+.34,.212,.025,.26)
+                box(beam,x,.892*side,h+.34,.027,.021,.27)
+                box(roof,x,.71*side,h+.576,.47,.56,.065,-side*10)
+            for x in (-.64,.64):
+                box(beam,x,1.084*side,.12,.75,.21,.24)
         box(brick,w*.31,.26,h+.47,.29,.34,1.15)
         box(roof,w*.31,.26,h+1.02,.36,.41,.12)
+        for x in (w*.31-.085,w*.31+.085):
+            om.cylinder("Pot",.064,.153,(x,.267,h+1.14),brick,verts=8,bevel=0)
         box(beam,0,-1.04,.38,.44,.1,.76)
         box(roof,0,-1.18,.88,.69,.43,.065,14)
     tank.join_at_origin("Shell",om.parts_since(set()),(0,0,0))
@@ -98,6 +132,7 @@ assert all(bpy.data.objects.get(n) for n in ['Turret','Recoil','Tracks'])
 for i,name in enumerate(['depot','depot_hit','depot_ruin']): kit(name,i)
 for name in ['house','block']: kit(name)
 models = {p.name:inspect(p) for p in stage.glob('*.glb')}
+assert models["bulwark.glb"]["triangles"] <= 5000
 assert "TeamColour" in models['bulwark.glb']['materials']
 assert 'Turret' in models['bulwark.glb']['articulation']
 assert models['bulwark.glb']['bounds_max'][0]>1.5
