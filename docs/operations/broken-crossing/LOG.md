@@ -1,0 +1,17 @@
+# Operation Broken Crossing development ledger
+
+Work only on codex/operation-broken-crossing. Base 82fa6b791d02001cfd2233958292e47f22c10bb4 verified against origin/main and ls-remote on 30 December 2026. See git log for each milestone HEAD and the sibling Broken-Crossing-Review directory for run logs. No remote publication.
+
+## M0 • baseline
+
+Apple M5, 24 GB unified memory, macOS 26.6 arm64. Git 2.54, Python 3.14.3, .NET SDK 10.0.401 with runtime 10.0.12 (net8 game builds and runs without separate runtime), Godot 4.7.2 stable mono ed1daf0bf, matching templates, Blender 5.2.2 LTS and FFmpeg already installed. Set GODOT_BIN to godot-mono and BLENDER_BIN to blender. Run from this worktree.
+
+    dotnet restore game/Overmatch.csproj
+    dotnet test sim.tests -c Release
+    dotnet build game/Overmatch.csproj
+    godot-mono --headless --path game --import
+    dotnet run --project tools/harness -c Release -- --maps twin_rivers --seeds 1 --minutes 10
+    godot-mono --path game --resolution 1920x1080 -- --map=twin_rivers --faction=coalition --enemy=directorate --ai=medium --speed=8 --smoke="$OUT/baseline.png"
+
+Sandbox restrictions initially blocked Blender, NuGet audit/restore and editor settings writes. Repeated on desktop. Cached NU1900 warnings. 117/117 tests, build and second import passed. Nine harness matches reached the ten-minute limit or near it (four paired timeouts reported per faction). Godot creates three previously untracked script UIDs on first import. Leave these out of feature commits. Smoke uses in-memory overrides and no settings saves.
+Metal Forward+ smoke reached 6 minutes, picking and UI checks passed. Baseline shows a bare outer edge and flat, bright materials. Next build the fixed-tick capture loop.
