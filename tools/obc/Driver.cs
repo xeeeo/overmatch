@@ -1,0 +1,154 @@
+using Godot;
+using Overmatch.Sim;
+using System.Text;
+using System.Diagnostics;
+
+namespace Overmatch.Game;
+
+// Linked only into desktop editor builds. No listener, remote control or executable manifests.
+internal sealed class Driver(Manifest config, string output)
+{
+    public int Seed => config.Seed!.Value;
+    public bool Low => config.Quality == "low";
+    readonly StringBuilder frames = new("frame,tick,frame_ms,active_units,visible_units,draw_calls,objects,memory,ai_alive,primitives\n");
+    readonly StringBuilder commands = new(), events = new(), checks = new();
+    readonly List<object> photos = new();
+    readonly Stopwatch elapsed = new();
+    long previous;
+    int index, frame;
+    bool closed;
+    Shot? pending;
+    GameRoot root = null!;
+    World World => root.World;
+
+    public static Driver Open(string[] args, int speed)
+    {
+        string Arg(string key) => args.Single(a=>a.StartsWith(key,StringComparison.Ordinal))[key.Length..];
+        var dir = Arg("--obc-out=");
+        if (!Path.IsPathFullyQualified(dir) || Directory.Exists(dir) || File.Exists(dir))
+            throw new IOException("Require fresh absolute output directory");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            if (args.Any(a=>!a.StartsWith("--obc-run=") && !a.StartsWith("--obc-out=") && !a.StartsWith("--speed=")))
+                throw new InvalidDataException("Conflicting options");
+            var m = Manifest.Read(Arg("--obc-run="));
+            if (speed is not (1 or 2 or 4 or 8) || m.Benchmark && speed != 1) throw new InvalidDataException("Invalid speed");
+            if (!m.Benchmark) Directory.CreateDirectory(Path.Combine(dir,"shots"));
+            return new Driver(m,dir);
+        }
+        catch (Exception e)
+        {
+            File.WriteAllText(Path.Combine(dir,"run.json"),Ledger.Json(new {status="fail",error=e.Message}));
+            throw;
+        }
+    }
+
+    public MatchSettings Setup()
+    {
+        var s = MatchSettings.Default(config.Scenario == "twilight_frost" ? 7 : 1);
+        s.MapId = config.Scenario;
+        for (int i=1;i<s.Players.Count;i++) s.Players[i].Faction = new[]{"coalition","directorate","network"}[i%3];
+        GameSettings.VSync = !config.Benchmark;
+        GameSettings.Msaa = Low ? 0 : 1;
+        GameSettings.Music = 0;
+        Engine.MaxFps = 0;
+        return s;
+    }
+
+    public void Start(GameRoot game)
+    {
+        root = game;
+        root.Camera.SetProcess(false);
+        root.Camera.SetProcessUnhandledInput(false);
+        Pose(config.Shots[0]);
+        elapsed.Start();
+        RenderingServer.FramePostDraw += Drawn;
+    }
+
+    void Pose(Shot shot)
+    {
+        root.Camera.Pose(MapView.ToWorld(new Vec2(shot.Focus[0], shot.Focus[1])), !config.Benchmark && shot.Camera == "inspection");
+        root.Hud.Visible = root.Overlay.Visible = config.Benchmark || shot.Hud == true;
+    }
+
+    public void Before() { }
+
+    public bool After()
+    {
+        if (closed) return true;
+        var tick = World.Tick;
+        foreach (var ev in World.Events)
+            events.AppendLine(Ledger.Json(new {tick,type=ev.GetType().Name,data=(object)ev}));
+        if (index < config.Shots.Length && tick == config.Shots[index].Tick)
+        {
+            var shot = config.Shots[index++];
+            checks.AppendLine(Ledger.Json(new {tick,digest=Ledger.Digest(World)}));
+            if (!config.Benchmark) pending = shot;
+        }
+        if (index > 0 && index < config.Shots.Length && tick == (config.Shots[index-1].Tick + config.Shots[index].Tick)/2)
+            Pose(config.Shots[index]);
+        return pending != null || tick >= config.DurationSimSeconds*World.TicksPerSecond;
+    }
+
+    void Drawn()
+    {
+        try
+        {
+            var now = Stopwatch.GetTimestamp();
+            var tick = World.Tick;
+            if (previous != 0 && (config.Scenario == "twilight_frost" || World.Time >= 15 && World.Time <= (config.Load == "army" ? 76 : 85)))
+            {
+                int live=0, visible=0;
+                foreach (var e in World.Entities)
+                {
+                    if (!e.Alive || e.IsBuilding) continue;
+                    live++;
+                    if (root.Views.TryGetValue(e.Id,out var v) && v.Visible && root.Camera.Camera.IsPositionInFrustum(v.GlobalPosition)) visible++;
+                }
+                var ms = Stopwatch.GetElapsedTime(previous,now).TotalMilliseconds;
+                var draws = Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame);
+                var objects = Performance.GetMonitor(Performance.Monitor.RenderTotalObjectsInFrame);
+                var triangles = Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame);
+                var memory = Performance.GetMonitor(Performance.Monitor.MemoryStatic);
+                var ai = World.Players.Count(p=>p.IsAi && !p.Eliminated);
+                frames.AppendLine(FormattableString.Invariant($"{frame},{tick},{ms:F5},{live},{visible},{draws},{objects},{memory},{ai},{triangles}"));
+            }
+            previous = now;
+            frame++;
+            if (pending is {} shot)
+            {
+                using var image = root.GetViewport().GetTexture().GetImage();
+                if (image.SavePng(Path.Combine(output,"shots",shot.Id+".png")) != Error.Ok) throw new IOException("PNG write failed");
+                photos.Add(new {shot.Id, planned=shot.Tick, actual=tick, transform=root.Camera.Camera.GlobalTransform.ToString(),
+                    zoom=root.Camera.Camera.Position.Length(),width=image.GetWidth(),height=image.GetHeight()});
+                pending = null;
+            }
+            if (tick >= config.DurationSimSeconds*World.TicksPerSecond) Finish("pass");
+        }
+        catch (Exception e) { Fail(e); }
+    }
+
+    public void Fail(Exception e) { GD.PushError(e.ToString()); Finish("fail",e.Message); }
+
+    public void Finish(string status, string? error=null)
+    {
+        if (closed) return;
+        closed = true;
+        RenderingServer.FramePostDraw -= Drawn;
+        void Save(string file,string data) => File.WriteAllText(Path.Combine(output,file),data);
+        try
+        {
+            Save("frames.csv",frames.ToString());
+            Save("commands.jsonl",commands.ToString());
+            Save("events.jsonl",events.ToString());
+            Save("checkpoints.jsonl",checks.ToString());
+            Save("run.json",Ledger.Json(new {status,error,config,photos,revision=OS.GetEnvironment("OBC_REVISION"),
+                World.Tick,root.Speed,seconds=elapsed.Elapsed.TotalSeconds,ais=World.Ais.Count,os=OS.GetName(),cpu=OS.GetProcessorName(),
+                gpu=RenderingServer.GetVideoAdapterName(),engine=Engine.GetVersionInfo()["string"].AsString(),
+                viewport=root.GetWindow().Size.ToString(),vsync=DisplayServer.WindowGetVsyncMode().ToString(),GameSettings.Msaa,GameSettings.RenderScale}));
+        }
+        catch (Exception e) { GD.PushError(e.ToString()); status="fail"; }
+        if (status!="manual") root.GetTree().Quit(status=="pass"?0:1);
+    }
+}

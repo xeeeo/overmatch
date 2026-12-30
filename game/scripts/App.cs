@@ -17,8 +17,29 @@ public partial class App : Node
     private int _ais = 1;
     private int _frames;
 
+#if TOOLS
+    internal Driver? Run;
+#endif
     public override void _Ready()
     {
+#if TOOLS
+        var args = OS.GetCmdlineUserArgs();
+        if (args.Any(a=>a.StartsWith("--obc-")))
+        {
+            try
+            {
+                var speed = args.SingleOrDefault(a=>a.StartsWith("--speed="));
+                if (speed != null) _speed = int.Parse(speed[8..]);
+                Run = Driver.Open(args,_speed);
+                var settings = Run.Setup();
+                Hotkeys.Install();
+                GameSettings.ApplyAll(GetWindow(), window:false);
+                StartMatch(settings);
+            }
+            catch (Exception e) { GD.PushError(e.ToString()); GetTree().Quit(1); }
+            return;
+        }
+#endif
         foreach (var arg in OS.GetCmdlineUserArgs())
         {
             if (arg.StartsWith("--smoke=")) _smokePath = arg["--smoke=".Length..];

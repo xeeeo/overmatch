@@ -15,3 +15,7 @@ Apple M5, 24 GB unified memory, macOS 26.6 arm64. Git 2.54, Python 3.14.3, .NET 
 
 Sandbox restrictions initially blocked Blender, NuGet audit/restore and editor settings writes. Repeated on desktop. Cached NU1900 warnings. 117/117 tests, build and second import passed. Nine harness matches reached the ten-minute limit or near it (four paired timeouts reported per faction). Godot creates three previously untracked script UIDs on first import. Leave these out of feature commits. Smoke uses in-memory overrides and no settings saves.
 Metal Forward+ smoke reached 6 minutes, picking and UI checks passed. Baseline shows a bare outer edge and flat, bright materials. Next build the fixed-tick capture loop.
+
+## M1 • desktop capture
+
+After 887135f, added a Debug-only linked driver. python3 tools/obc/run.py "$OUT/twin" --speed 8 uses the staged Twin Rivers manifest. Two 2030 runs (twin1, twin2), six 1080p post-draw shots and six digests each. Invalid ../bad ID rejected before play. Frame intervals measure consecutive FramePostDraw callbacks, including CPU work and presentation waits, with no measurement of GPU duration. Only benchmark mode excludes readbacks. Checkpoints hash ordered public entity, projectile, player, visibility and world data. System.Random private state, pending strikes, AI internals and navigation caches aren't exposed. Compare within the same architecture and build. Next install and verify all three routes.

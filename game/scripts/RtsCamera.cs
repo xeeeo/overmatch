@@ -111,6 +111,18 @@ public partial class RtsCamera : Node3D
         }
     }
 
+#if TOOLS
+    internal void Pose(Vector3 point, bool close)
+    {
+        _shake = 0;
+        Position = point;
+        RotationDegrees = new Vector3(0,-34,0);
+        Pitch = close ? -32 : -45;
+        _distance = _targetDistance = close ? 15 : 32;
+        ApplyCameraTransform();
+    }
+#endif
+
     private void Zoom(float delta) => _targetDistance = Mathf.Clamp(_targetDistance + delta, MinDistance, MaxDistance);
 
     private void ApplyCameraTransform()

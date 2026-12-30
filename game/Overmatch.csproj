@@ -10,4 +10,7 @@
   <ItemGroup>
     <ProjectReference Include="../sim/Overmatch.Sim.csproj" />
   </ItemGroup>
+  <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+    <Compile Include="../tools/obc/*.cs" />
+  </ItemGroup>
 </Project>

@@ -46,7 +46,11 @@ public partial class GameRoot : Node3D
         _smokePath = SmokePath;
         var rules = DataLoader.LoadRules();
         var map = rules.Map(Settings.MapId);
-        World = new World(rules, map, Settings.Players.Select(p => p.Faction));
+        int seed = 0;
+#if TOOLS
+        seed = App.Run?.Seed ?? 0;
+#endif
+        World = new World(rules, map, Settings.Players.Select(p => p.Faction), seed);
         for (var i = 0; i < Settings.Players.Count; i++)
         {
             var slot = Settings.Players[i];
@@ -91,6 +95,9 @@ public partial class GameRoot : Node3D
         BuildMarker();
         SetUpStartPositions(map);
         BuildUi();
+#if TOOLS
+        App.Run?.Start(this);
+#endif
     }
 
     /// <summary>Generals-style start: every player gets a Command Post and one Dozer at their spawn.</summary>
@@ -337,10 +344,16 @@ public partial class GameRoot : Node3D
         var maxSteps = 5 * Speed;
         while (!Paused && _accumulator >= World.Dt / Speed && steps < maxSteps)
         {
+#if TOOLS
+            App.Run?.Before();
+#endif
             World.Step();
             _accumulator -= World.Dt / Speed;
             steps++;
             HandleEvents();
+#if TOOLS
+            if (App.Run?.After() == true) break;
+#endif
         }
         var alpha = Mathf.Clamp(_accumulator * Speed / World.Dt, 0f, 1f);
         SmokeStep();
