@@ -129,3 +129,16 @@ v5 • Fitted each wire to the exact endpoints of the sag curve, moved the poles
 The new lifecycle test initially tried to use a Technical both for wreck clearance and for later collection. Its salvage radius is larger than the wreck clearance radius, so the crate was already collected. Corrected the fixture by sending a non-salvaging Dozer through first. The separate Technical now demonstrates collection afterwards. The disposable game tree passed all 31 assertions, including the five imported garrison variants, all decks, firelight retirement and both salvage transitions.
 
 After v5 the three 257–299-unit runs peaked at 29.99, 31.68 and 28.73 ms with no frames over 50 ms. The smaller 1× battle revealed a different stall. All three peaked on the last four-tank order at tick 1541 (44.02, 65.57, 43.56 ms). With fewer than eight misses in a small match, no graph had been prepared and four whole-grid heap searches still ran on one frame. Use the same shared snapshot for individual misses on small maps, with no parallel dispatch for small groups. Keep the large-grid budget and single-worker reference. Expanded direct equivalence testing to a four-tank group. All 136 tests passed. The first series is retained separately for comparison.
+
+Final third-pass timing on 2b2d46d (same Metal settings, separate warm-up, three alternating samples per workload). No frames over 50 ms across the six measured windows. The intervals covering the last four-tank order fell to 12.80, 13.62 and 13.92 ms. Every order and event log matched the previous pass in equivalent scenarios. The lowest observed mean was 71.51 FPS. The previous pass had higher throughput, and the consecutive repeats varied even with the same scene. Exact causes of that drift have not been isolated. Both release exports passed development-code isolation and the clean headless fixture passed all 31 assertions. The prior 973d982 source was built separately for the eleven extra views. Footage predates the last solver-only change. Hold this revision as a comparison point for the broader roster and maps.
+|Run|Frames|Wall s|Mean FPS|p50 ms|p95 ms|p99 ms|Peak ms|>50 ms|Active|Visible|Draws|Objects|MiB¹|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|battle1|7643|70.05|109.11|9.01|10.68|11.25|37.51|0|7–11|0–7|363–651|1456–1815|68.4–69.8|
+|battle2|6500|70.05|92.79|10.39|13.08|13.90|38.59|0|7–11|0–7|363–651|1456–1815|68.8–70.2|
+|battle3|6213|70.06|88.68|11.42|12.41|13.53|28.81|0|7–11|0–7|363–651|1456–1815|68.8–70.1|
+|army1|5261|61.06|86.16|11.35|13.30|15.47|33.64|0|257–299|16–61|703–986|2494–4027|85.6–90.1|
+|army2|4366|61.06|71.51|13.90|15.58|17.72|31.12|0|257–299|16–61|703–982|2494–4023|85.7–91.3|
+|army3|4705|61.06|77.06|12.79|14.51|15.52|31.92|0|257–299|16–61|703–982|2494–4023|85.7–91.3|
+
+¹ Godot static memory, excluding GPU allocations. The object column counts rendered objects. Detailed ranges, including primitives and AI counts, and hitch ticks are in measurements.json.
+
