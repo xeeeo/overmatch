@@ -224,6 +224,8 @@ public partial class Hud : CanvasLayer
         if (_noticeTtl > 0) { _noticeTtl -= (float)delta; if (_noticeTtl <= 0) _notice.Text = ""; }
         if (GameSettings.Tablet)
             _hint.Text = Root.Placement.Active ? "DRAG TO POSITION   /   RELEASE TO BUILD" :
+                Root.Selection.PendingTarget is { Kind: "power" or "superweapon" } target ?
+                $"{target.Label.ToUpperInvariant()}    /    DRAG TO AIM    /    RELEASE TO FIRE" :
                 Root.Selection.AttackMoveArmed ? (Root.Selection.PendingTarget?.Label.ToUpperInvariant() ?? "ATTACK-MOVE") + "    /    TAP TARGET" : "";
         else if (Root.Selection.PendingTarget is { } pt) _hint.Text = $"{pt.Label.ToUpperInvariant()}  —  CLICK A TARGET   /   RIGHT-CLICK CANCELS";
         else if (Root.Selection.AttackMoveArmed) _hint.Text = "ATTACK-MOVE  —  CLICK A DESTINATION   /   RIGHT-CLICK CANCELS";

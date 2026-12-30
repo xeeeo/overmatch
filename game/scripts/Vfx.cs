@@ -27,16 +27,6 @@ public partial class Vfx : Node3D
         if (d < 70f) Camera.Shake(power * (1f - d / 70f));
     }
 
-    private void Ring(Vector3 at, float radius, float life)
-    {
-        var mat = new StandardMaterial3D { AlbedoColor = new Color(1f, 0.9f, 0.7f, 0.8f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha };
-        var node = new MeshInstance3D { Mesh = _ringMesh, MaterialOverride = mat, Position = new Vector3(at.X, 0.15f, at.Z), Scale = Vector3.One * 0.2f };
-        AddChild(node);
-        _rings.Add((node, mat, life, life, radius));
-    }
-
-    private readonly TorusMesh _ringMesh = new() { InnerRadius = 0.92f, OuterRadius = 1f, Rings = 32, RingSegments = 4 };
-    private readonly List<(MeshInstance3D node, StandardMaterial3D mat, float life, float max, float radius)> _rings = new();
     private int _trailTick;
 
     public void Consume(World world, Func<int, Color> team)
@@ -74,9 +64,6 @@ public partial class Vfx : Node3D
                     Kick(at, big ? 1.4f : 0.35f);
                     break;
                 }
-                case SuperweaponFiredEvent sf:
-                    Ring(MapView.ToWorld(sf.Target),3f,sf.Delay);
-                    break;
                 case AbilityUsedEvent au:
                     PuffAt(MapView.ToWorld(au.Target, 0.6f), new Color(0.5f, 0.8f, 1f), 0.4f, 2.5f, 0.35f);
                     break;
@@ -281,16 +268,6 @@ public partial class Vfx : Node3D
         var dt = (float)delta;
         AdvanceEffects(dt);
         _trailTick++;
-        for (var i = _rings.Count - 1; i >= 0; i--)
-        {
-            var (node, mat, life, max, radius) = _rings[i];
-            life -= dt;
-            if (life <= 0f) { node.QueueFree(); _rings.RemoveAt(i); continue; }
-            var t = 1f - life / max;
-            node.Scale = Vector3.One * Mathf.Lerp(0.2f, radius, Mathf.Sqrt(t));
-            mat.AlbedoColor = new Color(1f, 0.9f, 0.7f, 0.8f * (1f - t));
-            _rings[i] = (node, mat, life, max, radius);
-        }
         for (var i = _beams.Count - 1; i >= 0; i--)
         {
             var (beam,life) = _beams[i];

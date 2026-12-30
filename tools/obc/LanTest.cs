@@ -182,6 +182,8 @@ internal static class LanTest
                     game.Camera.Position=MapView.ToWorld(home.Pos);
                     game.Selection.SelectOnly(w.Entities.Single(e=>e.IsBuilder && e.Owner==me).Id);
                     await Frames();
+                    var badge=UnitOverlay.Badge(At(home.Pos,UnitOverlay.BarHeight(home))).GetCenter();
+                    Check(Picking.PickAt(game,badge,e=>true)==home,"occupancy badge picks house");
                     FieldOrder(At(home.Pos,1));
                     await Wait(()=>game.Selection.InspectId==home.Id,"inspect friendly house");
                     await Frames();
@@ -280,6 +282,67 @@ internal static class LanTest
             game.Result.TogglePause();
             await Wait(()=>w.Tick>tick+6,"menu does not pause LAN");
             game.Result.TogglePause();
+            if (OS.GetCmdlineUserArgs().Contains("--lan-targets"))
+            {
+                var target=new Vec2(54,48);
+                game.Camera.Position=MapView.ToWorld(new Vec2(54,45));
+                await Frames();
+                var point=At(target);
+                var ready=Path.Combine(dir,"barrage");
+                Button PowerButton(string title)=>game.Hud.FindChildren("*","Label",true,false).OfType<Label>()
+                    .Single(l=>l.Text==title).GetParent<Button>();
+                if (!guest)
+                {
+                    var auth=game.TestAuthority;
+                    var uplink=auth.PlaceBuilding("coalition_orbital_uplink",0,24,25);
+                    uplink.SuperweaponCharge=uplink.Building!.Superweapon!.ChargeTime;
+                    Effects.Apply(auth,new Overmatch.Sim.Data.EffectSpec { Type="reveal",Radius=16,Duration=30 },1,target,null,"test");
+                    await Wait(()=>w.Get(uplink.Id)?.SuperweaponCharge>=uplink.Building!.Superweapon!.ChargeTime,"uplink charge presented");
+                    await Frames();
+                    await Wait(()=>File.Exists(ready),"guest strike accepted");
+                    Check(game.Overlay.Targets.Count==0,"private guest order hidden");
+                    Activate(PowerButton("ORBITAL KINETIC STRIKE"));
+                    Check(game.Overlay.AimAt(point) is {Radius:7},"orbital footprint");
+                    Mouse(point,MouseButton.Right);
+                    Check(game.Selection.PendingTarget==null && game.Overlay.Targets.Count==0,"cancel leaves no target");
+                    Activate(PowerButton("ORBITAL KINETIC STRIKE"));
+                    Mouse(point);
+                }
+                else
+                {
+                    Activate(PowerButton("ARTILLERY BARRAGE"));
+                    if (GameSettings.Tablet)
+                    {
+                        var start=point+new Vector2(80,0);
+                        vp.PushInput(new InputEventScreenTouch { Index=0,Position=start,Pressed=true },true);
+                        vp.PushInput(new InputEventScreenDrag { Index=0,Position=point,Relative=point-start },true);
+                        Check(game.Selection.TouchAim==point && game.Overlay.Targets.Count==0,"drag aims without firing");
+                        await Shot("aim");
+                        vp.PushInput(new InputEventScreenTouch { Index=0,Position=point,Pressed=false },true);
+                    }
+                    else Mouse(point);
+                    await Wait(()=>game.Overlay.Targets.Count==1,"barrage confirmed");
+                    var area=game.Overlay.Targets.Single();
+                    Check(area.Radius==9 && area.Scatter==6 && area.Last-area.First==300 &&
+                        Vec2.Distance(area.Centre,target)<.1f,"barrage area and interval");
+                    await Shot("barrage");
+                    File.WriteAllText(ready,"ok");
+                }
+                await Wait(()=>game.Overlay.Targets.Any(a=>a.Radius==7),"public orbital warning");
+                var orbital=game.Overlay.Targets.Single(a=>a.Radius==7);
+                Check(Vec2.Distance(orbital.Centre,target)<.1f,"warning centre");
+                await Shot("orbital");
+                await Wait(()=>w.Tick>=orbital.Last,"orbital impact");
+                Check(!game.Overlay.Targets.Contains(orbital),"orbital warning cleared");
+                if (guest)
+                {
+                    var barrage=game.Overlay.Targets.Single();
+                    Check(w.Tick>barrage.First && w.Tick<barrage.Last,"barrage persists after first shell");
+                    await Shot("salvo");
+                    await Wait(()=>w.Tick>=barrage.Last,"last shell");
+                    Check(game.Overlay.Targets.Count==0,"last shell clears overlay");
+                }
+            }
             File.WriteAllText(FileName("done"),w.Tick.ToString());
             if (alternate)
             {

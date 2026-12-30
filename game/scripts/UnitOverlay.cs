@@ -44,9 +44,14 @@ public partial class UnitOverlay : Control
         DrawString(Font, new Vector2(box.Position.X, p.Y + 5f), group.ToString(), HorizontalAlignment.Center, 14f, 14, view.Selected ? Gold : new Color(0.85f, 0.9f, 0.9f));
     }
 
+    internal static Rect2 Badge(Vector2 s) => new(s.X - 44, s.Y - 30, 88, 23);
+
+    internal static float BarHeight(Overmatch.Sim.Entity e) => e.IsBuilding ? e.Radius * .9f + 1.5f : 2.1f;
+
     public override void _Draw()
     {
         var cam = Root.Camera.Camera;
+        DrawTargets(cam);
         foreach (var view in Root.Views.Values)
         {
             if (!view.Visible || !view.Entity.Alive) continue;
@@ -64,8 +69,7 @@ public partial class UnitOverlay : Control
             var inside = Overmatch.Sim.Garrison.FriendlyCount(Root.World, e, Root.LocalPlayer);
             var occupied = inside > 0 || (e.GarrisonOwner >= 0 && Root.World.CanSee(Root.LocalPlayer, e));
             if (!occupied && !view.Selected && frac >= 0.999f && !e.UnderConstruction && capture <= 0f && e.Level == 0 && !income && !e.BeingRepaired && Root.Selection.InspectId != e.Id) continue;
-            var lift = building ? e.Radius * 0.9f + 1.5f : 2.1f + (e.Unit?.FlightHeight ?? 0f);
-            var world = view.Position + new Vector3(0, lift - (e.Unit?.FlightHeight ?? 0f), 0);
+            var world = view.Position + Vector3.Up * BarHeight(e);
             if (cam.IsPositionBehind(world)) continue;
             var s = cam.UnprojectPosition(world);
             var w = building ? 56f : 34f;
@@ -79,7 +83,7 @@ public partial class UnitOverlay : Control
                 var flag = Root.PlayerColour(e.CombatOwner).Lightened(.25f);
                 var text = inside == 0 ? "GARRISON" : e.Building is { TunnelHub: true }
                     ? $"{inside} IN TUNNELS" : $"{inside}/{e.Def.GarrisonSlots} INSIDE";
-                var badge = new Rect2(s.X - 44, s.Y - 30, 88, 23);
+                var badge = Badge(s);
                 DrawRect(badge, new Color(.02f, .04f, .05f, .94f));
                 DrawRect(new Rect2(badge.Position, new Vector2(4, 23)), flag);
                 DrawString(Font, badge.Position + new Vector2(4, 17), text, HorizontalAlignment.Center, 84, 15,

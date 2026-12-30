@@ -288,3 +288,9 @@ Revision 4b5afe1 produced the matching protocol 3 desktop packages in ipad-lan/v
 A neutral house has no owner-only LAN record. Reconstruct its friendly roster from the local soldiers’ container IDs on every received frame. A badge now reports the count and capacity, including for owned bunkers and transports. Tunnels show the shared pool. Inspect the occupied house and use the Evacuate command card or V. On touch, tap to inspect or hold with infantry selected to send more in. Opponents see the garrison flag without a passenger count.
 
 All 151 Release tests passed. The paired visibility trial passed 46 host and 42 tablet guest checks. The guest tapped a house with another unit selected, found two occupants and used the evacuation card. Both simulations confirmed both soldiers outside.
+
+### Strike targeting and simultaneous warnings
+
+Replaced the fixed three-cell superweapon effect with map-projected power previews, visible radar rings and countdowns. The renderer uses the simulation’s impact tick calculation and each power’s actual radius. Friendly support orders stay private. Superweapon launches use the existing public warning. Touch previews track one finger until release. A second finger cancels aiming for that gesture. The garrison badge is also a picking target.
+
+The first rendered barrage and orbital strike at the same point obscured each other’s labels. A second pass exposed a zero-width overlay control. Using the viewport width and stacking labels clear of the impact point corrected both. The third Metal tablet-mode guest and headless host passed 62 and 53 checks. After adding an explicit wait for the test uplink to reach the host view, the two mouse clients passed 55 host and 51 guest checks. All 151 Release simulation tests passed. No changes to strike damage, timing, gameplay sight or wire protocol. Physical tablet verification is pending.

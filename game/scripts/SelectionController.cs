@@ -222,7 +222,8 @@ public partial class SelectionController : Control
     public bool AttackMoveArmed => _attackMoveArmed || PendingTarget is not null;
     public void ArmAttackMove() => _attackMoveArmed = _selected.Count > 0;
     public void Arm(Pending p) { PendingTarget = p; _attackMoveArmed = false; }
-    public void Disarm() { PendingTarget = null; _attackMoveArmed = false; }
+    internal Vector2? TouchAim { get; set; }
+    public void Disarm() { TouchAim = null; PendingTarget = null; _attackMoveArmed = false; }
     public void SelectOnly(int id)
     {
         _selected.Clear();
@@ -359,6 +360,7 @@ public partial class SelectionController : Control
         if (p.NeedsEntity && entity is null) { Root.Hud.Say("Pick a target"); return; }
         var target = entity is not null ? entity.Pos : ground is { } g ? MapView.ToSim(g) : (Vec2?)null;
         if (target is null) return;
+        if (p.Kind is "power" or "superweapon") target = Root.World.ClampToMap(target.Value);
         switch (p.Kind)
         {
             case "power":
@@ -385,7 +387,8 @@ public partial class SelectionController : Control
                 Root.Submit(new FireSuperweaponCommand(Player, p.BuildingId, target.Value));
                 break;
         }
-        Root.ShowMarker(MapView.ToWorld(target.Value), new Color(1f, 0.5f, 0.2f));
+        if (p.Kind is not ("power" or "superweapon"))
+            Root.ShowMarker(MapView.ToWorld(target.Value), new Color(1f, 0.5f, 0.2f));
         Disarm();
     }
 

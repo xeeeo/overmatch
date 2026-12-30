@@ -76,3 +76,9 @@ xcrun devicectl device copy from --device "$device" --domain-type appDataContain
     --domain-identifier net.xeeeo.overmatch --source Documents/overmatch-lan.csv \
     --destination "$out/ipad-lan.csv"
 ```
+
+## Battlefield controls
+
+Tap a friendly garrison or its count, then choose **Evacuate**. Hold on the building with infantry selected to reinforce it. The count is private to your side.
+
+For targeted support powers and superweapons, drag on the battlefield to aim and release to confirm. Lift over the HUD to abandon that gesture, then tap **Cancel** to leave targeting mode. The outer line includes blast damage. The dashed line shows shell scatter. Radar and battlefield rings stay visible until the final impact.

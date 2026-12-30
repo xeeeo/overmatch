@@ -108,6 +108,10 @@ public partial class GameRoot : Node3D
         BuildUi();
         if (Settings.Link is {} link)
         {
+#if TOOLS
+            if (link.Host && OS.GetCmdlineUserArgs().Contains("--lan-targets"))
+                Powers.BuyStartingPower(TestAuthority, new BuyPowerCommand(1, "directorate_artillery_barrage"));
+#endif
             _metrics=LanMetrics.Open();
             Hud.Say("Waiting for the other commander");
             if (!link.Host) link.Send(new("loaded"));
@@ -421,6 +425,7 @@ public partial class GameRoot : Node3D
 
     private void HandleEvents()
     {
+        Overlay.UpdateTargets();
         _vfx.Consume(World, PlayerColour);
         Audio.Consume(World);
         foreach (var ev in World.Events)

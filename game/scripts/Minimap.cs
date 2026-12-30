@@ -131,6 +131,14 @@ public partial class Minimap : Control
         }
         DrawTextureRect(_fog, r, false);
 
+        foreach (var area in Root.Overlay.Targets)
+        {
+            var centre = ToMini(area.Centre);
+            var radius = Mathf.Max(3f, area.Radius * scale);
+            DrawArc(centre, radius, 0, Mathf.Tau, 32, area.Colour, 1.8f, true);
+            DrawCircle(centre, 1.5f, area.Colour);
+        }
+
         // Camera footprint on the ground.
         var vp = GetViewport().GetVisibleRect().Size;
         var bottom = Root.Hud.ConsoleTopScreenY;

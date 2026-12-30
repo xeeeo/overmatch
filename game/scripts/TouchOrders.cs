@@ -19,12 +19,14 @@ public partial class TouchOrders : Node
         if (_fingers.Count == 1)
         {
             _origin = tap.Position;
+            if (Root.Selection.PendingTarget != null) Root.Selection.TouchAim = tap.Position;
             _start = Time.GetTicksMsec();
             _double = tap.DoubleTap;
             _multi = _drag = false;
         }
         else
         {
+            Root.Selection.TouchAim = null;
             _multi = true; // No stray tap when the final finger lifts.
             Root.Selection.TouchBox(null, null);
         }
@@ -47,12 +49,14 @@ public partial class TouchOrders : Node
             {
                 _drag |= drag.Position.DistanceTo(_origin) > 12;
                 if (Root.Placement.Active) Root.Placement.UpdateGhost(drag.Position);
+                else if (Root.Selection.PendingTarget != null) Root.Selection.TouchAim = drag.Position;
                 else if (_drag && !Root.Selection.AttackMoveArmed) Root.Selection.TouchBox(_origin, drag.Position);
             }
         }
         else if (e is InputEventScreenTouch up && (!up.Pressed || up.Canceled) && _fingers.Remove(up.Index))
         {
             Root.Selection.TouchBox(null, null);
+            Root.Selection.TouchAim = null;
             if (!_multi && !up.Canceled && !Root.Hud.IsMouseOverBar(up.Position))
             {
                 if (Root.Placement.Active) Root.Placement.PlaceAt(up.Position, false);
@@ -66,6 +70,7 @@ public partial class TouchOrders : Node
     private void ResetGesture()
     {
         _fingers.Clear();
+        Root.Selection.TouchAim = null;
         Root.Selection.TouchBox(null, null);
     }
 

@@ -63,3 +63,15 @@ The following test checks the bridge approach, a direct attack on a garrison, wi
 ```sh
 python3 tools/obc/lan_test.py "$(mktemp -d)/bridge" --tablet --visibility --headless
 ```
+
+## Garrisons and strikes
+
+Click or tap the friendly occupancy badge or building. Choose **Evacuate** to release everyone. On desktop, V also evacuates the inspected house or selected transport, bunker or tunnel. With infantry selected on touch, hold on an occupied house to reinforce it. Only the controlling player sees a count.
+
+Choose a charged power and aim with the pointer, or touch the battlefield and drag before releasing. The solid outline shows the effect area. For scattered strikes the inner dashed circle shows where shells can land, and the solid outline includes their blast radius. Amber marks your strikes, teal marks other support actions and red warns of an opposing superweapon. The countdown uses the match clock. During a barrage it changes to time remaining until the final shell. The radar keeps the location visible if you pan away.
+
+Run the paired garrison, withdrawal, artillery and orbital warning tests together with the following command. Remove `--headless` to collect screenshots.
+
+```sh
+python3 tools/obc/lan_test.py "$(mktemp -d)/bridge" --tablet --visibility --targets --headless
+```
