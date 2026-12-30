@@ -135,7 +135,7 @@ public partial class Hud : CanvasLayer
     {
         var map = Root.World.MapDef;
         var plate = Ui.Panel(_canvas, 20, 80, 300, 62, new Color("111a1bdd"));
-        Ui.Text(plate, map.Name.ToUpperInvariant(), 16, 6, 270, 27, 24, CommandTheme.Text, true);
+        Ui.Text(plate, map.Id == "broken_crossing" ? "BROKEN CROSSING (2)" : map.Name.ToUpperInvariant(), 16, 6, 270, 27, 24, CommandTheme.Text, true);
         Ui.Text(plate, $"SKIRMISH  /  {Root.World.PlayerCount} COMMANDERS  /  {Root.Speed}X", 16, 36, 270, 18, 12, CommandTheme.Muted, true);
 
         _powers = new Control { Position = new Vector2(1320, 84), MouseFilter = Control.MouseFilterEnum.Ignore };

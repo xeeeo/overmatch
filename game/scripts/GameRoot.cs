@@ -7,6 +7,8 @@ namespace Overmatch.Game;
 /// <summary>Owns the sim World, ticks it at a fixed rate, and keeps one view per entity and supply pile.</summary>
 public partial class GameRoot : Node3D
 {
+    private bool CrossingMap => Settings.MapId == "broken_crossing";
+    private bool _low;
     public World World { get; private set; } = null!;
     public RtsCamera Camera { get; private set; } = null!;
     public SelectionController Selection { get; private set; } = null!;
@@ -63,7 +65,8 @@ public partial class GameRoot : Node3D
 
         var mapView = new MapView { Name = "Map" };
         AddChild(mapView);
-        mapView.Build(World, LocalPlayer);
+        _low = GameSettings.Msaa == 0;
+        mapView.Build(World, LocalPlayer,_low);
         BuildLighting();
 
         var spawn = map.Spawns.Count > 0 ? new Vec2(map.Spawns[0].X, map.Spawns[0].Y) : new Vec2(map.Width / 2f, map.Height / 2f);
@@ -365,7 +368,7 @@ public partial class GameRoot : Node3D
         {
             if (!Views.TryGetValue(e.Id, out var view))
             {
-                view = EntityView.Create(e, PlayerColour(e.Owner));
+                view = EntityView.Create(e, PlayerColour(e.Owner),CrossingMap);
                 view.SetTeamColour(PlayerColour(e.Owner));
                 _entitiesRoot.AddChild(view);
                 Views[e.Id] = view;
@@ -483,6 +486,23 @@ public partial class GameRoot : Node3D
 
     private void BuildLighting()
     {
+        if (CrossingMap)
+        {
+            AddChild(new DirectionalLight3D {
+                RotationDegrees = new Vector3(-32,-38,0), LightColor=new Color("ffedd4"),
+                LightEnergy=.72f,ShadowEnabled=true,DirectionalShadowMaxDistance=100,
+                ShadowBlur=1.25f
+            });
+            AddChild(new WorldEnvironment { Environment=new Godot.Environment {
+                BackgroundMode=Godot.Environment.BGMode.Color, BackgroundColor=new Color("263846"),
+                AmbientLightSource=Godot.Environment.AmbientSource.Color, AmbientLightColor=new Color("a7bfe4"),
+                AmbientLightEnergy=.52f, FogEnabled=true,FogLightColor=new Color("607893"),FogDensity=.0016f,
+                GlowEnabled=!_low,GlowIntensity=.9f, GlowBloom=.015f,
+                SsaoEnabled=!_low,SsaoRadius=1.75f,SsaoIntensity=2.6f,
+                TonemapMode=Godot.Environment.ToneMapper.Filmic, TonemapExposure=.88f
+            }});
+            return;
+        }
         AddChild(new DirectionalLight3D
         {
             RotationDegrees = new Vector3(-55, 35, 0),

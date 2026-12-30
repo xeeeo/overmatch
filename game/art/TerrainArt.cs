@@ -37,7 +37,7 @@ public static class TerrainArt
             }
         var image = Image.CreateFromData(grid.Width, grid.Height, false, Image.Format.Rgba8, pixels);
         var palette = Colours(map.Id);
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shaders/terrain.gdshader") };
+        var material = new ShaderMaterial { Shader = GD.Load<Shader>(map.Id=="broken_crossing" ? "res://assets/shaders/crossing.gdshader" : "res://assets/shaders/terrain.gdshader") };
         material.SetShaderParameter("terrain_mask", ImageTexture.CreateFromImage(image));
         material.SetShaderParameter("map_size", new Vector2(map.Width, map.Height));
         material.SetShaderParameter("meadow", new Color(palette.Meadow));
@@ -50,7 +50,7 @@ public static class TerrainArt
         return material;
     }
 
-    public static void AddDetails(Node3D parent, MapDef map)
+    public static void AddDetails(Node3D parent, MapDef map, bool low)
     {
         var palette = Colours(map.Id);
         var random = new Random(Seed(map.Id));
@@ -79,6 +79,11 @@ public static class TerrainArt
             parent.AddChild(new MeshInstance3D { Name = "RockFormations", Mesh = rocks.Commit(), MaterialOverride = new StandardMaterial3D {
                 VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = .95f,
             }});
+        }
+        if (map.Id=="broken_crossing")
+        {
+            _ = new Crossing(parent,map,low);
+            return;
         }
         RoadMarkings(parent, map);
         GroundCover(parent, map, palette, random);

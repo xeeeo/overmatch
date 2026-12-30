@@ -123,7 +123,7 @@ def track_run(side, track, steel, recess):
                    bevel=0, rot=(0, 90-angle, 0))
 
 
-def build(output=DEFAULT_OUT):
+def build(output=DEFAULT_OUT, crossing=False):
     om.reset_scene()
     armour = om.material("BulwarkArmour", (.19, .235, .205), roughness=.8)
     shoulder = om.material("BulwarkEdge", (.30, .335, .28), roughness=.74)
@@ -169,7 +169,18 @@ def build(output=DEFAULT_OUT):
     # Tiny identification marks, modelled rather than a new texture dependency.
     for x in (.74, .80, .86):
         om.box("HullMark", (.025, .17, .01), (x, -.02, .634), marking, bevel=0)
-    hull = join_at_origin("Hull", [o for o in bpy.context.scene.objects if o.type == "MESH"], (0, 0, 0))
+    if crossing:
+        amber = om.material("TailLight", (.9,.10,.012))
+        shader = amber.node_tree.nodes.get("Principled BSDF")
+        shader.inputs["Emission Color"].default_value = (1,.08,.004,1)
+        shader.inputs["Emission Strength"].default_value = 3
+        for side in [-1,1]:
+            om.box("StopLamp",(.04,.18,.055),(-1.109,side*.73,.64),amber,bevel=0)
+            om.box("Stowage",(.35,.24,.19),(-.82,side*.70,.76),shoulder,bevel=.025)
+            for x in (-.92,-.72):
+                om.box("Strap",(.035,.25,.2),(x,side*.70,.76),recess,bevel=0)
+        links = join_at_origin("Tracks",[o for o in bpy.context.scene.objects if o.name.startswith("Tread")],(0,0,0))
+    hull = join_at_origin("Hull", [o for o in bpy.context.scene.objects if o.type == "MESH" and o.name != "Tracks"], (0, 0, 0))
 
     snap = om.new_parts()
     outline = [(.52,-.25),(.25,-.62),(-.66,-.60),(-.91,-.35),
@@ -221,7 +232,16 @@ def build(output=DEFAULT_OUT):
     om.cylinder("Aerial", .013, .165, (-.79, .23, 1.506), recess, verts=6, bevel=0)
     for yy in (-.08, .025):
         om.box("TurretID", (.105, .025, .013), (-.555, yy, 1.342), marking, bevel=0)
-    turret = join_at_origin("Turret", om.parts_since(snap), PIVOT)
+    parts = om.parts_since(snap)
+    if crossing:
+        barrel = [o for o in parts if o.name in {"Bore","FumeExtractor","MuzzleCollar","Barrel","GunShroud"}]
+        parts = [o for o in parts if o not in barrel]
+        recoil = join_at_origin("Recoil",barrel,(.58,0,1.235))
+    turret = join_at_origin("Turret", parts, PIVOT)
+    if crossing:
+        bpy.context.view_layer.update()
+        om.parent(links,hull)
+        om.parent(recoil,turret)
     om.parent(turret, hull)
 
     # Enforce the runtime articulation/material contract and keep export reproducible.

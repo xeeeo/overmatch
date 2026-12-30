@@ -17,10 +17,19 @@ public partial class EntityView : Node3D
     private bool _wasUnderConstruction;
     private StandardMaterial3D? _buildTint;
 
-    public static EntityView Create(Entity entity, Color team)
+    internal static string CrossingModel(string id)
+    {
+        var name = id switch {
+            "coalition/bulwark"=>"bulwark", "directorate/supply_depot"=>"depot",
+            "neutral/civilian_house"=>"house","neutral/civilian_block"=>"block",_=>null
+        };
+        return name!=null && ResourceLoader.Exists($"res://assets/models/crossing/{name}.glb") ? $"crossing/{name}" : id;
+    }
+
+    public static EntityView Create(Entity entity, Color team, bool crossing=false)
     {
         var view = new EntityView { Entity = entity, Name = $"E{entity.Id}_{entity.Def.Id}" };
-        var model = LoadModel(entity.Def.Model, team);
+        var model = LoadModel(crossing ? CrossingModel(entity.Def.Model) : entity.Def.Model, team);
         view._model = model;
         view.AddChild(model);
         view._turret = FindNamed(model, "Turret");

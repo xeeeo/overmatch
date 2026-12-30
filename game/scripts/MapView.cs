@@ -16,7 +16,7 @@ public partial class MapView : Node3D
     public static Vector3 ToWorld(Vec2 p, float y = 0f) => new(p.X, y, -p.Y);
     public static Vec2 ToSim(Vector3 v) => new(v.X, -v.Z);
 
-    public void Build(World world, int localPlayer)
+    public void Build(World world, int localPlayer, bool low=false)
     {
         _world = world;
         _localPlayer = localPlayer;
@@ -31,7 +31,7 @@ public partial class MapView : Node3D
             MaterialOverride = TerrainArt.Ground(world.MapDef),
         });
 
-        TerrainArt.AddDetails(this, world.MapDef);
+        TerrainArt.AddDetails(this, world.MapDef,low);
         BuildFog(w, h);
     }
 
