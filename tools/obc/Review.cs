@@ -81,7 +81,7 @@ internal sealed class Review(string check,string output)
             {
                 recording?.Stop();
                 File.WriteAllText(Path.Combine(output,"control.log"),log.AppendLine($"manual through {game.World.Tick}").ToString());
-                LeaveMatch();
+                Driver.LeaveMatch(game);
             }
         }
         catch (Exception ex)
@@ -90,16 +90,6 @@ internal sealed class Review(string check,string output)
             GD.PushError(ex.ToString());
             app.GetTree().Quit(1);
         }
-    }
-
-    // End recording before releasing the scene. Allow the mixer to retire live voices.
-    void LeaveMatch()
-    {
-        var tree=game.GetTree();
-        game.App.Review=null;
-        game.App.Run=null;
-        game.QueueFree();
-        tree.CreateTimer(.18).Timeout+=()=>tree.Quit();
     }
 
     void Click(int x,int y)
@@ -120,7 +110,7 @@ internal sealed class Review(string check,string output)
     public bool Finished(Manifest config)
     {
         recording?.Stop();
-        if (check=="film") { LeaveMatch(); return true; }
+        if (check=="film") { Driver.LeaveMatch(game); return true; }
         if (check!="cycles") return false;
         var app=game.App;
         app.Run=null;
@@ -177,6 +167,17 @@ internal sealed class Recorder
                     if (image.SaveJpg(Path.Combine(dir,file),.94f)!=Error.Ok)
                         throw new IOException("Recording frame");
             });
+            // The mixer starts before the first presentation. Cover the
+            // initial wait with that first image so later shots stay in sync.
+            if (number==0)
+            {
+                GD.Print(FormattableString.Invariant($"First image at {now:F6}s"));
+                if (now>.001)
+                {
+                    list.AppendLine($"file {file}");
+                    list.AppendLine(FormattableString.Invariant($"duration {now:F6}"));
+                }
+            }
             if (number>0) longest=Math.Max(longest,now-previous);
             if (number>0) list.AppendLine(FormattableString.Invariant($"duration {now-previous:F6}"));
             list.AppendLine($"file {file}");

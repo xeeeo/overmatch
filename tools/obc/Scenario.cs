@@ -13,9 +13,11 @@ internal sealed class Scenario
     public Dictionary<string,int> Beats { get; } = new();
     public bool Manual { get; private set; }
     public void Cancel() => Manual = true;
-    public Scenario(World w)
+    readonly bool column;
+    public Scenario(World w,bool column=false)
     {
         world = w;
+        this.column = column;
         if (w.Tick != 0 || w.MapDef.Id != "broken_crossing") throw new InvalidOperationException();
         var p = w.Player(0);
         Powers.AddXp(w,p,(int)p.Faction.RankXp[1]);
@@ -40,6 +42,24 @@ internal sealed class Scenario
         }
     }
 
+    // Keep the original group-order workload intact. In the optional column
+    // study each surviving hull receives a separate legal destination, as
+    // with four right clicks. No render offsets or changes to separation.
+    IEnumerable<Command> Advance(int[] survivors,Vec2 target,bool attack=false)
+    {
+        if (!column)
+        {
+            yield return attack ? new AttackMoveCommand(0,survivors,target) : new MoveCommand(0,survivors,target);
+            yield break;
+        }
+        for (int i=0;i<survivors.Length;i++)
+        {
+            var slot=attack ? new Vec2(target.X-4f*i,50.5f-(i%2)*3f)
+                : new Vec2(target.X+.5f-4f*i,47.5f);
+            yield return attack ? new AttackMoveCommand(0,[survivors[i]],slot) : new MoveCommand(0,[survivors[i]],slot);
+        }
+    }
+
     public IEnumerable<Command> Orders()
     {
         if (Manual) yield break;
@@ -47,7 +67,7 @@ internal sealed class Scenario
         switch (world.Tick)
         {
             case 0:
-                yield return new MoveCommand(0,survivors,new Vec2(46,47));
+                foreach (var order in Advance(survivors,new Vec2(46,47))) yield return order;
                 yield return new MoveCommand(0,[scout.Id],new Vec2(50,50));
                 break;
             case 2*World.TicksPerSecond:
@@ -55,15 +75,15 @@ internal sealed class Scenario
                 break;
             case 7*World.TicksPerSecond:
                 yield return new MoveCommand(0,[helicopter.Id],new Vec2(30,61));
-                yield return new MoveCommand(0,survivors,new Vec2(56,48));
+                foreach (var order in Advance(survivors,new Vec2(56,48))) yield return order;
                 yield return new MoveCommand(0,[scout.Id],new Vec2(58,50));
                 break;
             case 14*World.TicksPerSecond:
-                yield return new AttackMoveCommand(0,survivors,new Vec2(65,48));
+                foreach (var order in Advance(survivors,new Vec2(column?66.5f:65f,48),true)) yield return order;
                 yield return new MoveCommand(0,[scout.Id],new Vec2(64,49));
                 break;
             case 29*World.TicksPerSecond:
-                if (shed.Alive && world.CanSee(0,shed)) yield return new AttackCommand(0,survivors,shed.Id);
+                if (shed.Alive && world.CanSee(0,shed)) yield return new AttackCommand(0,column ? survivors.Take(2).ToArray() : survivors,shed.Id);
                 break;
             case 45*World.TicksPerSecond:
                 yield return new UsePowerCommand(0,Recon,yard);
@@ -74,7 +94,7 @@ internal sealed class Scenario
                 yield return new UsePowerCommand(0,Strike,yard);
                 break;
             case 77*World.TicksPerSecond:
-                yield return new AttackMoveCommand(0,survivors,new Vec2(75,48));
+                foreach (var order in Advance(survivors,new Vec2(column?75.5f:75f,48),true)) yield return order;
                 if (scout.Alive) yield return new MoveCommand(0,[scout.Id],new Vec2(78,50));
                 break;
         }

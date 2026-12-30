@@ -77,7 +77,7 @@ internal sealed class Driver(Manifest config, string output)
             throw new InvalidOperationException("Use --resolution 1920x1080");
         if (config.Load=="army") army = new Army(World);
         else if (config.Scenario == "broken_crossing")
-            scenario = new Scenario(World);
+            scenario = new Scenario(World, config.Load=="column");
         hint = new Label { Text = " F8   TAKE COMMAND ", Position = new Vector2(36,155), MouseFilter = Control.MouseFilterEnum.Ignore };
         hint.AddThemeColorOverride("font_color", new Color("ffd985"));
         root.Hud.AddChild(hint);
@@ -203,6 +203,16 @@ internal sealed class Driver(Manifest config, string output)
         catch (Exception e) { Fail(e); }
     }
 
+    // After stopping capture and timing, let the mixer retire live voices.
+    internal static void LeaveMatch(GameRoot game)
+    {
+        var tree=game.GetTree();
+        game.App.Review=null;
+        game.App.Run=null;
+        game.QueueFree();
+        tree.CreateTimer(.18).Timeout+=()=>tree.Quit();
+    }
+
     public void Fail(Exception e) { GD.PushError(e.ToString()); Finish("fail",e.Message); }
 
     public void Finish(string status, string? error=null)
@@ -229,6 +239,7 @@ internal sealed class Driver(Manifest config, string output)
         if (status=="manual") return;
         try { if (status=="pass" && root.App.Review?.Finished(config)==true) return; }
         catch (Exception e) { GD.PushError(e.ToString()); status="fail"; }
-        root.GetTree().Quit(status=="pass"?0:1);
+        if (status=="pass") LeaveMatch(root);
+        else root.GetTree().Quit(1);
     }
 }

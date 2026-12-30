@@ -24,13 +24,15 @@ internal sealed record Manifest(int Schema, string Scenario, string Mode, int? S
         }) ?? throw new InvalidDataException("Empty manifest");
         var (w,h) = m.Scenario switch {
             "twin_rivers" => (96,80), "twilight_frost" => (192,192), "broken_crossing" => (128,96),
+            "plain" => (96,96), "crossroads" => (112,112), "highlands" => (88,88),
+            "oil_rush" => (104,104), "open_steppe" => (120,72),
             _ => throw new InvalidDataException("Unsupported map")
         };
         if (m.Schema != 1 || m.Seed is null or < 0 || m.Mode is not ("benchmark" or "showcase")
             || m.Weather != "after_rain" || m.Lighting != "dusk" || m.Quality is not ("low" or "high")
             || m.Resolution is not [1920,1080] || m.Factions is not ["coalition","directorate"]
             || m.DurationSimSeconds is < 1 or > 900 || m.Shots is not {Length: >0 and <=64}
-            || (m.Load != null && !(m.Load == "army" && m.Benchmark && m.Scenario == "broken_crossing")))
+            || (m.Load != null && (m.Scenario != "broken_crossing" || m.Load != (m.Benchmark ? "army" : "column"))))
             throw new InvalidDataException("Invalid schema, seed, preset, load or duration");
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         int prev = 0;

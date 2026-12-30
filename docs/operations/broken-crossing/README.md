@@ -128,3 +128,28 @@ Adds a skirmish map with three armoured routes, a seed-2030 development scenario
 Three spans share the original road and fog coordinates. The water surface sits 1.83 cells below them. A camera aimed at (64, 43) in inspection mode at second 26 looks up the girder line. The eleven additional angles are in tools/obc/details.json. Reproduce them with `python3 tools/obc/run.py "$OUT/details" --manifest tools/obc/details.json --speed 4` after setting OUT as above. All cameras use player visibility.
 
 The mesh scale and visible wreck clearance apply on this map only. Salvage has a separate lifetime. To compare the formation solver with the original heap search, set the test world's Fields.BuildWorkers to 1 before issuing orders. Run the direct equivalence checks with `dotnet test sim.tests -c Release --filter FullyQualifiedName~Batch`. No benchmark-only movement rules are enabled.
+
+## Roster and battlefield review
+
+After building and importing, use a fresh output folder. The [art guide](../../../game/art_review/README.md) covers the frozen reviewer, turned turrets and matched RTS scale. In the running showcase, F8 always hands over control.
+
+```sh
+OUT="$(mktemp -d)"
+python3 tools/art/capture_roster.py "$OUT/art"
+python3 tools/obc/skirmishes.py "$OUT/maps"
+python3 tools/obc/skirmishes.py "$OUT/maps-low" --low
+python3 tools/obc/run.py "$OUT/column" --manifest tools/obc/column.json --check film --timeout 300
+```
+
+The map checks launch regular matches in the editor driver for the seven maps outside Broken Crossing. They capture a 4-second command view and 10-second base inspection at 4× speed. The default Twin Rivers protocol remains available. To reproduce ordinary two-player gameplay on any map use its id in the Install and play command. The Twilight Frost fixture uses one local player and seven AI.
+
+The optional **column** showcase uses the same opening units and rules with different orders. Each tank receives a separate move command along the road, then staggered attack-move destinations and the lead pair attacks the shed. The original run.json and battle.json remain the comparison pair. Compare column.json only with other runs of that manifest. For live takeover without recording, substitute column.json in the interactive driver command above.
+
+To regenerate the other 41 mobile models with Blender 5.2 LTS, run the following and inspect the staged faction folders before copying. The active Bulwark comes from the crossing kit.
+
+```sh
+"$BLENDER_BIN" -b --factory-startup --python-exit-code 1 -P tools/blender/build_roster.py -- "$OUT/roster"
+python3 -B tools/art/audit_models.py --output "$OUT/imported-model-audit.json"
+```
+
+The audit reads the checked-out GLBs. The Blender script accepts optional unit names after the staging directory.
