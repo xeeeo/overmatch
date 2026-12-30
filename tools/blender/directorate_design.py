@@ -316,6 +316,8 @@ def infantry(name,role):
             cyl('OpenLauncher',.055,.013,(.673,.31,1.045),'dark',10,(0,90,0))
             box('OpticMount',(.11,.062,.12),(.32,.25,1.139),'dark',.006)
             box('ShoulderHarness',(.18,.05,.083),(.12,-.312,1.03),'mark',.007)
+    import infantry_rig
+    infantry_rig.tag()
     bake_join(name); end(name,3000)
 
 

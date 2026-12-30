@@ -155,6 +155,8 @@ def soldier(name, weapon):
             cyl('ScopeGlass',.026,.01,(.44,.145,1.068),m['glass'],verts=8,rot=(0,90,0))
             facet('ReconMantle',(.35,.48,.14),(-.025,0,1.065),m['edge'],taper=.1)
         else: box('ReflexSight',(.07,.07,.05),(.33,.145,1.043),m['glass'],bevel=.004)
+    import infantry_rig
+    infantry_rig.tag()
     join(name); finish(name,3000)
 
 

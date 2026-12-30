@@ -121,6 +121,11 @@ def parts_since(snapshot):
 
 
 def export_glb(path):
+    soldiers = [o for o in bpy.context.scene.objects if o.type=='MESH' and 'Step0Body' in o.vertex_groups]
+    if soldiers:
+        import infantry_rig
+        assert len(soldiers)==1
+        infantry_rig.bind(soldiers[0])
     bpy.ops.export_scene.gltf(
         filepath=path,
         export_format="GLB",
@@ -128,7 +133,7 @@ def export_glb(path):
         export_yup=True,
         export_materials="EXPORT",
         export_animations=False,
-        export_skins=False,
+        export_skins=bool(soldiers),
         export_lights=False,
         export_cameras=False,
     )

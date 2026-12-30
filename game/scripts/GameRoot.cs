@@ -10,6 +10,7 @@ public partial class GameRoot : Node3D
     private bool CrossingMap => Settings.MapId == "broken_crossing";
     private bool _low;
     private ContactShadows? _contacts;
+    private VehicleTrails _trails=null!;
     public World World { get; private set; } = null!;
     public RtsCamera Camera { get; private set; } = null!;
     public SelectionController Selection { get; private set; } = null!;
@@ -91,6 +92,7 @@ public partial class GameRoot : Node3D
         AddChild(_entitiesRoot);
         if (RenderingServer.GetCurrentRenderingMethod() == "mobile")
             _contacts = new ContactShadows(this);
+        _trails=new VehicleTrails(this,_low);
         _pilesRoot = new Node3D { Name = "Piles" };
         AddChild(_pilesRoot);
         foreach (var pile in World.Piles)
@@ -375,6 +377,7 @@ public partial class GameRoot : Node3D
         else AdvanceOffline(delta);
         var alpha = Mathf.Clamp((IsLan ? _interpolation : _accumulator * Speed) / World.Dt, 0f, 1f);
         SmokeStep();
+        _trails.Begin((World.Tick+alpha)*World.Dt);
         _contacts?.Begin(World.Entities.Count + World.RememberedBuildings.Count);
 
         foreach (var e in World.Entities)
@@ -383,6 +386,7 @@ public partial class GameRoot : Node3D
             view.Sync(alpha);
             view.Visible = !e.IsInside && (World.CanSee(LocalPlayer,e) ||
                 (e.IsBuilding && !e.Def.Stealth && World.Vision.Get(LocalPlayer,e.Pos)==Visibility.Explored));
+            _trails.Add(view,World.Grid,CrossingMap);
             _contacts?.Add(view);
             view.SetLook(e.Def.Stealth || World.Player(LocalPlayer).StealthFor(e.Def) ? (e.Owner == LocalPlayer ? 0.55f : 1f) : 1f, e.Disabled);
         }

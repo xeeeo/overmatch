@@ -19,12 +19,20 @@ public partial class EntityView : Node3D
     private Node3D? _turret, _recoil, _tracks;
     private float _kick, _travel, _velocity, _pitch;
     private Vector3 _rest;
+    private Footwork? _gait;
+    internal Vector3? LastStamp;
     private bool _depot, _damaged;
     public void Fire() => _kick = 1f;
 
     private void AnimateHull(Vector3 position)
     {
-        if (_recoil == null || _tracks == null || !IsInsideTree()) return;
+        if (!IsInsideTree()) return;
+        if (_gait!=null)
+        {
+            _gait.Advance(Position.DistanceTo(position),(float)GetProcessDeltaTime());
+            return;
+        }
+        if (Entity.Unit?.LocomotorClass is not (Locomotor.Tracked or Locomotor.Wheeled)) return;
         var dt = Mathf.Clamp((float)GetProcessDeltaTime(),.001f,.1f);
         var distance = (position-Position).Dot(Basis.X);
         var speed = Mathf.Clamp(distance/dt,-6,6);
@@ -33,8 +41,8 @@ public partial class EntityView : Node3D
         _pitch = Mathf.Lerp(_pitch, (_velocity-speed)*.013f+_kick*.046f,1-Mathf.Exp(-12*dt));
         _velocity = Mathf.Lerp(_velocity,speed,1-Mathf.Exp(-6*dt));
         _model.Rotation = Vector3.Back*_pitch;
-        _tracks.Position = Vector3.Right*(Mathf.PosMod(_travel,.23f)-.115f);
-        _recoil.Position = _rest - Vector3.Right*(.245f*_kick);
+        if (_tracks!=null) _tracks.Position = Vector3.Right*(Mathf.PosMod(_travel,.23f)-.115f);
+        if (_recoil!=null) _recoil.Position = _rest - Vector3.Right*(.245f*_kick);
         _kick *= Mathf.Exp(-7*dt);
     }
 
@@ -96,6 +104,10 @@ public partial class EntityView : Node3D
             view._rest = view._recoil?.Position ?? Vector3.Zero;
         }
         view.AddChild(model);
+        if (entity.Unit?.LocomotorClass==Locomotor.Infantry &&
+            model.FindChildren("*","Skeleton3D",true,false).FirstOrDefault() is Skeleton3D rig &&
+            rig.FindBone("Step0Body")>=0 && rig.FindBone("Ground")>=0)
+            view._gait=new Footwork(rig,entity.Id);
         view._turret = FindNamed(model, "Turret");
         CollectRotors(model, view._rotors);
 

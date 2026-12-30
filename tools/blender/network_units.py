@@ -4,7 +4,7 @@ import bpy
 import omlib as om
 from network_shapes import *
 
-def person(role,m,offset=(0,0,0),scale=1):
+def person(role,m,offset=(0,0,0),scale=1,index=0):
     snap=om.new_parts()
     cloth=m['dark'] if role=='saboteur' else m['tarp']
     for side in (-1,1):
@@ -77,6 +77,8 @@ def person(role,m,offset=(0,0,0),scale=1):
         box('RadioPack',(.13,.28,.29),(-.16,0,.87),m['sand'],.022)
         for z in (.78,.88,.98):box('PackVent',(.015,.19,.022),(-.233,0,z),m['dark'],0)
     bpy.context.view_layer.update()
+    import infantry_rig
+    infantry_rig.tag(om.parts_since(snap),index)
     for ob in om.parts_since(snap):
         ob.location=Vector(offset)+ob.location*scale
         ob.scale*=scale
@@ -85,7 +87,7 @@ def infantry(name,m):person(name,m)
 
 def angry_mob(m):
     for i,(x,y) in enumerate(((.04,0),(.59,.32),(-.49,.40),(.46,-.43),(-.58,-.32))):
-        person('rebel' if i<2 else 'worker',m,(x,y,0),.9)
+        person('rebel' if i<2 else 'worker',m,(x,y,0),.9,i)
 
 def pickup(m,bomb=False):
     length=2.4 if bomb else 2.16
