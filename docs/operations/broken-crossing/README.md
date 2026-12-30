@@ -62,7 +62,7 @@ python3 tools/obc/run.py "$OUT/orders" --check orders
 
 ## Regenerate
 
-The committed GLBs and WAVs work without authoring tools. Stage just the crossing kit with Blender 5.2 LTS. Inspect audit.json, then copy the six models and import again. The gallery accepts --gallery-crossing in the editor. TeamColour and the +X barrel, Turret, Recoil and Tracks nodes must survive import. Missing variants fall back to the standard roster. Use the maps checker to avoid rewriting the other maps.
+The committed GLBs and WAVs work without authoring tools. Stage just the crossing kit with Blender 5.2 LTS. Inspect audit.json, then copy the nine models and import again. The gallery accepts --gallery-crossing in the editor. TeamColour and the +X barrel, Turret, Recoil and Tracks nodes must survive import. Missing variants fall back to the standard roster. Use the maps checker to avoid rewriting the other maps.
 
 ```bash
 export BLENDER_BIN="$(command -v blender)"

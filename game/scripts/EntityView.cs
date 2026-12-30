@@ -49,10 +49,13 @@ public partial class EntityView : Node3D
     private bool _wasUnderConstruction;
     private StandardMaterial3D? _buildTint;
 
-    internal static string CrossingModel(string id)
+    internal static string CrossingModel(string id, int siteX = -1)
     {
         var name = id switch {
             "coalition/bulwark"=>"bulwark", "directorate/supply_depot"=>"depot",
+            "neutral/civilian_house" when siteX==79 => "mill",
+            "neutral/civilian_house" when siteX is 40 or 55 or 85 => "lodge",
+            "neutral/civilian_block" when siteX is 50 or 74 => "inn",
             "neutral/civilian_house"=>"house","neutral/civilian_block"=>"block",_=>null
         };
         return name!=null && ResourceLoader.Exists($"res://assets/models/crossing/{name}.glb") ? $"crossing/{name}" : id;
@@ -61,7 +64,7 @@ public partial class EntityView : Node3D
     public static EntityView Create(Entity entity, Color team, bool crossing=false)
     {
         var view = new EntityView { Entity = entity, Name = $"E{entity.Id}_{entity.Def.Id}" };
-        var model = LoadModel(crossing ? CrossingModel(entity.Def.Model) : entity.Def.Model, team);
+        var model = LoadModel(crossing ? CrossingModel(entity.Def.Model,entity.CellX) : entity.Def.Model, team);
         view._model = model;
         view._teamColour = team;
         view._volumeDamage = crossing;
@@ -129,7 +132,7 @@ public partial class EntityView : Node3D
                 if (mi.GetActiveMaterial(i) is not BaseMaterial3D mat) continue;
                 int kind=mat.ResourceName switch {
                     "BulwarkArmour" or "BulwarkEdge" or "Steel" or "Zinc"=>0,
-                    "Limestone" or "OldBrick"=>1, "Slate"=>2, "Soot"=>3, _=>-1 };
+                    "Limestone" or "OldBrick" or "Render"=>1, "Slate" or "Tile"=>2, "Soot"=>3, _=>-1 };
                 if (kind>=0) mi.SetSurfaceOverrideMaterial(i,Finish(mat.ResourceName,mat.AlbedoColor,kind));
             }
         foreach(var child in node.GetChildren()) Weather(child);
