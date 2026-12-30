@@ -1,6 +1,6 @@
 # Operation Broken Crossing development ledger
 
-Development started on `codex/operation-broken-crossing`. Base 82fa6b791d02001cfd2233958292e47f22c10bb4 verified against origin/main and ls-remote on 30 December 2026. See git log for each milestone HEAD and the sibling Broken-Crossing-Review directory for run logs. No remote publication.
+Development started on `codex/operation-broken-crossing`. Base 82fa6b791d02001cfd2233958292e47f22c10bb4 verified against origin/main and ls-remote on 30 December 2026. The [desktop prerelease](https://github.com/xeeeo/overmatch/releases/tag/v0.1.0-alpha.1) was built from 8115803. See [the review list](OPEN.md) for remaining checks.
 
 ## M0 • baseline
 
@@ -492,3 +492,7 @@ Rebuild from the release tag with the [desktop packaging instructions](../../../
 Published v0.1.0-alpha.1 from 8115803 on the feature branch. GitHub reported the same SHA-256 digests as the local desktop ZIPs, comparison video and checksum file. The installed Mac app launched from the user Applications folder. The paired physical iPad Pro reported version 0.1.0, build 101 after installation. A launch succeeded and the app process was still running on a subsequent check. An independent launch without USB and a new cross-device match are still outstanding.
 
 Refreshed the [faction and winter screenshots](../../screenshots/README.md) from a separate checkout of the tagged game. Compared multiple skirmish times, camera positions and terrain views. The README now shows the Coalition, Directorate and Network alongside Twilight Frost. The renderer and published downloads are unchanged.
+
+### 30 December · Integration preparation
+
+The game and simulation source trees match the prerelease tag. Updated the gallery and installation checks, removed two generated Python bytecode files from version control and revised instructions that assumed a separate feature worktree. Preserve the release tag when integrating the branch so the package source links remain reproducible.
