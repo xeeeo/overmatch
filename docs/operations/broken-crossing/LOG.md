@@ -248,3 +248,9 @@ Signed and installed d29099a with the existing local Xcode profile. Used the pai
 The Mac game's TCP counters over 15 one-second intervals increased by 495,789 bytes sent and 10,933 received (about 33.1 and 0.73 kB/s). The retransmit counter increased by 39,096 bytes. This is one opening economy sample, not a throughput limit or a packet-loss estimate. Large battles, thermal behaviour, Windows execution and a full physical match to victory remain to be checked. This device supported screenshots but declined the developer screen recording command.
 
 The same protocol passed the desktop host departure run, Dry Plain tablet guest through guest surrender, the injected stall run, 148 Release tests and 59 lifecycle checks. Mac universal and Windows x64 exports passed layout and ZIP checks. The Mac app passed deep signature verification.
+
+### Mid-match visibility comparison
+
+At 14:48 both physical devices showed the same west approach. The iPad had 17 Directorate units selected. The Mac showed the empty plots under explored fog and no red contacts. The blue force was still near its base. Being on the home bank confers no sight in the simulation. Losing the buildings was a separate issue. LAN replicas discarded structures as soon as the host stopped sending them.
+
+Kept the last local sighting of explored non-stealth structures for the battlefield and radar. The cache is outside live entities, picking, targeting and placement occupancy. It expires on renewed sight and never receives hidden updates. The focused test verified frozen HP, hidden demolition, re-scouting and mobile contact removal. Game build passed. No change to the active processes.

@@ -179,4 +179,39 @@ public class LanTests
         Assert.Null(replica.Get(spy.Id));
         Assert.Throws<InvalidDataException>(()=>replica.Present(w.ViewFor(1)));
     }
+
+    [Fact]
+    public void ScoutedStructuresFreezeUntilRevisitedWithoutBecomingTargets()
+    {
+        var w=Match();
+        var house=w.PlaceBuilding("civilian_house",-1,55,32);
+        var hq=w.Entities.Single(e=>e.Owner==1 && e.IsBuilding);
+        var tank=w.Spawn("coalition_bulwark",1,new Vec2(56,38));
+        var replica=World.CreateReplica(w.Rules,w.MapDef,["coalition","directorate"]);
+        void Show() => replica.Present(LanProtocol.Decode(LanProtocol.Encode(new("frame",View:w.ViewFor(0)))).View!);
+        Show();
+        Assert.Empty(replica.RememberedBuildings);
+        w.Vision.RevealAll(0);
+        Show();
+        var previous=replica.Get(hq.Id)!;
+        Assert.NotNull(replica.Get(house.Id));
+        Assert.NotNull(replica.Get(tank.Id));
+        w.Vision.Recompute(w.Entities);
+        hq.Hp/=2;
+        Show();
+        Assert.Null(replica.Get(hq.Id));
+        Assert.False(replica.CanSee(0,previous));
+        Assert.Equal(previous.MaxHp,replica.RememberedBuildings[hq.Id].Hp);
+        Assert.Equal(0,replica.BuildingAt(hq.CellX,hq.CellY));
+        Assert.False(replica.RememberedBuildings.ContainsKey(tank.Id));
+        Combat.Kill(w,house,null);
+        w.Step();
+        Show();
+        Assert.True(replica.RememberedBuildings.ContainsKey(house.Id));
+        w.Vision.RevealAll(0);
+        Show();
+        Assert.Empty(replica.RememberedBuildings);
+        Assert.Equal(hq.Hp,replica.Get(hq.Id)!.Hp);
+        Assert.Null(replica.Get(house.Id));
+    }
 }

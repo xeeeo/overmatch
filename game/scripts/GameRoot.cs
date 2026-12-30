@@ -370,19 +370,17 @@ public partial class GameRoot : Node3D
 
         foreach (var e in World.Entities)
         {
-            if (!Views.TryGetValue(e.Id, out var view))
-            {
-                view = EntityView.Create(e, PlayerColour(e.Owner),CrossingMap);
-                view.SetTeamColour(PlayerColour(e.Owner));
-                _entitiesRoot.AddChild(view);
-                Views[e.Id] = view;
-            }
+            var view = ViewOf(e);
             view.Sync(alpha);
-            if (e.IsInside) view.Visible = false;
-            else if (e.Owner != LocalPlayer)
-                view.Visible = World.CanSee(LocalPlayer, e) || (e.IsBuilding && !e.Def.Stealth && World.Vision.Get(LocalPlayer, e.Pos) != Visibility.Shroud);
-            else view.Visible = true;
+            view.Visible = !e.IsInside && (World.CanSee(LocalPlayer,e) ||
+                (e.IsBuilding && !e.Def.Stealth && World.Vision.Get(LocalPlayer,e.Pos)==Visibility.Explored));
             view.SetLook(e.Def.Stealth || World.Player(LocalPlayer).StealthFor(e.Def) ? (e.Owner == LocalPlayer ? 0.55f : 1f) : 1f, e.Disabled);
+        }
+        foreach (var e in World.RememberedBuildings.Values)
+        {
+            var view=ViewOf(e);
+            view.Visible=true;
+            view.SetLook(1f,false);
         }
         foreach (var pv in _pileViews) pv.Refresh();
         _vfx.SyncProjectiles(World, alpha);
@@ -482,6 +480,16 @@ public partial class GameRoot : Node3D
                     break;
             }
         }
+    }
+
+    private EntityView ViewOf(Entity e)
+    {
+        if (Views.TryGetValue(e.Id,out var view)) return view;
+        view=EntityView.Create(e,PlayerColour(e.Owner),CrossingMap);
+        view.SetTeamColour(PlayerColour(e.Owner));
+        _entitiesRoot.AddChild(view);
+        Views[e.Id]=view;
+        return view;
     }
 
     private void RemoveView(int id)

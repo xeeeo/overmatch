@@ -22,6 +22,10 @@ public sealed record ShotView(int Id, string Weapon, Vec2 Pos, Vec2 Previous, Ve
 
 public sealed partial class World
 {
+    // A last sighting can be drawn, but never picked, targeted, queried for occupancy
+    // or updated from hidden simulation state. Only presentation replicas fill this cache.
+    private readonly Dictionary<int,Entity> _remembered = new();
+    public IReadOnlyDictionary<int,Entity> RememberedBuildings => _remembered;
     private int _viewSeat = -1;
     public bool IsReplica { get; private init; }
 
@@ -145,6 +149,8 @@ public sealed partial class World
         foreach (var (id, time) in money.Powers) { p.GrantPower(id); p.SetPowerReadyAt(id,time); }
         p.TunnelPool.Clear();
         p.TunnelPool.AddRange(money.Tunnel);
+        foreach (var pair in _remembered)
+            if (Vision.Get(frame.Seat,pair.Value.Pos)!=Visibility.Explored) _remembered.Remove(pair.Key);
         foreach (var e in _entities) e.Alive = false;
         _entities.Clear();
         Array.Clear(_cellBuilding);
@@ -152,7 +158,8 @@ public sealed partial class World
         {
             if (!_byId.TryGetValue(c.Id, out var e))
             {
-                e = new Entity { Id=c.Id, Def=Rules.Object(c.Type), Pos=c.Pos, Facing=c.Facing, TurretFacing=c.Turret };
+                if (!_remembered.Remove(c.Id,out e))
+                    e = new Entity { Id=c.Id, Def=Rules.Object(c.Type), Pos=c.Pos, Facing=c.Facing, TurretFacing=c.Turret };
                 _byId.Add(e.Id,e);
             }
             e.Alive = true;
@@ -201,7 +208,14 @@ public sealed partial class World
             else e.Queue = null;
             _entities.Add(e);
         }
-        foreach (var pair in _byId) if (!pair.Value.Alive) _byId.Remove(pair.Key);
+        foreach (var (id,e) in _byId)
+        {
+            if (e.Alive) continue;
+            _byId.Remove(id);
+            if (e.IsBuilding && e.Owner!=frame.Seat && !e.Def.Stealth &&
+                Vision.Get(frame.Seat,e.Pos)==Visibility.Explored)
+                _remembered[id]=e;
+        }
         Spatial.Rebuild(_entities);
         _events.Clear(); _events.AddRange(frame.Events);
         HazardList.Clear(); HazardList.AddRange(frame.Hazards);

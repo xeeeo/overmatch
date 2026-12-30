@@ -79,7 +79,7 @@ public sealed partial class World
     public bool CanSee(int player, Entity e)
     {
         // Host projections already include detector and temporary reveal checks.
-        if (IsReplica && player == _viewSeat) return e.Owner == player || !e.IsInside;
+        if (IsReplica && player == _viewSeat) return e.Alive && (e.Owner == player || !e.IsInside);
         if (e.Owner == player) return true;
         if (e.IsInside) return false;
         if (!Vision.IsVisible(player, e.Pos)) return false;

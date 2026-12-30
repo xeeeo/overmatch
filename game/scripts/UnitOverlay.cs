@@ -49,7 +49,7 @@ public partial class UnitOverlay : Control
         var cam = Root.Camera.Camera;
         foreach (var view in Root.Views.Values)
         {
-            if (!view.Visible) continue;
+            if (!view.Visible || !view.Entity.Alive) continue;
             var e = view.Entity;
             var frac = e.HpFraction;
             var building = e.IsBuilding;

@@ -123,6 +123,12 @@ public partial class Minimap : Control
             else DrawRect(new Rect2(ToMini(e.Pos) - Vector2.One * 1.2f, Vector2.One * 2.4f), colour);
         }
 
+        foreach (var e in w.RememberedBuildings.Values)
+        {
+            var (x0,y0,x1,y1)=e.Bounds;
+            var colour=e.Owner<0 ? new Color(.75f,.75f,.75f) : Root.PlayerColour(e.Owner);
+            DrawRect(new Rect2(ToMini(new Vec2(x0,y1)),new Vector2(x1-x0,y1-y0)*scale),colour);
+        }
         DrawTextureRect(_fog, r, false);
 
         // Camera footprint on the ground.
