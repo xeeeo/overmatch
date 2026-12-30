@@ -44,3 +44,31 @@ After 2831099, ran six sequential uncapped benchmarks without video or screensho
 A headless launch reported a 64 × 64 dummy viewport. The driver correctly rejected it but tried to disconnect a draw hook before registration. Guard the cleanup by the recording clock. The headless gallery, which needs no capture surface, loaded coalition/bulwark.glb successfully with the staged variant removed.
 
 F8 handoff worked at 5, 64 and 84 seconds. First orders check correctly failed when the normal HUD blocked the projected destination. Switched to visible targets and added explicit click preconditions. The player run selected Bulwark #25 and verified destinations (56,51) at tick 342 and (66,47) at tick 402. Directed film completed with sound. Frame timestamps revealed dropouts during viewport recording, so also capture fixed-step gameplay with Godot's movie writer for smooth inspection.
+
+## Review • 30 December 2026
+
+Code through 6c0b8d6, standalone node test and instructions at 0f2c285. A fresh archive built without warnings, imported, passed 132/132 .NET tests and all 12 lifecycle assertions. The latter check repair, death, rebuilding, sale, fog re-entry and salvage against live Godot nodes with isolated damage fixtures. Twin Rivers reproduced the control table and completed the six-minute graphical smoke test. Ten menu returns each settled at 39 nodes and zero orphans. Both release presets exported with no driver in the game assemblies. Metal release launched with the development options ignored. Windows runtime remains untested.
+
+The corrected M3 capture and both 1080p showcase captures match all command and checkpoint files at ticks 100, 460, 700, 980, 1320, 1700. Low, high, ten cycles and three battle benchmarks agree. Army runs agree at their single checkpoint and across the order stream. Use the fixed-step clip for inspection. The live recorder sometimes stalls as long as 7.91 s. The live handoff clip uses automated inputs, with 276 ms maximum capture interval. Some direct exits logged resources in use at shutdown.
+
+On Medium, 11 of 27 matches completed within 20 minutes. At 45 minutes 22 completed, including all six Coalition–Directorate games. The five timeouts involve Network. The Directorate vs Network seed 1 timeline has two idle harvesters but no Network base or army at minute 44. This calls for AI cleanup investigation before extrapolating balance. No global rules changed. Replay with `dotnet run --project tools/harness -c Release -- --timeline directorate,network,broken_crossing,1 --minutes 45`.
+
+### Performance
+
+Six 1× runs at 2831099, windowed native 1920 × 1080, Metal Forward+, high 2× MSAA on the M5 above. Post-draw CPU wall time with V-sync and cap off, no readback. Seconds 15–85 for battle and 15–76 for army. The earlier M1 Frost stress test is separate. Some background builds overlapped the series. No comparable cold-start or GPU-only timer.
+
+|Run|Frames|Wall s|Mean FPS|p50 ms|p95 ms|p99 ms|Peak ms|>50 ms|Active|Visible|Draws|Objects|MiB¹|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|battle1|15259|71.00|214.93|4.42|4.88|11.08|1079.78|1|7–11|0–7|602–780|1888–2092|64.5–66.3|
+|battle2|12766|70.23|181.78|4.85|7.13|8.24|334.14|1|7–11|0–7|602–782|1888–2094|64.2–66.0|
+|battle3|11709|70.05|167.15|5.58|7.41|8.22|55.08|1|7–11|0–7|602–778|1888–2090|64.2–65.9|
+|army1|10270|61.40|167.27|5.61|6.78|13.56|336.38|3|257–299|16–61|1190–5063|6078–11330|84.5–88.0|
+|army2|8887|61.33|144.90|6.66|7.94|14.60|316.56|3|257–299|16–61|1190–5063|6078–11330|84.8–88.6|
+|army3|7734|61.45|125.86|7.27|11.86|16.50|363.26|3|257–299|16–61|1190–5063|6078–11329|84.4–88.5|
+|frost|76513|603.94|126.69|6.87|16.89|28.43|1019.03|44|8–227|0–33|182–794|1313–2415|61.9–126.4|
+
+¹ Godot static memory, excluding GPU allocations. The object column counts rendered objects. Detailed ranges, including primitives and AI counts, and hitch ticks are in measurements.json.
+
+Each measured battle and army run cleared the 60 FPS mean and 20 ms p95 targets. Outliers remain important. All army runs hitch at the mass-order ticks 481, 721, 961. Separate simulation profiling found 60, 48, 11 flow fields built on those ticks. Battle hitches occurred at different ticks and have no confirmed cause. Keep navigation and world timing unchanged pending a separate profiling pass. Frost reached 600 simulation seconds with seven active opponents, 44 hitches and no interactive response measurement.
+
+Review the paired images and footage in the external review folder. The result is stylised. Water glints are procedural, the crowns and edges remain angular, track motion cycles a mesh offset and there is no dedicated rotor wash. The near house partly obscures the strike from the specified pose. Subjective sound balance and art approval remain open. Next local check from the feature root is `python3 tools/obc/run.py "$(mktemp -d)/showcase"`. Press F8 for an interactive inspection. No branch has been merged or published.
