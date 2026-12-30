@@ -95,11 +95,11 @@ mkdir -p build/macos build/windows
 python3 tools/obc/check_exports.py
 ```
 
-A timeout exits 124. Check console.log and launch.json, verify a working desktop Metal or Vulkan device, and try a fresh directory. A missing run report indicates interrupted play or startup failure. If assets are absent, run the import again and look for errors. Confirm dotnet --version selects 10 and the editor version includes mono. Keep local preferences out of review commits. For rollback, open the original worktree. This branch requires no changes to main.
+A timeout exits 124. Check console.log and launch.json, verify a working desktop Metal or Vulkan device, and try a fresh directory. A missing run report indicates interrupted play or startup failure. If assets are absent, run the import again and look for errors. Confirm dotnet --version selects 10 and the editor version includes mono. Keep local preferences out of review commits. To reproduce the desktop prerelease, use the v0.1.0-alpha.1 tag.
 
 ## Comparing runs and repeating the presentation test
 
-Run these checks from the feature worktree. The lifecycle test uses a disposable copy to exercise Godot nodes with actual simulation events. It stages damage, a destruction and a hidden death to isolate presentation. It never runs inside the showcase. Use a new scratch directory for each invocation. It needs a few GB if recording a movie.
+Run these checks from the repository root. The lifecycle test uses a disposable copy to exercise Godot nodes with actual simulation events. It stages damage, a destruction and a hidden death to isolate presentation. It never runs inside the showcase. Use a new scratch directory for each invocation. It needs a few GB if recording a movie.
 
 ```bash
 python3 tools/obc/compare.py "$OUT/high" "$OUT/low" "$OUT/battle-1" "$OUT/battle-2" "$OUT/battle-3"

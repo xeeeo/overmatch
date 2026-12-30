@@ -1,6 +1,6 @@
 # Operation Broken Crossing development ledger
 
-Work only on codex/operation-broken-crossing. Base 82fa6b791d02001cfd2233958292e47f22c10bb4 verified against origin/main and ls-remote on 30 December 2026. See git log for each milestone HEAD and the sibling Broken-Crossing-Review directory for run logs. No remote publication.
+Development started on `codex/operation-broken-crossing`. Base 82fa6b791d02001cfd2233958292e47f22c10bb4 verified against origin/main and ls-remote on 30 December 2026. See git log for each milestone HEAD and the sibling Broken-Crossing-Review directory for run logs. No remote publication.
 
 ## M0 • baseline
 

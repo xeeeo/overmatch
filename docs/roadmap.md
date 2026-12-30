@@ -14,7 +14,7 @@ Each milestone ends in something you can run.
 
 ## Operation Broken Crossing prerelease
 
-The experimental branch adds a river town, revised roster, two-player LAN matches, tablet controls and desktop packages. Track remaining release checks in [OPEN.md](operations/broken-crossing/OPEN.md).
+Operation Broken Crossing adds a river town, revised roster, two-player LAN matches, tablet controls and desktop packages. Track remaining release checks in [OPEN.md](operations/broken-crossing/OPEN.md).
 
 ## Later
 Sub-generals and Generals' Challenge, map editor, replays, save/load, campaign and online multiplayer.
