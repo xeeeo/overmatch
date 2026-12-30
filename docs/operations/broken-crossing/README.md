@@ -1,5 +1,7 @@
 # Operation Broken Crossing
 
+[Outstanding issues and verification](OPEN.md) · [Performance and test history](LOG.md) · [LAN tests](LAN.md)
+
 A two-player river town on the existing annihilation rules. The eight-cell motorway is direct and exposed. The narrower bridges north and south let armour bypass the town. The road is passable, including the dressed deck. The river remains impassable to tanks.
 
 ## Install and play

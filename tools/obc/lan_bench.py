@@ -45,10 +45,14 @@ def run(args):
     with tempfile.TemporaryDirectory() as private, (out / "host.log").open("w") as log:
         invite = Path(private) / "invite"
         host_args = [os.getenv("GODOT_BIN", "godot-mono")]
-        host_args += ["--resolution", "1600x1000"] if args.desktop or args.host_only else ["--headless"]
+        if args.windowed:
+            host_args += ["--windowed", "--resolution", "2560x1600"]
+        elif not (args.desktop or args.host_only):
+            host_args.append("--headless")
         done = Event()
         trace = None
-        host_env = dict(env, OVERMATCH_TRACE_HOST="1") if args.trace_stalls else env
+        host_env = dict(env, OVERMATCH_TRACE_HOST=str(int(args.trace_stalls)),
+                        OVERMATCH_BENCH_WINDOW=str(int(args.windowed)))
         host = sp.Popen([*host_args, *common, "--script", str(ROOT / "tools/ipad/host.gd"),
                          "--", "127.0.0.1", str(invite)], env=host_env, stdout=log, stderr=sp.STDOUT)
         try:
@@ -104,8 +108,9 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--host-only", action="store_true", help="Render the desktop host with a headless guest")
     mode.add_argument("--desktop", action="store_true", help="Render the desktop host alongside the mobile guest")
+    parser.add_argument("--windowed", action="store_true", help="Use a 2560 × 1600 host window without saving preferences")
     parser.add_argument("--trace-stalls", action="store_true", help="Sample the rendered host on gaps over 90 ms. Alters timings.")
     args = parser.parse_args()
-    if args.trace_stalls and not (args.desktop or args.host_only):
-        parser.error("--trace-stalls needs a rendered host")
+    if (args.trace_stalls or args.windowed) and not (args.desktop or args.host_only):
+        parser.error("Choose --host-only or --desktop for a rendered host")
     run(args)

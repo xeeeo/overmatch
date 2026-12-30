@@ -111,3 +111,10 @@ For a consistent camera and workload without a network peer, time the 12-versus-
 "$GODOT_BIN" --path game --max-fps 60 -- --motion-study --convoy --convoy-timing
 "$GODOT_BIN" --path game --fixed-fps 30 -- --motion-study --convoy "--convoy-shots=$out/shots"
 ```
+
+For a separate 2560 × 1600 window test, keep the existing scale and anti-aliasing choices. The editor-only window override prevents the saved fullscreen preference from taking over. Check the actual dimensions printed in the timing line or recorded in the CSV before comparing runs.
+
+```sh
+"$GODOT_BIN" --path game --windowed --resolution 2560x1600 --max-fps 60 -- --motion-study --convoy --convoy-timing --keep-window
+python3 tools/obc/lan_bench.py "$out/window" --host-only --windowed
+```

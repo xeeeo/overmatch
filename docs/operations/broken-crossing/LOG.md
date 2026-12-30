@@ -441,3 +441,9 @@ Final desktop LAN host and headless guest reached tick 801, peaking at 192 sampl
 A verbose run identified a retained WAV playback and ambient loop in the headless seat. AudioManager now skips stream loading only on the headless display driver. Rendered sound and user preferences are unchanged. Reran both combinations of a headless seat and a graphical seat. All four processes finished at tick 801 with no resource warnings. The final mobile preview on the Mac reached 60.03 FPS, worst frame 31.77 ms, following 1054 ms of graphics preparation. The earlier shutdown warning is resolved in these reproductions.
 
 The editor assembly built without warnings, all 169 simulation tests passed and both host and guest passed the visibility/targeting and deliberate guest stall regressions.
+
+### 30 December · Windowed control and follow-up list
+
+An explicit window request was overridden by saved fullscreen settings in the first control run. Added an editor-only launch option for the motion study and a windowed LAN test switch. Both now report the verified output. The 2560 × 1600 convoy reached 60.01 FPS at 100% scale with 4× MSAA. The windowed host averaged 59.76 FPS across 801 ticks, 179 peak sampled units, 33.65 ms worst frame, zero intervals over 50 ms and zero holds. The Mac reported nominal thermal state for this run. The window has fewer pixels than fullscreen and these timings should not be compared as identical workloads. Saved preferences still select fullscreen.
+
+Track the remaining display wait, full-screen frame budget, device retest and gameplay observations in [OPEN.md](OPEN.md).

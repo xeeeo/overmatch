@@ -74,7 +74,13 @@ public partial class App : Node
         var win = GetWindow();
         if (!GameSettings.Tablet) win.MinSize = new Vector2I(1024, 640);
         win.SizeChanged += () => UiScaler.Apply(win);
-        GameSettings.ApplyAll(win, window: !scripted && !OS.GetCmdlineArgs().Contains("--resolution"));
+        bool keepWindow=scripted || OS.GetCmdlineArgs().Contains("--resolution");
+#if TOOLS
+        // Some Godot launchers consume --resolution before the app reads its arguments.
+        keepWindow |= args.Contains("--motion-study") && args.Contains("--keep-window");
+        keepWindow |= LanSoak.Requested && OS.GetEnvironment("OVERMATCH_BENCH_WINDOW")=="1";
+#endif
+        GameSettings.ApplyAll(win, window: !keepWindow);
 #if TOOLS
         if (args.Contains("--motion-study"))
         {

@@ -1,0 +1,29 @@
+# Broken Crossing review list
+
+Updated 30 December 2026. The order below reflects the remaining risks to an ordinary two-player match. Keep the raw results and reproduction details in the [development log](LOG.md). Move an item to verified only after the check in the last column succeeds.
+
+## Investigate first
+
+| ID | Finding | Next check |
+| --- | --- | --- |
+| PERF-01 | Intermittent Mac presentation stall. A 990 ms frame spent 973 ms in drawing. Main-thread samples show Metal waiting for the next drawable. A separate stall included an IOSurface wait. | Compare a visible desktop host with a headless guest, a second rendered view, then a physical iPad. Run the [trace procedure](LAN.md#mac-frame-time-tests) during a recurrence. Correlate a Metal System Trace with the frame timestamp to distinguish late GPU completion from display scheduling. Keep uninstrumented repeats. |
+| PERF-02 | At 3420 × 2146 with 4× MSAA, the scene still exceeds the 16.7 ms budget. Sustained dual rendering can slow considerably as the fanless Mac warms up. | Compare the same convoy at nominal and fair thermal states. Then repeat on a single rendered host for a full match. Preserve native scale, HUD legibility, anti-aliasing and shadow detail. |
+| IPAD-01 | During the earlier Balanced run the iPad had 1.90 s and 3.59 s frame gaps near 38:25. Low battery was reported around then. Cause unknown. | Repeat the [40-minute test](LAN.md#balanced-endurance-run) on matching new builds with independent power. Record battery, thermal state, host holds, guest tick and per-phase timings around any gap. Keep this separate from Mac display stalls. |
+| PLAY-01 | Two files prevent bridge pile-ups, but all twelve Bulwarks take 8.95–10.5 s to clear instead of 6.8–6.85 s. The tick 256 screenshot shows some followers turned across the lane behind the fighting line. Fewer tanks can fire at once. More troops survive and fewer enemies are visible during the short load test. | Check mixed columns, retreat orders past the front line, support vehicles, stopped leaders and harvesters. Compare both factions' win rates and time to first fire before adjusting spacing. Keep parked heavy armour fixed. |
+
+## Verification and follow-up
+
+| ID | State | What to verify |
+| --- | --- | --- |
+| IPAD-02 | Device retest needed | Infantry gait, tracks, muzzle alignment, smoke and impact legibility during pans on an updated Balanced build. Check touch selection, camera gestures, audio and readable strike warnings in a crowded match. |
+| PLAY-02 | Automated coverage exists | On both real screens recheck remembered structures, fire on occupied buildings, occupancy badge and evacuation, interrupted construction, and superweapon footprints through the last hit. A friendly bank alone grants no sight. Compare the same seat and tick before diagnosing a visibility mismatch. |
+| PLAY-03 | Coverage gap | Bridge guidance detects straight road spans bounded by water. Exercise the other maps, especially vertical crossings and exceptionally narrow or obstructed approaches. Verify no order is lost while queuing. |
+| LAN-01 | Known limitation | A permanent disconnect ends the session. The temporary hold test covers a slow guest only. Rejoin and host migration would be separate features. Record time, adapter and connection phase for any repeat of the original Wi-Fi join timeout. |
+| BUILD-01 | Platform coverage gap | Repeat Windows gameplay and Mac-to-Windows LAN on the current revision. The installed iOS simulator template lacks a usable arm64 slice. A physical iPad is available for device tests. |
+| ART-01 | Visual review | The close-up of the burning tank at convoy tick 256 shows a diagonal grain in the flame. Check temporal stability of the volume sampling, foliage edges while zooming, tread contact, recoil on the wider roster and rotor wash. Keep camera-distance screenshots alongside close-ups. |
+
+## Checks to keep
+
+- Run `dotnet test sim.tests -c Release` for contact weights, convoys, opposing columns, construction, combat and vision. Keep unit counts and simulation events separate from frame rates.
+- Run both [LAN control checks](LAN.md) following changes to input, simulation or transport. Inspect both seats for errors at shutdown.
+- Use fixed-clock captures for visual comparisons and separate real-time runs for timing. Record the actual output size, render scale, samples, active renderers and thermal state. Recheck after engine updates.
